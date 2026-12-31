@@ -1301,20 +1301,23 @@ function cultivateLing(dt) {
   XX.emit('cultivate', 'lingqi', t.lv);
   saveT = Math.min(saveT, 3);
 }
-// 吸納靈石 (§6.2): 20 靈石 → E(P_eff)·0.8 immortal 修為, at most once per 2 s
+// 吸納靈石 (§6.2): 2 × (2 + 0.7 P_eff) 靈石 → E(P_eff)·0.8 immortal 修為, at most once per 2 s, ten times a day (98-today.js)
 let absT = -9;
+const absorbPrice = () => Math.round(2 * (2 + .7 * CACHE.p));
 function absorbStones() {
   const say = (ok, msg) => { toast(msg); return { ok, msg }; };
   if (!S.i) return say(false, '未曾引氣入體，靈石之氣無從吸納。');
   if (XX.time - absT < 2) return say(false, '靈氣尚在運化，稍候再吸納。');
-  if ((PL.stones | 0) < 20) return say(false, '靈石不足（需 20 枚）。');
+  const TD = XX.today, full = TD ? TD.why('absorb') : '', cost = absorbPrice(); if (full) return say(false, full);
+  if ((PL.stones | 0) < cost) return say(false, '靈石不足（需 ' + cost + ' 枚）。');
   const t = S.i; if (t.lv >= RT[t.r].max && t.xp >= need('i')) return say(false, '修為已至圓滿，當尋突破。');
   absT = XX.time;
-  try { if (C.addStones) C.addStones(-20); else PL.stones -= 20; } catch (e) { PL.stones = Math.max(0, (PL.stones | 0) - 20); }
+  if (TD && !TD.use('absorb')) return say(false, TD.why('absorb'));
+  try { if (C.addStones) C.addStones(-cost); else PL.stones -= cost; } catch (e) { PL.stones = Math.max(0, (PL.stones | 0) - cost); }
   const n = Math.max(1, Math.round(E(CACHE.p) * .8)), ups = addXp('i', n); afterLevels(ups, 'i');
   try { const b = PB(); if (b) { XX.ui.floatText(b.x, b.y + 2.2, b.z, '仙道修為 +' + n, '#bfe8ff', 1); if (XX.fx && XX.fx.ring) XX.fx.ring({ x: b.x, y: b.y + .1, z: b.z, r: 1.4, element: 'water', dur: .7 }); } } catch (e) { /* fx */ }
   XX.emit('cultivate', 'stones', n); save(true);
-  return say(true, '吸納靈石 20 枚・仙道修為 +' + n);
+  return say(true, '吸納靈石 ' + cost + ' 枚・仙道修為 +' + n + (TD ? '・今日還可吸納 ' + TD.left('absorb') + ' 次' : ''));
 }
 // 洗靈池 / 靈泉 interactables (+ small glints; no per-frame allocation)
 function poolAct() {
@@ -1382,7 +1385,7 @@ Object.assign(R, {
   // STEP 4
   yi: YI, yiHit, refreshYi, statFlat, wuyiChance, wuyiSites: WUYI, jiyuan: JIYUAN, channel, channeling: () => CHN.on, liquefy,
   // STEP 5
-  absorbStones, nichong: () => S.cd.nichong || 0, washCd: () => S.cd.wash || 0, nearPool: () => nearPool(PB()), pool: POOL, spring: SPRING,
+  absorbStones, absorbPrice, nichong: () => S.cd.nichong || 0, washCd: () => S.cd.wash || 0, nearPool: () => nearPool(PB()), pool: POOL, spring: SPRING,
   medSite, canTrain, payPool, lingRate, lingConc, setAuraOverride, getAuraInfo, rootInfo: rootG, physique, jyNames: { wash: '洗靈池', quan: '靈泉水', fruit: '龍血朱果' }
 });
 XX.realm = R;

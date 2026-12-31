@@ -42216,7 +42216,7 @@ newChar();
 if(!s||typeof s !=='object'||!(s.lv>=1))return false;
 PL.lv=clamp(s.lv|0,1,DB.maxLevel);PL.exp=Math.max(0,+s.exp||0);PL.statPts=Math.max(0,s.statPts|0);PL.skillPts=Math.max(0,s.skillPts|0);PL.stones=Math.max(0,+s.stones||0);
 if(s.alloc)for(const k of STAT_IDS)PL.alloc[k]=Math.max(0,s.alloc[k]|0);
-if(s.learned&&typeof s.learned==='object'){PL.learned={};for(const id in s.learned)if(DB.skill(id))PL.learned[id]=clamp(s.learned[id]|0,1,5);}
+if(s.learned&&typeof s.learned==='object'){PL.learned={};for(const id in s.learned){const sk=DB.skill(id);if(sk)PL.learned[id]=clamp(s.learned[id]|0,1,sk.maxRank||5);}}
 if(s.equipped)for(const slot of DB.slots){const id=s.equipped[slot],sk=id&&DB.skill(id);PL.equipped[slot]=sk&&sk.slot===slot&&PL.learned[id]?id:null;}
 PL._hp=s.hp;PL._mp=s.mp;
 return true;
@@ -44310,7 +44310,7 @@ gl.drawArrays(gl.TRIANGLES,0,dummyMesh.n);
 Object.assign(XX.debug,{
 dummies,
 setLevel,
-give(id,rank){const sk=DB.skill(id);if(!sk)return false;PL.learned[id]=clamp(rank||PL.learned[id]||1,1,5);if(sk.slot==='buff')endBuffsOf(PL.equipped.buff);PL.equipped[sk.slot]=id;delete CD[id];recalc();XX.emit('equipChanged',sk.slot,id);return true;},
+give(id,rank){const sk=DB.skill(id);if(!sk)return false;PL.learned[id]=clamp(rank||PL.learned[id]||1,1,sk.maxRank||5);if(sk.slot==='buff')endBuffsOf(PL.equipped.buff);PL.equipped[sk.slot]=id;delete CD[id];recalc();XX.emit('equipChanged',sk.slot,id);return true;},
 preset(id){const p=DB.presets.find(x=>x.id===id)||DB.presets[id|0];if(!p)return false;for(const k of STAT_IDS)PL.alloc[k]=0;setLevel(p.lv);let pts=PL.statPts;const tot=STAT_IDS.reduce((s,k)=>s + p.stats[k],0)||1;
 for(const k of STAT_IDS){const n=Math.floor(pts*p.stats[k]/ tot);PL.alloc[k]=n;PL.statPts -=n;}for(const s of DB.slots)XX.debug.give(p.equipped[s],1);recalc();PL.hp=PL.hpMax;PL.mp=PL.mpMax;return p.name;},
 resetCd(){for(const k in CD)delete CD[k];PL.mp=PL.mpMax;if(PL.spMax>0)PL.sp=PL.spMax;},
@@ -45565,18 +45565,21 @@ XX.emit('cultivate','lingqi',t.lv);
 saveT=Math.min(saveT,3);
 }
 let absT=-9;
+const absorbPrice=()=>Math.round(2*(2 + .7*CACHE.p));
 function absorbStones(){
 const say=(ok,msg)=>{toast(msg);return{ok,msg};};
 if(!S.i)return say(false,'未曾引氣入體，靈石之氣無從吸納。');
 if(XX.time - absT<2)return say(false,'靈氣尚在運化，稍候再吸納。');
-if((PL.stones|0)<20)return say(false,'靈石不足（需 20 枚）。');
+const TD=XX.today,full=TD?TD.why('absorb'):'',cost=absorbPrice();if(full)return say(false,full);
+if((PL.stones|0)<cost)return say(false,'靈石不足（需 ' + cost + ' 枚）。');
 const t=S.i;if(t.lv>=RT[t.r].max&&t.xp>=need('i'))return say(false,'修為已至圓滿，當尋突破。');
 absT=XX.time;
-try{if(C.addStones)C.addStones(-20);else PL.stones -=20;}catch(e){PL.stones=Math.max(0,(PL.stones|0)- 20);}
+if(TD&&!TD.use('absorb'))return say(false,TD.why('absorb'));
+try{if(C.addStones)C.addStones(-cost);else PL.stones -=cost;}catch(e){PL.stones=Math.max(0,(PL.stones|0)- cost);}
 const n=Math.max(1,Math.round(E(CACHE.p)*.8)),ups=addXp('i',n);afterLevels(ups,'i');
 try{const b=PB();if(b){XX.ui.floatText(b.x,b.y + 2.2,b.z,'仙道修為 +' + n,'#bfe8ff',1);if(XX.fx&&XX.fx.ring)XX.fx.ring({x:b.x,y:b.y + .1,z:b.z,r:1.4,element:'water',dur:.7});}}catch(e){}
 XX.emit('cultivate','stones',n);save(true);
-return say(true,'吸納靈石 20 枚・仙道修為 +' + n);
+return say(true,'吸納靈石 ' + cost + ' 枚・仙道修為 +' + n +(TD?'・今日還可吸納 ' + TD.left('absorb')+ ' 次':''));
 }
 function poolAct(){
 if(XX.soak&&XX.soak.on){XX.soak.leave();return;}
@@ -45636,7 +45639,7 @@ zoneText,lifespan,meters,short:r=>SHORT[r]||(RT[r]&&RT[r].name)||'',
 setDantian(k){DT_K=Math.max(0,+k||0);sync();try{C.recalc();}catch(e){}},dantianK:()=>DT_K,
 learnXinfa,hasXinfa:k=>!!(S.xf&&S.xf[k]),N:()=>S.N,useTreasure,questStep,hareXp,taskXp,luan:()=>S.cd.luan||0,clearLuan,rateN,
 yi:YI,yiHit,refreshYi,statFlat,wuyiChance,wuyiSites:WUYI,jiyuan:JIYUAN,channel,channeling:()=>CHN.on,liquefy,
-absorbStones,nichong:()=>S.cd.nichong||0,washCd:()=>S.cd.wash||0,nearPool:()=>nearPool(PB()),pool:POOL,spring:SPRING,
+absorbStones,absorbPrice,nichong:()=>S.cd.nichong||0,washCd:()=>S.cd.wash||0,nearPool:()=>nearPool(PB()),pool:POOL,spring:SPRING,
 medSite,canTrain,payPool,lingRate,lingConc,setAuraOverride,getAuraInfo,rootInfo:rootG,physique,jyNames:{wash:'洗靈池',quan:'靈泉水',fruit:'龍血朱果'}
 });
 XX.realm=R;
@@ -56650,7 +56653,7 @@ if(ti)h +=xCard(RLx,'i');
 h +=brkCard(RLx,tm);
 h +=immCard(RLx,ti,joined);
 if(ti){const f=RLx.state().focus;h +='<div class="sh-fc"><div class="h">主修<small>擊殺所得修為如何分配</small></div>' +[['m','武道為主','武 100%'],['mix','仙武同修','武 50%／仙 50%'],['i','仙道為主','仙 100%']].map(o=>'<label><input type="radio" name="xhFocus" data-a="focus" value="' + o[0]+ '"' +(f===o[0]?' checked':'')+ '> ' + o[1]+ '<small>（每殺：' + o[2]+ '）</small></label>').join('')+ '<div class="pt" style="font-size:11px;opacity:.8">打坐吐納、吸納靈石只增仙道；鎮上差事只增武道。</div>' +
-(RLx.absorbStones?'<button type="button" class="xh-btn" data-a="absorb">吸納靈石 20 → 修為</button>':'')+ '</div>';}
+(RLx.absorbStones?'<button type="button" class="xh-btn" data-a="absorb"' +(XX.today&&!XX.today.left('absorb')?' disabled>今日吸納已滿・午夜重計':'>吸納靈石 ' + RLx.absorbPrice()+ ' → 修為' +(XX.today?'（剩 ' + XX.today.left('absorb')+ ' 次）':''))+ '</button>':'')+ '</div>';}
 return h;
 }
 let shPollT=0;
@@ -61065,8 +61068,8 @@ d.choices.push(buyCh('pill_11',PRICE.pill_11,t=>D.ye(t)));
 d.choices.push(buyCh('pill_12',PRICE.pill_12,t=>D.ye(t)));
 d.choices.push(buyCh('pill_13',PRICE.pill_13,t=>D.ye(t)));
 if(XX.craft&&XX.craft.open)d.choices.push(ch('借用丹爐（煉丹）',()=>{try{XX.ui.talkClose&&XX.ui.talkClose();}catch(e){}XX.craft.open('alchemy');return null;},{pri:true,note:'快捷鍵 L'}));
-d.choices.push(ch('兩株艾草換金創散',()=>{if(!take('herb',2))return D.ye('艾草不夠兩株。');give('pill_11');return D.ye('換給你一份止血金創散。');},{note:'艾草 ' + has('herb')+ '/2',disabled:has('herb')<2,reason:'需要兩株艾草'}));
-d.choices.push(ch('兩份石蟾酥換小還丹',()=>{if(!take('toadVenom',2))return D.ye('石蟾酥不夠兩份。');give('pill_12');return D.ye('石蟾酥入藥最好。這顆少林小還丹給你。');},{note:'石蟾酥 ' + has('toadVenom')+ '/2',disabled:has('toadVenom')<2,reason:'需要兩份石蟾酥'}));
+d.choices.push(ch('三株艾草換金創散',()=>{if(!take('herb',3))return D.ye('艾草不夠三株。');give('pill_11');return D.ye('換給你一份止血金創散。');},{note:'艾草 ' + has('herb')+ '/3',disabled:has('herb')<3,reason:'需要三株艾草'}));
+d.choices.push(ch('三份石蟾酥換小還丹',()=>{if(!take('toadVenom',3))return D.ye('石蟾酥不夠三份。');give('pill_12');return D.ye('石蟾酥入藥最好。這顆少林小還丹給你。');},{note:'石蟾酥 ' + has('toadVenom')+ '/3',disabled:has('toadVenom')<3,reason:'需要三份石蟾酥'}));
 return d;
 },
 wu(msg){
@@ -69565,14 +69568,18 @@ const ownBoat=()=>(XX.boat&&XX.boat.have?XX.boat:null);
 function upgradeBoat(){
 const b=ownBoat();if(!b)return false;closeMap();b.openPanel('view');return true;
 }
+const nowMs=()=>(XX.today?XX.today.now():Date.now()),HARVEST_MS=18e5;
+XX.on('todayResync',by=>{
+for(const o of[S2.harvestCd,S2.veins])if(o)for(const id in o)if(o[id]>by)o[id]-=by;save();
+});
+function harvestLeft(nid){const t=+S2.harvestCd[nid]||0,d=t - nowMs();if(d>HARVEST_MS){S2.harvestCd[nid]=nowMs()+ HARVEST_MS;return HARVEST_MS;}return Math.max(0,d);}
 function harvestNode(nid){
 const n=NODES[nid||S2.curNode];if(!n||!n.res.length){toast('此處無可採收之資源。');return false;}
-const now=Date.now(),cd=S2.harvestCd[n.id]||0;
-if(now<cd){toast('資源尚未再生，請稍候 ' + Math.ceil((cd - now)/ 1000)+ ' 秒。');return false;}
+const Q=XX.qzForage,wait=harvestLeft(n.id);if(!Q||!Q.at(n.id,'harv')){toast('要親自走到「' + n.name + '」的採收處才能動手。');return false;}
+if(wait>0){toast('資源尚未再生，還要 ' + XX.today.span(wait)+ '。');return false;}
 const wg=XX.worldGather;
 const q=wg&&wg.rollQuality?wg.rollQuality():null;
-const cdMs=wg&&wg.cdTime?wg.cdTime(90000):90000;
-S2.harvestCd[n.id]=now + cdMs;
+S2.harvestCd[n.id]=nowMs()+ HARVEST_MS;
 const got=[];
 if(n.res.indexOf('stone_mine')>=0){
 const ape=S2.activeBeast==='beast_rock_ape'||S2.guards[n.id]==='beast_rock_ape'?1.25:1;
@@ -69626,7 +69633,6 @@ const oldOwner=n.owner;
 if(oldOwner)addRep(oldOwner,-35);
 S2.threat=clamp(S2.threat + 35,0,100);
 if(n.tp&&S2.arrays.indexOf(n.id)<0)S2.arrays.push(n.id);
-S2.lastYieldT=Date.now();
 save();
 applyAuraToRealm();
 XX.emit('ch2Annex',n.id,oldOwner,S2.annexed.length);
@@ -69635,28 +69641,37 @@ if(S2.threat>=60)toast('【警告】魔道反撲值達 ' + S2.threat + '/100，�
 renderMap();
 return true;
 }
-function raidNode(nid){
-const n=NODES[nid||S2.curNode];if(!n||!n.owner)return false;
-const st=n.tier==='upstream'?280:n.tier==='midstream'?160:90;
+const raidStones=nid=>({upstream:280,midstream:160})[(NODES[nid]||{}).tier]||90;
+function raidNode(nid){return XX.qzForage?XX.qzForage.raid(nid||S2.curNode):false;}
+function raidPay(nid){
+const n=NODES[nid];if(!n||!n.owner||!XX.today||!XX.today.use('raid',nid))return false;
+const st=raidStones(nid);
 try{C.addStones?C.addStones(st):(XX.player.stones +=st);}catch(e){}
 if(n.drops&&n.drops.length)give(n.drops[0],1,XX.stars?XX.stars.treasure(n.tier==='upstream'?2:1):0);
 addRep(n.owner,-35);
 S2.threat=clamp(S2.threat + 20,0,100);
 save();
-toast('掠奪「' + n.name + '」成功：靈石 +' + st + '（敵意升高，反撲值 ' + S2.threat + '）');
+toast('掠奪「' + n.name + '」成功：靈石 +' + st + '（敵意升高，反撲值 ' + S2.threat + '）・今日還可掠奪 ' + XX.today.left('raid')+ ' 次');
 renderMap();
 return true;
 }
-function collectAnnexYield(){
+const VEIN={rate:40,hours:8};
+function veinTick(){
 if(!S2.annexed.length)return;
-const now=Date.now();
-if(!S2.lastYieldT){S2.lastYieldT=now;return;}
-if(now - S2.lastYieldT<120000)return;
+if(!S2.veins||typeof S2.veins !=='object'){
+S2.veins={};const now=Date.now();
+if(S2.lastYieldT>0&&now - S2.lastYieldT>=120000){const st=S2.annexed.length*40;try{C.addStones(st);}catch(e){}toast('【靈脈歲產】' + S2.annexed.length + ' 處靈脈上繳靈石 +' + st + '。往後按時辰累積，到輿圖或任務錄「今日」收取。');}
 S2.lastYieldT=now;
-const st=S2.annexed.length*40;
-try{C.addStones?C.addStones(st):(XX.player.stones +=st);}catch(e){}
-save();
-toast('【靈脈歲產】已吞併 ' + S2.annexed.length + ' 處資源點自動上繳靈石 +' + st);
+}
+let d=false;for(const id of S2.annexed)if(!(S2.veins[id]>0)||S2.veins[id]>nowMs()){S2.veins[id]=nowMs();d=true;}if(d)save();
+const full=S2.annexed.every(id=>veinOf(id)>=VEIN.rate*VEIN.hours);if(full&&!VEIN.told)toast('靈脈已存滿 ' + VEIN.hours + ' 小時，該去收了（輿圖或任務錄「今日」）。');VEIN.told=full;
+}
+const veinOf=id=>{const t=S2.veins&&S2.veins[id];return t>0?Math.floor(Math.min(VEIN.hours,Math.max(0,nowMs()- t)/ 36e5)*VEIN.rate):0;};
+const veins=()=>S2.annexed.filter(id=>NODES[id]).map(id=>({id,name:NODES[id].name,st:veinOf(id),max:VEIN.rate*VEIN.hours}));
+function collectVeins(){
+const now=nowMs();let sum=0;for(const q of veins())if(q.st>0){sum +=q.st;S2.veins[q.id]=Math.max(S2.veins[q.id],now - VEIN.hours*36e5)+ q.st / VEIN.rate*36e5;}
+if(!sum){toast('靈脈還沒積出靈石。');return 0;}
+try{C.addStones(sum);}catch(e){}VEIN.told=false;save();toast('收取靈脈：靈石 +' + sum);renderMap();return sum;
 }
 let MAP_EL=null,MAP_CV=null,SEL_NODE='qz_yunmeng';
 function ensureMapDOM(){
@@ -69674,7 +69689,7 @@ st.textContent=`
 #qzSide h3{margin:0;font-size:17px;color:#2b2419;border-bottom:1px solid rgba(140,122,91,.3);padding-bottom:6px}
 .qz-tag{display:inline-block;padding:2px 7px;border-radius:9px;font-size:11px;color:#fff;margin-right:4px}
 .qz-btn{width:100%;padding:7px 10px;border-radius:8px;border:1px solid #8c7a5b;background:#fff8eb;color:#2b2419;font-family:inherit;font-size:12.5px;cursor:pointer;font-weight:700}
-.qz-btn:hover{background:#f2d98a}.qz-btn.pri{background:#2d5a54;color:#fff;border-color:#1e3f3b}.qz-btn.pri:hover{background:#3a736b}.qz-btn.bad{background:#a6382d;color:#fff;border-color:#7d261e}
+.qz-btn:hover{background:#f2d98a}.qz-btn.pri{background:#2d5a54;color:#fff;border-color:#1e3f3b}.qz-btn.pri:hover{background:#3a736b}#qzMap .qz-btn.bad{background:#a6382d;color:#fff!important;border-color:#7d261e}#qzMap .qz-btn[disabled]{opacity:.6;cursor:default}
 .qz-kv{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dashed rgba(140,122,91,.22)}
 .qz-close{cursor:pointer;padding:2px 10px;border:1px solid #8c7a5b;border-radius:6px;background:#fff8eb;font-size:12px}`;
 document.head.appendChild(st);
@@ -69755,7 +69770,7 @@ const s=n.owner?SECTS[n.owner]:null;
 const rel=s?getRelation(s.id):'neutral';
 const isAn=S2.annexed.indexOf(n.id)>=0;
 const isCur=S2.curNode===n.id;
-const side=MAP_EL.querySelector('#qzSide');
+const side=MAP_EL.querySelector('#qzSide'),hw=harvestLeft(n.id),rw=XX.today?XX.today.why('raid',n.id):'',vs=veins().reduce((a,q)=>a + q.st,0);
 side.innerHTML=
 '<h3>' + n.name + '</h3>' +
 '<div><span class="qz-tag" style="background:' +(isAn?'#3f8d78':relColor(rel))+ '">' +(isAn?'已吞併':s?relLabel(rel):n.by?'友好':'無主')+ '</span>' +
@@ -69771,16 +69786,19 @@ side.innerHTML=
 '<button class="qz-btn pri" id="qzFly">' +(ownBoat()?'乘飛舟前往':'搭宗門渡船')+ '</button>' +
 (n.tp&&S2.arrays.indexOf(n.id)>=0?'<button class="qz-btn" id="qzTp">傳送陣瞬移（' + TP_COST[n.tier]+ ' 靈石）</button>':''))+
 (n.tp&&isCur&&S2.arrays.indexOf(n.id)<0&&!hostileAt(n)?'<button class="qz-btn" id="qzAct">點亮傳送陣眼（耗 1 定位靈石）</button>':'')+
-(n.res.length?'<button class="qz-btn" id="qzHarv">採收資源</button>':'')+
-(n.annex&&!isAn&&rel==='hostile'?'<button class="qz-btn bad" id="qzRaid">掠奪資源</button><button class="qz-btn bad" id="qzAnnex">破陣奪脈吞併（耗奪脈陣旗）</button>':'')+
+(n.res.length?'<button class="qz-btn" id="qzHarv"' +(isCur&&!hw?'>前往採收處':' disabled>' +(hw?'採收：還要 ' + XX.today.span(hw):'採收：到了當地才行'))+ '</button>':'')+
+(n.annex&&!isAn&&rel==='hostile'?'' + '<button class="qz-btn bad" id="qzRaid"' +(isCur&&!rw?'>前往掠奪・守衛三人（今日剩 ' + XX.today.left('raid')+ ' 次）':' disabled>' +(rw?'掠奪：今日已滿，午夜重計':'掠奪：到了當地才行'))+ '</button><button class="qz-btn bad" id="qzAnnex">破陣奪脈吞併（耗奪脈陣旗）</button>':'')+
+(S2.annexed.length?'<button class="qz-btn" id="qzVein"' +(vs?'':' disabled')+ '>收取靈脈（' + vs + ' 靈石）</button>':'')+
 (ownBoat()?'<button class="qz-btn" id="qzBoat">我的飛舟</button>':'')+
 '</div>';
 const bind=(id,fn)=>{const el=side.querySelector('#' + id);if(el)el.onclick=fn;};
 bind('qzFly',()=>travel(n.id,'boat'));
 bind('qzTp',()=>travel(n.id,'teleport'));
 bind('qzAct',()=>activateArray(n.id));
-bind('qzHarv',()=>harvestNode(n.id));
-bind('qzRaid',()=>raidNode(n.id));
+const to=kind=>{closeMap();setTimeout(()=>XX.qzForage.go(n.id,kind),60);};
+bind('qzHarv',()=>to('harv'));
+bind('qzRaid',()=>to('raid'));
+bind('qzVein',collectVeins);
 bind('qzAnnex',()=>annexNode(n.id));
 bind('qzBoat',upgradeBoat);
 }
@@ -69816,7 +69834,7 @@ if(XX.state !=='play')return;
 if((slowT -=dt)>0)return;slowT=1.0;
 initProps();
 applyAuraToRealm();
-collectAnnexYield();
+veinTick();
 },'ch2WorldTick');
 XX.onReady(function ch2WorldInit(){
 try{initProps();applySectCMF(S2.activeCmf||'sect_yunmeng');applyAuraToRealm();}catch(e){XX.logErr('ch2World.init',e);}
@@ -69826,7 +69844,7 @@ get state(){return S2;},
 PROVINCES,SECTS,NODES,BEASTS,BOATS,TP_COST,POS_TP,POS_BOAT,
 save,load,getRep,getRelation,addRep,feedbackBonus,effectiveAura,applyAuraToRealm,
 getSectCMF,applySectCMF,hasExitPass,travel,activateArray,upgradeBoat,
-harvestNode,tameBeast,annexNode,raidNode,openMap,closeMap,toggleMap,redraw:()=>{if(MAP_EL&&MAP_EL.classList.contains('open'))drawInkMap();}
+harvestNode,harvestLeft,tameBeast,annexNode,raidNode,raidPay,raidStones,VEIN,veins,collectVeins,openMap,closeMap,toggleMap,redraw:()=>{if(MAP_EL&&MAP_EL.classList.contains('open'))drawInkMap();}
 };
 
 })()}catch(e){console.error('[XX load] 89-ch2-world.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'89-ch2-world.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 89-ch2-world.js: '+(e&&e.stack||e))}
@@ -76380,7 +76398,7 @@ if(!SV||typeof SV !=='object')SV={cd:{},w:{}};
 SV.cd=SV.cd||{};SV.w=SV.w||{};
 const ssave=()=>{try{XX.save.set('spar',SV);}catch(e){}};
 const COOL=10*60*1000;
-const cooling=n=>Date.now()-(SV.cd[n.id]||0)<COOL;
+const cooling=n=>Math.abs(Date.now()-(SV.cd[n.id]||0))<COOL;
 const ST={cur:null,kind:null};
 const busy=()=>{try{return !!RL.duel();}catch(e){return false;}};
 const myDuel=()=>!!ST.cur&&busy();
@@ -77070,6 +77088,36 @@ XX.mz={L,D,S:SS,uv,W:(d,s)=>{const p=uv(d,s);return[OX - p[0],OZ + p[1]];},OX,OY
 })()}catch(e){console.error('[XX load] 98-mz-ground.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'98-mz-ground.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 98-mz-ground.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/98-mz-ground.js
 </script>
+<script data-xx="98-prices.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';const XX=window.XX;if(!XX)return;
+const ST=20,KEEN=.8,LOWEST=.8;
+const WARES={
+clinic:[['pill_11',30],['pill_12',70],['pill_13',70],['pill_41',90],['pill_14',260]],
+goods:[['q2_array_stone',90],['q2_beast_talisman',80],['yh_drill',260],['mt_spirit',60],['dan_page',90],['qi_page',90],['tr_38',170],['tr_23',480]],
+city:[['pill_11',30],['pill_12',70],['pill_13',70],['pill_14',260]]
+};
+const SINGLE={fert_spirit:[15,'靈田'],dt_01:[260,'葉郎中'],yh_drill:[300,'吳貨郎']};
+let T=null,Tk='';
+function lows(){
+const TL=XX.townLife,F=XX.farm,PE=XX.people,D=XX.dan,k=[XX.day?XX.day.n|0:0,PE?PE.list.length:0,D?1:0,F?1:0].join();if(T&&Tk===k)return T;
+const o={},B=(id,v,coin,who)=>{if(!(v>0))return;const q=o[id]||(o[id]={v:Infinity,coin:false,who});if(v<q.v){q.v=v;q.who=who;}if(coin)q.coin=true;};
+for(const id in TL&&TL.prices||{})B(id,TL.prices[id],true,'鎮上');for(const c of Object.values(F&&F.crops||{}))if(c.seed)B(c.seed,c.seedCost,true,'靈田');for(const id in SINGLE)B(id,SINGLE[id][0],true,SINGLE[id][1]);
+for(const w in WARES)for(const[id,p]of WARES[w])B(id,p*ST,false,w==='city'?'青州醫館':'坊市');
+for(const v in D&&D.venues||{}){const V=D.venues[v],c=V.cur==='文';for(const w of[].concat(V.mats||[],V.pills||[]))B(w[0],D.lowPrice(v,w[0])*(c?1:ST),c,V.full||V.n);}
+for(const n of PE?PE.list:[])for(const[id,p]of(n.listed?n.listed():n.shop)||[])B(id,Math.max(1,Math.round(Math.max(1,Math.round(p*(n.haggle||1)))*LOWEST))*(n.cash?1:ST),!!n.cash,n.name);
+T=o;Tk=k;return o;
+}
+const low=id=>lows()[id]||null;
+function offer(id,price,up,cash){
+const l=low(id),u=cash?'文':'靈石',own=Math.round(price*up);if(!l)return{p:own,u};
+const top=Math.max(1,Math.min(Math.ceil(l.v)- 1,Math.floor(Math.floor(KEEN*l.v)*up + 1e-9)));if(l.coin)return{p:top,u:'文'};
+return{p:Math.max(1,Math.min(own,cash?top:Math.floor(top / ST))),u};
+}
+const worth=(id,price,up,cash)=>{const q=offer(id,price,up,cash);return q.p*(q.u==='文'?1:ST);};
+XX.prices={ST,wares:WARES,single:SINGLE,lows,low,offer,worth};
+
+})()}catch(e){console.error('[XX load] 98-prices.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'98-prices.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 98-prices.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/98-prices.js
+</script>
 <script data-xx="98-qz-arena-moat-ground.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(()=>{
 'use strict';
 const XX=window.XX;if(!XX)return;
@@ -77524,6 +77572,93 @@ XX.rsite={L,cave,hole:HOLE,W,noise:fb,vn,danD,foreD,lakeWay:(u,v)=>segD(K_.way.p
 
 })()}catch(e){console.error('[XX load] 98-rsite-ground.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'98-rsite-ground.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 98-rsite-ground.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/98-rsite-ground.js
+</script>
+<script data-xx="98-today.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(()=>{
+'use strict';
+const XX=window.XX;if(!XX||!XX.save)return;
+const tryq=f=>{try{return f();}catch(e){return null;}},isO=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const CN=['零','一','兩','三','四','五','六','七','八','九','十'];
+const RULE={
+absorb:{g:'cult',name:'吸納靈石',n:10,full:'今日吸納已滿十次，經脈需要歇一歇。'},
+raid:{g:'mkt',name:'掠奪',n:3,each:1,full:'今日已掠奪三次，各處都加了守備。',fullEach:'這一處今日已掠奪過，庫裡空了。'},
+bet:{g:'mkt',name:'下注',each:1,fullEach:'今日已賭過一次，明日再賭。'},
+riddle:{g:'mkt',name:'燈謎彩金',each:1,fullEach:'今日的彩金已領，再猜只長交情。'}
+};
+const GROUP=[['cult','修行'],['job','委託'],['boss','首領與副本'],['mkt','市集']],RESET='午夜重新計數。';
+const keyOf=t=>{const d=new Date(t);return d.getFullYear()*400 + d.getMonth()*32 + d.getDate();};
+const GAP=3e5,WAIT=6e5;let last=null,src=null;
+function wait(v,dt){const b=Number.isFinite(v.b)&&v.b>0?v.b:0;v.b=b + dt;if(Math.floor(v.b / 3e4)>Math.floor(b / 3e4))XX.save.set('today',v);}
+function resync(v){
+const d=Date.now(),by=v.m - d;v.b=0;if(by<=0)return;v.m=d;v.k=keyOf(d);XX.save.set('today',v);XX.emit('todayResync',by);
+try{XX.ui.toast('已照裝置現在的時間對時。今日用過的次數照算，午夜重新計數。');}catch(e){}
+}
+function SV(){
+let v=XX.save.get('today',null);
+if(!isO(v)){v={m:0,k:0,n:{}};XX.save.set('today',v);}
+if(!isO(v.n))v.n={};if(!Number.isFinite(v.m))v.m=0;if(!Number.isFinite(v.k))v.k=0;
+const p=performance.now(),d=Date.now(),dt=src===v&&last !=null?Math.max(0,p - last):0;src=v;last=p;
+if(d>=v.m){v.m=d;v.b=0;}else{v.m +=dt;if(v.m - d>GAP)wait(v,dt);else v.b=0;}
+const k=keyOf(v.m);if(k>v.k){v.k=k;v.n={};XX.save.set('today',v);}
+return v;
+}
+const T=XX.today={
+RULE,RESET,now:()=>SV().m,day:()=>SV().k,
+used(kind,who){return SV().n[who==null?kind:kind + ':' + who]|0;},
+left(kind,who){const r=RULE[kind];if(!r)return Infinity;let n=Infinity;if(r.n)n=r.n - T.used(kind);if(r.each&&who !=null)n=Math.min(n,r.each - T.used(kind,who));return Math.max(0,n);},
+why(kind,who){const r=RULE[kind];if(!r||T.left(kind,who)>0)return '';return(r.n&&T.used(kind)>=r.n?r.full:r.fullEach||r.full)+ RESET;},
+use(kind,who){if(T.left(kind,who)<1)return false;const v=SV();v.n[kind]=(v.n[kind]|0)+ 1;if(who !=null)v.n[kind + ':' + who]=(v.n[kind + ':' + who]|0)+ 1;XX.save.set('today',v);XX.emit('todayUse',kind,who);return true;},
+span(ms){const m=Math.max(1,Math.ceil(ms / 6e4));return m<60?m + ' 分鐘':Math.floor(m / 60)+ ' 小時' +(m % 60?' ' +(m % 60)+ ' 分':'');}
+};
+if(XX.EVENTS)for(const e of['todayUse','todayResync'])if(!XX.EVENTS.includes(e))XX.EVENTS.push(e);
+const num=(left,max)=>left + '/' + max,btn=(a,i,t)=>'<button data-a="' + a + '" data-i="' +(i||'')+ '">' + t + '</button>';
+const saved=(key,k)=>{const v=XX.save.get(key,null);return isO(v)&&v.day===k?v:null;};
+function others(k){
+const o={cult:[],job:[],boss:[],mkt:[]},add=(g,name,left,max,note)=>{if(max>0)o[g].push([name,Math.max(0,left),max,note||'']);};
+const main=(tryq(()=>XX.townLife.state.main)|0)>=1,joined=!!tryq(()=>XX.townLife.joined()),ppl=tryq(()=>XX.people.state),pd=ppl&&ppl.day===k&&isO(ppl.d)?ppl.d:{},qz=!!tryq(()=>XX.ch2World.state.chapter>=1);
+if(joined)add('cult','桑榆聚氣',pd.juqi?0:1,1,'洗靈池・十分鐘內打坐進境 ×1.5');
+if(qz&&tryq(()=>XX.people.of('霍青崖'))&&tryq(()=>XX.realm.state().i.r>=2))add('job','霍青崖的懸賞',pd.hb&&pd.hb.done?0:1,1,'一天一張牌子');
+if(tryq(()=>XX.home.level('guest')>1)){const c=tryq(()=>XX.home.guest.cap());if(c)add('job','會客亭收購',c.left,c.max,'今日還能換的靈石');}
+if(main)for(const[id,nm]of[['mole','田鼠鬧秋'],['hare','比獵兔']]){const n=tryq(()=>XX.hd.left(id));if(n !=null)add('job',nm,n,XX.hd.CAP,'謝禮，領滿後純玩');}
+if(joined){const v=saved('fieldPest',k);for(const a of Object.values(tryq(()=>XX.pest.areas)||{}))if(a&&a.name&&(!a.qz||qz))add('job',a.name + '除蟲',3 -((v&&v.n&&v.n[a.id])|0),3,'整份謝禮，之後三成');}
+if(main&&tryq(()=>XX.intrude.enabled())){const v=saved('intrude',k);add('boss','擊退入侵妖物',3 -((v&&v.n)|0),3,'整份謝禮');}
+if(qz){const v=saved('fort',k);add('boss','汴河寨守寨',3 -((v&&v.n)|0),3,'整份謝禮，之後兩成半');}
+if(qz&&XX.fuben)for(const D of tryq(()=>XX.fuben.list())||[]){const q=tryq(()=>XX.fuben.quote(D,0));if(q)add('boss',D.name,q.fresh?1:0,1,'今日首通，之後減半');}
+return o;
+}
+const folk=f=>{const jo=!!tryq(()=>XX.townLife.joined()),qz=!!tryq(()=>XX.ch2World.state.chapter>=1);return(XX.people?XX.people.list:[]).filter(n=>(n.area==='sect'?jo:n.area !=='city'||qz)&&(!n.where||tryq(n.where))&&f(n));};
+function names(L,kind,esc){const no=L.filter(n=>T.left(kind,n.name)>0),yes=L.length - no.length;return '<em>' +(no.length?'還可以找：' + esc(no.slice(0,12).map(n=>n.name).join('、')+(no.length>12?' 等 ' + no.length + ' 人':'')):'今日都已找過。' + RESET)+(yes&&no.length?'\n已找過 ' + yes + ' 人':'')+ '</em>';}
+T.view=function(sect,esc){
+const v=SV(),o=others(v.k),R=XX.realm,st=R&&R.ready&&R.state(),Q=XX.qzForage,W=XX.ch2World,qz=!!(W&&Q&&W.state.chapter>=1),own={cult:'',job:'',boss:'',mkt:''};
+const mid=new Date(v.m);mid.setHours(24,0,0,0);
+if(st&&st.i){const n=T.left('absorb'),p=R.absorbPrice?R.absorbPrice():0;own.cult +=sect({name:'吸納靈石　' + num(n,RULE.absorb.n)},'<em>' +(n?'一次 ' + p + ' 靈石・身上 ' +(XX.player.stones|0):esc(RULE.absorb.full + RESET))+ '</em>',n?btn('td-absorb','','吸納'):'');}
+if(qz){
+own.mkt +=sect({name:'掠奪敵對據點　' + num(T.left('raid'),RULE.raid.n)},'<em>' +(T.left('raid')?'親自到庫房前，打退守衛。每處一天一次。':RULE.raid.full + RESET)+ '</em>');
+for(const id of Q.raids()){const w=Q.raidWhy(id),n=W.NODES[id];own.mkt +=sect({name:'　' + n.name},'<em>' + esc(w||'靈石 ' + Q.pay(id)+ '・守衛三人')+ '</em>',w?'':btn('td-raid',id,'前往'));}
+}
+const B=folk(n=>n.dan||n.forge),F=folk(n=>n.duel&&n.duel[2]),G=folk(n=>n.game==='riddle');
+if(B.length)own.mkt +=sect({name:'煉丹、煉器下注　' + num(B.filter(n=>T.left('bet',n.name)>0).length,B.length)+ ' 人'},names(B,'bet',esc));
+if(F.length)own.mkt +=sect({name:'比試下注　' + num(F.filter(n=>T.left('bet',n.name)>0).length,F.length)+ ' 人'},names(F,'bet',esc));
+if(G.length)own.mkt +=sect({name:'燈謎彩金　' + num(G.filter(n=>T.left('riddle',n.name)>0).length,G.length)+ ' 人'},names(G,'riddle',esc));
+let h='<p>' +(v.m - Date.now()>GAP?'裝置的時間比上次記下的早。再玩 ' + T.span(WAIT -(v.b||0))+ '，就改照裝置現在的時間；用過的次數照算。':'距離午夜還有 ' + T.span(mid - v.m)+ '，到時一起重新計數。')+ '</p>';
+for(const[g,nm]of GROUP){const L=o[g].map(r=>sect({name:r[0]+ '　' + num(r[1],r[2])},'<em>' + esc(r[1]?r[3]:'今日已滿。' + RESET)+ '</em>')).join('');if(own[g]||L)h +='<h3>' + nm + '</h3>' + own[g]+ L;}
+if(qz){
+const L=W.veins();h +='<h3>不計次數的進帳</h3>';
+if(L.length){const s=L.reduce((a,q)=>a + q.st,0);h +=sect({name:'靈脈　' + s + ' 靈石'},'<em>' + esc(L.map(q=>q.name + ' ' + q.st + '/' + q.max).join('、'))+ '\n每處每小時 ' + W.VEIN.rate + '，最多存 ' + W.VEIN.hours + ' 小時</em>',s?btn('td-veins','','收取'):'');}
+h +=Q.harvests().map(id=>{const ms=W.harvestLeft(id);return sect({name:'採收・' + W.NODES[id].name},'<em>' +(ms>0?'再生中，還要 ' + T.span(ms):'可以採收')+ '</em>',ms>0?'':btn('td-harv',id,'前往'));}).join('');
+}
+return h;
+};
+T.click=function(a,i){
+if(a==='td-absorb'){XX.realm.absorbStones();return false;}
+if(a==='td-veins'){XX.ch2World.collectVeins();return false;}
+if(a==='td-raid'||a==='td-harv'){XX.qzForage.go(i,a==='td-raid'?'raid':'harv');return true;}
+return false;
+};
+let t=0;XX.reg('tick',dt=>{if((t +=dt)<1)return;t=0;if(XX.state==='title')return;const v=SV();if(v.b>=WAIT)resync(v);},'today');
+})();
+
+})()}catch(e){console.error('[XX load] 98-today.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'98-today.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 98-today.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/98-today.js
 </script>
 <script data-xx="98-z-travel-ground.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(()=>{
 'use strict';
@@ -83997,7 +84132,7 @@ return dlg(id,L0[k],ch,n.svc==='clinic'?'持有靈石：' + stones():undefined);
 }
 const SVC={
 inn:(id,ch)=>{const T=window.XX.home&&window.XX.home.cook&&window.XX.home.cook.innTeach;if(T&&id==='qin')T(ch,(t,c)=>dlg(id,t,c),()=>menu(id));ch.push({label:'住店一晚（20 靈石）',act:()=>{if(pay(20)){PL.hp=PL.hpMax;PL.mp=PL.mpMax;toast('一夜好眠，氣血內力回滿。');}return null;}});},
-clinic:(id,ch)=>{for(const[it,p]of[['pill_11',30],['pill_12',70],['pill_13',70],['pill_14',260]])ch.push({label:iname(it)+ '（' + p + ' 靈石）',disabled:stones()<p,reason:'靈石不足',act:()=>{if(pay(p)){TL.give(it,1);toast('購得 ' + iname(it));}return menu(id);}});},
+clinic:(id,ch)=>{for(const[it,p]of XX.prices.wares.city)ch.push({label:iname(it)+ '（' + p + ' 靈石）',disabled:stones()<p,reason:'靈石不足',act:()=>{if(pay(p)){TL.give(it,1);toast('購得 ' + iname(it));}return menu(id);}});},
 smith:(id,ch)=>ch.push({label:'借爐煉器',act:()=>{try{XX.craft&&XX.craft.open&&XX.craft.open('forging');}catch(e){XX.logErr('qzc.smith',e);}return null;}}),
 temple:(id,ch)=>ch.push({label:'上香（回復三成氣血）',act:()=>{PL.hp=Math.min(PL.hpMax,PL.hp + PL.hpMax*.3);toast('心神一定。');return null;}}),
 boat:(id,ch)=>ch.push(...(XX.boat&&XX.boat.ferry?XX.boat.ferry():[]),{label:'搭船（開啟青州大地圖）',act:()=>{W2.openMap('qz_city');return null;}})
@@ -86075,9 +86210,9 @@ mk_inn:{lx:13.7,lz:7.4,yaw:Math.PI / 2,name:'柳三娘',title:'臨水客棧・�
 dlg:()=>({id:'mk_inn',seal:'棧',name:'柳三娘',title:'臨水客棧・掌櫃',text:'柳三娘：「客官歇腳？上房一間二十靈石，熱水熱飯，睡一覺氣血內力都回滿。」',
 choices:[{label:'歇息一晚（20 靈石）',pri:true,act:()=>{if(pay(20)){PL.hp=PL.hpMax;PL.mp=PL.mpMax;toast('一夜好眠，氣血內力回滿。');}return null;}},{label:'離開',leave:true,act:()=>null}]})},
 mk_clinic:{lx:20.5,lz:-8.2,yaw:-Math.PI / 2,name:'葉知秋',title:'回春丹坊・坐堂',look:'man,grey,topknot,sword',
-dlg:()=>shopDlg('mk_clinic','丹','葉知秋','回春丹坊・坐堂','葉知秋：「丹坊的藥，童叟無欺。」',[['pill_11',30],['pill_12',70],['pill_13',70],['pill_41',90],['pill_14',260]])},
+dlg:()=>shopDlg('mk_clinic','丹','葉知秋','回春丹坊・坐堂','葉知秋：「丹坊的藥，童叟無欺。」',XX.prices.wares.clinic)},
 mk_shop:{lx:20.5,lz:2.6,yaw:-Math.PI / 2,name:'錢多多',title:'萬用雜貨・掌櫃',look:'man,stocky,blue,headband,spear',
-dlg:()=>shopDlg('mk_shop','貨','錢多多','萬用雜貨・掌櫃','錢多多：「陣眼靈石、御獸靈符、開孔的鑽子——青州跑江湖要的，這裡都有。」',[['q2_array_stone',90],['q2_beast_talisman',80],['yh_drill',260],['mt_spirit',60],['dan_page',90],['qi_page',90],['tr_38',170],['tr_23',480]])},
+dlg:()=>shopDlg('mk_shop','貨','錢多多','萬用雜貨・掌櫃','錢多多：「陣眼靈石、御獸靈符、開孔的鑽子——青州跑江湖要的，這裡都有。」',XX.prices.wares.goods)},
 mk_smith:{lx:20.6,lz:13.2,yaw:-Math.PI / 2,name:'歐冶平',title:'千錘煉器鋪',look:'man,big,monkCap,staff',
 dlg:()=>({id:'mk_smith',seal:'錘',name:'歐冶平',title:'千錘煉器鋪',text:'歐冶平：「爐火正旺。要煉器、強化、精煉，自己動手。」',
 choices:[{label:'開爐煉器',pri:true,act:()=>{try{XX.craft&&XX.craft.open&&XX.craft.open('forging');}catch(e){}return null;}},{label:'離開',leave:true,act:()=>null}]})},
@@ -87719,13 +87854,11 @@ let RT=null,RTd=-1;
 const ORDERS={crop_veg:6,crop_rice:5,crop_wheat:6,crop_yam:4,crop_firefruit:2,crop_peach:2,honeysuckle:4,mint:4,herb:6,tr_01:3,tr_02:1,tr_11:1,spiritFish:2};
 function routes(){
 const n=day();if(RT&&RTd===n)return RT;RTd=n;const out={},inn={},O=(id,v,w)=>{if(v>0&&ITEMS[id]&&v>(out[id]||[0])[0])out[id]=[v,w];},B=(id,v,w)=>{if(v>0&&v<(inn[id]||[1e9])[0])inn[id]=[v,w];};
-const F=XX.farm,PR=TL.prices||{};
+const F=XX.farm;
 for(const id in ITEMS){const it=ITEMS[id];if(it.gen||!it.sell||it.kind==='quest')continue;O(id,it.sell*(F&&F.crops&&F.crops[id]?1.35:1),'鎮上');}
-for(const id in PR)if(ITEMS[id])B(id,PR[id],'鎮上');
-if(F&&F.crops)for(const c of Object.values(F.crops))if(c.seed)B(c.seed,c.seedCost,'靈田');B('fert_spirit',15,'靈田');
-for(const[id,p]of[['pill_11',30],['pill_12',70],['pill_13',70],['pill_41',90],['pill_14',260],['q2_array_stone',90],['q2_beast_talisman',80],['yh_drill',260],['mt_spirit',60],['dan_page',90],['qi_page',90],['tr_38',170],['tr_23',480]])B(id,p*ST,'坊市');
-const swaps=[];for(const p of tryq(()=>XX.people.list,[])){const u=p.cash||p.town?1:ST;for(const s of p.shop||[])B(s[0],Math.max(1,Math.round(s[1]*.8))*u,p.name);for(const b of p.buy||[])O(b[0],up(b[1]*1.2)*u,p.name);for(const s of p.swap||[])swaps.push(s);}
-const D=XX.dan;if(D&&D.venues)for(const v in D.venues){const V=D.venues[v],u=V.cur==='文'?1:ST;for(const id in ITEMS)if(!ITEMS[id].gen&&tryq(()=>D.sellable(v,id),false))O(id,up(D.value(id)*(isPill(id)?.5:.45)*1.2*1.2)*u,V.full);for(const w of[].concat(V.mats||[],V.pills||[]))B(w[0],Math.max(1,Math.floor(D.value(w[0])*1.25*.85*.85))*u,V.full);}
+const PP=XX.prices,lo=PP.lows();for(const id in lo)if(ITEMS[id])B(id,lo[id].v,lo[id].who);
+const swaps=[];for(const p of tryq(()=>XX.people.list,[])){for(const b of p.buy||[])O(b[0],PP.worth(b[0],b[1],1.2,p.cash),p.name);for(const s of p.swap||[])swaps.push(s);}
+const D=XX.dan;if(D&&D.venues)for(const v in D.venues){const V=D.venues[v],u=V.cur==='文'?1:ST;for(const id in ITEMS)if(!ITEMS[id].gen&&tryq(()=>D.sellable(v,id),false))O(id,up(D.value(id)*(isPill(id)?.5:.45)*1.2*1.2)*u,V.full);}
 for(const id in ORDERS)if(ITEMS[id])O(id,(36*ST*1.1 +(ITEMS[id].sell||8)*1.7*ORDERS[id])/ ORDERS[id],'會客亭託付');
 for(let k=0;k<5;k++)for(const[a,n1,b,n2]of swaps)if(out[b])O(a,out[b][0]*n2 / n1,'換物');
 return RT={out,inn,swaps};
@@ -103657,7 +103790,7 @@ if(t&&t.vis !==vis){t.vis=vis;t.el.style.display=vis?'':'none';}
 }
 let JE=null,tab='main';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const TABS=[['main','主線'],['on','進行中'],['open','可接'],['bond','同門'],['folk','人物'],['done','已成']],TAGSRC=[];
+const TABS=[['main','主線'],['today','今日'],['on','進行中'],['open','可接'],['bond','同門'],['folk','人物'],['done','已成']],TAGSRC=[];
 function sect(q,extra,btn){return '<section><h4><span>' + esc(q.name)+ '</span>' +(btn||'')+ '</h4><p>' + extra + '</p></section>';}
 const VIEW={
 main(){
@@ -103680,6 +103813,7 @@ const c=XX.qzCity;if(c&&started()){const L_=c.available();if(L_.length)h +='<h3>
 return h||'<p>眼下沒有人需要幫忙。推進主線後會有新的委託。</p>';
 },
 bond(){const z=Z();return Object.keys(PERK).map(n=>{const v=z.bond[n]|0;return sect({name:n + '　' + bondName(v)},'<em>' + esc(lookOf(n).title + '・情誼 ' + v + '/100')+(v>=45?'・共鳴加成 ×' +(v>=75?2:1):'（45 起有共鳴加成）')+ '</em><div class="bar"><i style="width:' + v + '%"></i></div>');}).join('');},
+today(){return XX.today?XX.today.view(sect,esc):'';},
 folk(){return XX.people?XX.people.journal(sect,esc):'';},
 done(){const z=Z(),L_=SIDE.filter(q=>z.done[q.id]);return '<p>支線 ' + L_.length + '/' + SIDE.length + '</p>' + L_.map(q=>sect(q,'<em>' + esc(q.line)+ '</em>')).join('')+(XX.fuben?XX.fuben.journal(sect,esc):'');}
 };
@@ -103693,6 +103827,7 @@ e.stopPropagation();const b=e.target.closest('button');if(!b)return;const a=b.da
 if(b.dataset.t){tab=b.dataset.t;renderJ();return;}
 if(a==='close'){closeJ();return;}
 if(a==='walk'){closeJ();XX.hud.go('go');return;}
+if(a&&a.indexOf('td-')===0&&XX.today){if(XX.today.click(a,i))closeJ();else renderJ();return;}
 if(a&&a.indexOf('ppl')===0&&XX.people){if(XX.people.click(a,i))closeJ();else renderJ();return;}
 if(a==='track'){setTrack(i||null);if(XX.qzCity)XX.qzCity.state().track=null;save();}
 else if(a==='drop'){if(b.dataset.sure)abandon(i);else{b.dataset.sure=1;b.textContent='確定放棄？';return;}}
@@ -112709,6 +112844,7 @@ const w=row(v,id);if(!w)return 0;const f=flux(v,id)*disc()*STARK[starOf(v,id)];
 if(v.cur==='文')return Math.max(1,Math.round(w[2]*f));
 return Math.max(1,Math.ceil(value(id)*(OUT[id]?1.25:1.3)*(w[3]?RARE:1)*f));
 }
+function lowPrice(v,id){const w=row(v,id),f=.85*(1 - .03*(BADGE.length - 1));if(!w)return 0;return Math.max(1,v.cur==='文'?Math.round(w[2]*f):Math.ceil(value(id)*(OUT[id]?1.25:1.3)*(w[3]?RARE:1)*f));}
 const left=(v,id)=>{const w=row(v,id),b=obj(SV.buy[v.id])[id]|0;return w?Math.max(0,w[1]- b):0;};
 const sellable=(v,id)=>{const r=OUT[id],g=r?gr(r):mats[id];if(!g||id==='it_40'||!TL.items[id])return false;if(v.cur==='文')return r?g===1:!!v.mats.find(w=>w[0]===id);return g>=2&&g<=v.max&&!COIN[id]&&value(id)>=5;};
 const SOLDMAX=12;
@@ -112741,8 +112877,8 @@ const can=pool.filter(r=>r.reqLv<=l + 2);pool=can.length>=2?can:pool.slice(0,3);
 const out=[],used={};
 for(let i=0;i<3;i++){
 const h=k=>hash(SV.seed + '#' + SV.cyc + v.id + i + k),rest=pool.filter(q=>!used[q.id]),r=rest[Math.floor(h('r')*rest.length)];if(!r)break;used[r.id]=1;
-const n=1 + Math.floor(h('n')*(gr(r)>=4?2:3)),w=row(v,r.out),unit=v.cur==='文'?(w?w[2]:30)*.8:value(r.out)*.84;
-out.push({p:r.out,n,pay:Math.max(1,Math.round(unit*n)),who:WHO[v.id][Math.floor(h('w')*5)],d:0});
+const n=1 + Math.floor(h('n')*(gr(r)>=4?2:3)),w=row(v,r.out),lo=XX.prices&&XX.prices.low(r.out),unit=v.cur==='文'?Math.min((w?w[2]:30)*.8,lo?lo.v - 1:1e9):value(r.out)*.84;
+out.push({p:r.out,n,pay:Math.max(1,Math.floor(unit*n)),who:WHO[v.id][Math.floor(h('w')*5)],d:0});
 }
 return out;
 }
@@ -112898,7 +113034,7 @@ try{for(const id of['guild','zong']){const v=V[id],m=QZ.mapXY(v.x,v.z),K=XX.mapI
 return r;};}
 XX.dan={
 venues:V,badges:BADGE,grades:GN,recipes:RX,open,close,isOpen:()=>on,here:()=>{const v=here();return v?v.id:null;},venue:here,gate:id=>gate(RM[id]),whereText,value,spot,talkTo,
-buy,sell,buyPrice:(v,id)=>(roll(),buyPrice(V[v],id)),sellPrice:(v,id)=>(roll(),sellPrice(V[v],id)),sellable:(v,id)=>sellable(V[v],id),left:(v,id)=>left(V[v],id),order,orders:v=>(roll(),SV.ord[v]),commission,commInfo:(v,id)=>comm(V[v],RM[id]),examWhy,startExam,answer,
+buy,sell,buyPrice:(v,id)=>(roll(),buyPrice(V[v],id)),lowPrice:(v,id)=>lowPrice(V[v],id),sellPrice:(v,id)=>(roll(),sellPrice(V[v],id)),sellable:(v,id)=>sellable(V[v],id),left:(v,id)=>left(V[v],id),order,orders:v=>(roll(),SV.ord[v]),commission,commInfo:(v,id)=>comm(V[v],RM[id]),examWhy,startExam,answer,
 get quiz(){return QZQ;},get state(){return SV;},get badge(){return SV.b;},load,save,
 debugSet(o){Object.assign(SV,o);roll();save();render();}
 };
@@ -113018,7 +113154,7 @@ for(const k of['met','cd','d','w','once'])if(!SV[k]||typeof SV[k]!=='object')SV[
 const save=()=>{try{XX.save.set('people',SV);}catch(e){}};
 const today=()=>{const d=new Date(),k=d.getFullYear()*400 + d.getMonth()*32 + d.getDate();if(!(SV.day>=k&&SV.day<=k + 1)){SV.day=k;SV.d={};save();}return SV.d;};
 const used=k=>today()[k]|0,use=(k,n)=>{today()[k]=used(k)+(n||1);save();};
-const cdLeft=k=>Math.max(0,(SV.cd[k]||0)- Date.now()),cool=(k,min)=>{SV.cd[k]=Date.now()+ min*6e4;save();};
+const cdLeft=k=>{const d=(SV.cd[k]||0)- Date.now();return d>0&&d<36e5?d:0;},cool=(k,min)=>{SV.cd[k]=Date.now()+ min*6e4;save();};
 const mins=ms=>Math.ceil(ms / 6e4);
 function add(name,title,look,at,lines,o){
 if(BY[name]){XX.logErr('people.add',new Error('duplicate ' + name));return BY[name];}
@@ -113045,7 +113181,7 @@ const money=n=>(n.cash?{u:'文',have:()=>TL.coins(),add:v=>TL.addCoins(v,'people
 const off=n=>1 - Math.min(.2,bond(n)*.0025);
 const exp=k=>{const g=G.apply({exp:k});return g;};
 const PRO=()=>(XX.craft&&XX.craft.state())||{},craftLv=t=>((PRO()[t]||{}).lv|0)||1;
-const D=(n,text,choices,why)=>({id:'ppl',seal:n.name[0],name:n.name,title:n.title,text,choices,why,coins:n.cash?TL.coins():undefined});
+const D=(n,text,choices,why,coins)=>({id:'ppl',seal:n.name[0],name:n.name,title:n.title,text,choices,why,coins:n.cash||coins?TL.coins():undefined});
 const bye={label:'告辭',leave:true,act:()=>null},back=n=>({label:'說別的',act:()=>menu(n)});
 const say=(n,t,more)=>D(n,t,(more||[]).concat([back(n),bye]));
 function line(n){const L_=n.lines,i=(SV.met[n.name]|0)% L_.length;SV.met[n.name]=(SV.met[n.name]|0)+ 1;save();return typeof L_[i]==='function'?L_[i]():L_[i];}
@@ -113056,7 +113192,7 @@ if(n.er)add_('有什麼要幫忙的嗎？',()=>errand(n),{note:errOn(n)?'進行�
 if(n.duel)add_('切磋比試',()=>duelDlg(n),{note:XX.spar.DIFF[XX.spar.diffOf(n.duel[0])][0]+(n.duel[2]?'・可下注':''),disabled:n.area !=='city'&&!(G.joined()||G.live()),reason:'尚未入門'});
 if(n.dan)add_('比煉丹',()=>contest(n,'dan'),{note:'煉丹 ' + n.dan + ' 級'});
 if(n.forge)add_('比煉器',()=>contest(n,'forge'),{note:'煉器 ' + n.forge + ' 級'});
-if(n.shop||n.buy)add_('做買賣',()=>shop(n),{note:M.u});
+if(n.shop||n.buy)add_('做買賣',()=>shop(n),{note:n.cash||!payCoin(n)?M.u:n.shop||n.buy.some(b=>offer(n,b[0],b[1]).u !=='文')?'靈石、銅錢':'銅錢'});
 if(n.swap)add_('以物易物',()=>swap(n));
 if(n.heal !=null)add_('請幫我療傷',()=>heal(n),{note:n.heal?Math.round(n.heal*off(n))+ ' ' + M.u:'免費',disabled:PL.hp>=PL.hpMax&&PL.mp>=PL.mpMax,reason:'氣血內力皆足'});
 if(n.buff)add_(n.buff[2],()=>treat(n),{note:n.buff[1]?n.buff[1]+ ' ' + M.u:'免費'});
@@ -113070,11 +113206,12 @@ ch.push(bye);return D(n,o,ch);
 }
 function chat(n){if(used('c' + n.id)<2){use('c' + n.id);G.addBond(n.name,1);}}
 function open(name){const n=BY[name];if(!n)return false;XX.emit('peopleTalk',name);chat(n);try{return XX.ui.talk(menu(n,line(n)));}catch(e){XX.logErr('people.talk',e);return false;}}
+const offer=(n,id,pr)=>XX.prices.offer(id,pr,2 - off(n),n.cash),payCoin=n=>(n.buy||[]).some(b=>offer(n,b[0],b[1]).u==='文');
 function shop(n){
 const M=money(n),k=off(n),ch=[];
 for(const[id,pr]of n.shop||[]){const c=Math.max(1,Math.round(pr*k));ch.push({label:'買' + iname(id),note:c + ' ' + M.u + '・有 ' + has(id),disabled:M.have()<c,reason:M.u + '不足',act:()=>{if(M.have()<c)return shop(n);M.add(-c);TL.give(id,1);toast('買下' + iname(id));return shop(n);}});}
-for(const[id,pr,max]of n.buy||[]){const left=(max||10)- used('b' + n.id + id),c=Math.round(pr*(2 - k)),q=Math.min(left,has(id));ch.push({label:'賣' + iname(id)+(q>1?' ×' + q:''),note:'每個 ' + c + ' ' + M.u + '・今日還收 ' + Math.max(0,left),disabled:q<1,reason:left<1?'今日收夠了':'你沒有',act:()=>{if(!TL.take(id,q))return shop(n);M.add(c*q);use('b' + n.id + id,q);G.addBond(n.name,1);toast('賣出' + iname(id)+ ' ×' + q + '，得 ' + c*q + ' ' + M.u);return shop(n);}});}
-return D(n,n.shopSay||'「看看要什麼。熟人有熟人的價。」',ch.concat([back(n),bye]),'身上 ' + M.have()+ ' ' + M.u);
+for(const[id,pr,max]of n.buy||[]){const left=(max||10)- used('b' + n.id + id),{p:c,u}=offer(n,id,pr),q=Math.min(left,has(id));ch.push({label:'賣' + iname(id)+(q>1?' ×' + q:''),note:'每個 ' + c + ' ' + u + '・今日還收 ' + Math.max(0,left),disabled:q<1,reason:left<1?'今日收夠了':'你沒有',act:()=>{if(!TL.take(id,q))return shop(n);(u==='文'?TL.addCoins(c*q,'people'):C.addStones(c*q));use('b' + n.id + id,q);G.addBond(n.name,1);toast('賣出' + iname(id)+ ' ×' + q + '，得 ' + c*q + ' ' + u);return shop(n);}});}
+const mix=!n.cash&&payCoin(n);return D(n,(n.shopSay||'「看看要什麼。熟人有熟人的價。」')+(mix?'\n\n「山下有賣的東西，我照山下的價收，付銅錢。」':''),ch.concat([back(n),bye]),'身上 ' + M.have()+ ' ' + M.u +(mix?'、' + TL.coins()+ ' 文':''),mix);
 }
 function swap(n){
 const ch=n.swap.map((s,i)=>{const k='s' + n.id + i,lim=s[4]||2,left=lim - used(k),ok=has(s[0])>=s[1];return{label:iname(s[0])+ ' ×' + s[1]+ ' 換 ' + iname(s[2])+(s[3]>1?' ×' + s[3]:''),note:'有 ' + has(s[0])+ '・今日 ' + left + ' 次',disabled:!ok||left<1,reason:left<1?'今日換完了':'東西不夠',act:()=>{if(!TL.take(s[0],s[1]))return swap(n);TL.give(s[2],s[3]);use(k);G.addBond(n.name,1);toast('換得' + iname(s[2])+ ' ×' + s[3]);return swap(n);}};});
@@ -113106,23 +113243,30 @@ const c=Object.keys(G.comp).length;
 if(G.comp[n.name])return say(n,'「不是正走著嗎？」');
 return D(n,'「去哪裡打？算我一個。」\n\n同行十分鐘，會自己上前助戰；交情越深，出手越重。',[{label:'走吧',pri:true,disabled:c>=2,reason:'同行的人夠多了',act:()=>{G.companion(n.name,10);G.addBond(n.name,2);toast(n.name + '與你同行（10 分鐘）');return null;}},back(n),bye]);
 }
+const PRIZE=150,STAKE=PRIZE / 2;
+const stakes=L=>[...new Set((L||[]).filter(b=>typeof b==='number').map(b=>Math.min(b,STAKE)))];
+const itemRest=id=>{const l=XX.prices&&XX.prices.low(id);return PRIZE -(l?Math.ceil(l.v / 20):10);};
+const betWhy=n=>(XX.today?XX.today.why('bet',n.name):''),betUse=n=>!XX.today||XX.today.use('bet',n.name);
+function betRows(n,list,item,hot,go){
+const M=money(n),no=betWhy(n),lock=st=>({disabled:!!hot||!!no||M.have()<st,reason:no?'今日已賭過，午夜重計':hot||M.u + '不足'});
+const out=stakes(list).map(b=>Object.assign({label:'賭 ' + b + ' ' + M.u,note:'勝得 ' + b*2,act:()=>go(b,null,b*2)},lock(b))),r=item?itemRest(item):-1;
+if(r>=0)out.push(Object.assign({label:'賭' + iname(item),note:'押 ' + STAKE + '・勝得' + iname(item)+(r?'、' + r + ' ' + M.u:''),act:()=>go(STAKE,item,r)},lock(STAKE)));
+return out;
+}
 function duelDef(n){
 if(!n.dd){const d=n.duel,K=(RL&&RL.kits)||{};n.dd={id:n.id,name:n.name,title:n.title,rel:d[0],kit:d[1],look:figLook(n),ch:d[3]||'請指教。',yl:d[4]||'承讓，是我輸了。',win:d[5]||'再練練吧。',block:d[0]>=1.2,moves:(K[d[1]]||[]).filter(a=>!a.ph)};}
 return n.dd;
 }
 function figLook(n){return n.look||'man,young,sect';}
 function duelDlg(n){
-const d=duelDef(n),M=money(n),bets=n.duel[2]||[],hot=XX.spar.cooling(d),ch=[];
-const go=(st,item)=>{setTimeout(()=>{
+const d=duelDef(n),M=money(n),bets=n.duel[2]||[],ch=[];
+const go=(st,item,prize)=>{setTimeout(()=>{
 const at=n.city?Object.assign({r:20},posOf(n)):null;
-if(!st||M.have()>=st){const ok=XX.spar.bout(d,{at,banner:st?'賭鬥・' + st + ' ' + M.u:'同門比試',win:()=>{const o=[];if(st){M.add(st*2);o.push('彩頭 ' + st*2 + ' ' + M.u);}if(item){TL.give(item,1);o.push('彩頭：' + iname(item));use('di' + n.id);}SV.w[n.id]=(SV.w[n.id]|0)+ 1;save();G.addBond(n.name,3);return o;},lose:()=>{if(st)setTimeout(()=>toast('彩頭 ' + st + ' ' + M.u + ' 歸了' + n.name),2200);G.addBond(n.name,1);}});if(ok&&st)M.add(-st);}
+if(!st||M.have()>=st&&!betWhy(n)){const ok=XX.spar.bout(d,{at,banner:st?'賭鬥・' + st + ' ' + M.u:'同門比試',win:()=>{const o=[];if(prize){M.add(prize);o.push('彩頭 ' + prize + ' ' + M.u);}if(item){TL.give(item,1);o.push('彩頭：' + iname(item));}SV.w[n.id]=(SV.w[n.id]|0)+ 1;save();G.addBond(n.name,3);return o;},lose:()=>{if(st)setTimeout(()=>toast('彩頭 ' + st + ' ' + M.u + ' 歸了' + n.name),2200);G.addBond(n.name,1);}});if(ok&&st){M.add(-st);betUse(n);}}
 },60);return null;};
 ch.push({label:'點到為止',pri:true,note:'不下注',disabled:XX.spar.busy(),act:()=>go(0)});
-for(const b of bets){
-if(typeof b==='string')ch.push({label:'賭他的' + iname(b),note:'押 80 ' + M.u,disabled:hot||used('di' + n.id)>0||M.have()<80,reason:hot?'十分鐘內已比過':used('di' + n.id)?'今日已輸給你了':M.u + '不足',act:()=>go(80,b)});
-else ch.push({label:'賭 ' + b + ' ' + M.u,note:'勝得 ' + b*2,disabled:hot||M.have()<b,reason:hot?'十分鐘內已比過':M.u + '不足',act:()=>go(b)});
-}
-return D(n,'「' + d.ch + '」\n\n' + XX.spar.info(d)+(bets.length?'\n下注：先交彩頭，勝者全拿；中途認輸，彩頭歸對方。':''),ch.concat([back(n),bye]));
+ch.push(...betRows(n,bets,bets.find(b=>typeof b==='string'),XX.spar.cooling(d)?'十分鐘內已比過':'',go));
+return D(n,'「' + d.ch + '」\n\n' + XX.spar.info(d)+(bets.length?'\n下注：先交彩頭，勝者全拿；中途認輸，彩頭歸對方。每人一天只賭一次。':''),ch.concat([back(n),bye]));
 }
 const FURN={
 dan:{t:'煉丹',k:'alchemy',it:'it_27',acts:['武火猛催','文火慢養','撤火降溫','以靈氣穩爐','收火凝丹'],s:[
@@ -113133,10 +113277,10 @@ forge:{t:'煉器',k:'forging',it:'it_25',acts:['回爐加溫','快錘重打','�
 ['夾層沒有熔在一起，敲著有空聲。',0,1],['雜質浮上表面，結成一層黑皮。',1,0],['刃線歪歪扭扭，像條小蛇。',2,1],['鐵裡的炭都快燒盡了。',3,4],['鐵色由橙轉櫻桃紅，均勻得像一匹綢。',4,2]]}
 };
 function contest(n,kind){
-const F=FURN[kind],lv=n[kind],my=craftLv(F.k),M=money(n),k='k' + n.id + kind,hot=cdLeft(k),bet=n.bet||[50,150];
-const go=(st,item)=>{if(st&&M.have()<st)return contest(n,kind);if(st)M.add(-st);cool(k,10);const ord=F.s.map((_,i)=>i).sort(()=>rnd()- .5).slice(0,3);return round(n,kind,{st,item,ord,i:0,me:0,log:''});};
-return D(n,(n[kind + 'Say']||'「三回合，看火候。誰的好，大家聞得出來。」')+ '\n\n對手：' + F.t + ' ' + lv + ' 級　你：' + F.t + ' ' + my + ' 級\n看清爐裡的景象，選對手法。等級高的人底子厚，但火候可以補。' +(hot?'\n（' + mins(hot)+ ' 分鐘後可再比）':''),
-[{label:'純切磋',pri:true,disabled:!!hot,reason:'爐子還燙著',act:()=>go(0)}].concat(bet.map(b=>({label:'賭 ' + b + ' ' + M.u,note:'勝得 ' + b*2,disabled:!!hot||M.have()<b,reason:hot?'爐子還燙著':M.u + '不足',act:()=>go(b)})),n.ante?[{label:'賭' + iname(n.ante),note:'押 100 ' + M.u,disabled:!!hot||M.have()<100||used('ka' + n.id)>0,reason:used('ka' + n.id)?'今日已輸給你了':hot?'爐子還燙著':M.u + '不足',act:()=>go(100,n.ante)}]:[],[back(n),bye]));
+const F=FURN[kind],lv=n[kind],my=craftLv(F.k),M=money(n),k='k' + n.id + kind,hot=cdLeft(k);
+const go=(st,item,prize)=>{if(st){if(M.have()<st||!betUse(n))return contest(n,kind);M.add(-st);}cool(k,10);const ord=F.s.map((_,i)=>i).sort(()=>rnd()- .5).slice(0,3);return round(n,kind,{st,item,prize,ord,i:0,me:0,log:''});};
+return D(n,(n[kind + 'Say']||'「三回合，看火候。誰的好，大家聞得出來。」')+ '\n\n對手：' + F.t + ' ' + lv + ' 級　你：' + F.t + ' ' + my + ' 級\n看清爐裡的景象，選對手法。等級高的人底子厚，但火候可以補。下注時對手會拿出真本事，只比火候，等級高也佔不到便宜；每人一天只賭一次。' +(hot?'\n（' + mins(hot)+ ' 分鐘後可再比）':''),
+[{label:'純切磋',pri:true,disabled:!!hot,reason:'爐子還燙著',act:()=>go(0)}].concat(betRows(n,n.bet||[40,75],n.ante,hot?'爐子還燙著':'',go),[back(n),bye]));
 }
 function round(n,kind,R){
 const F=FURN[kind];
@@ -113146,22 +113290,22 @@ return D(n,(R.log?R.log + '\n\n':'')+ '第 ' +(R.i + 1)+ '/3 回合\n' + s[0],op
 }
 const QN=s=>s>=80?'極品':s>=66?'上品':s>=50?'中品':'下品';
 function verdict(n,kind,R){
-const F=FURN[kind],lv=n[kind],M=money(n),me=Math.round(R.me + 12 + clamp((craftLv(F.k)- lv)*1.5,-12,20)+ rnd()*4),he=Math.round(44 + lv*.9 + rnd()*16),win=me>=he,o=[];
+const F=FURN[kind],lv=n[kind],M=money(n),me=Math.round(R.me + 12 + clamp((craftLv(F.k)- lv)*1.5,-12,R.st?0:20)+ rnd()*4),he=Math.round(R.st?64 + rnd()*24:44 + lv*.9 + rnd()*16),win=me>=he,o=[];
 try{const x=XX.craft.addXp(F.k,win?18 + lv*2:8 + lv);o.push(F.t + '熟練度 +' +((x&&x.gain)||0));}catch(e){}
-if(win){if(R.st){M.add(R.st*2);o.push(R.st*2 + ' ' + M.u);}if(R.item){TL.give(R.item,1);use('ka' + n.id);o.push(iname(R.item));}if(!used('kw' + n.id)){use('kw' + n.id);TL.give(F.it,1);o.push(iname(F.it));}if(!SV.w[n.id + kind]){const pg=kind==='dan'?'dan_page':'qi_page';TL.give(pg,2);o.push(iname(pg)+ ' ×2（心得抄本）');}SV.w[n.id + kind]=(SV.w[n.id + kind]|0)+ 1;save();}
+if(win){if(R.prize){M.add(R.prize);o.push(R.prize + ' ' + M.u);}if(R.item){TL.give(R.item,1);o.push(iname(R.item));}if(!used('kw' + n.id)){use('kw' + n.id);TL.give(F.it,1);o.push(iname(F.it));}if(!SV.w[n.id + kind]){const pg=kind==='dan'?'dan_page':'qi_page';TL.give(pg,2);o.push(iname(pg)+ ' ×2（心得抄本）');}SV.w[n.id + kind]=(SV.w[n.id + kind]|0)+ 1;save();}
 G.addBond(n.name,win?3:2);XX.emit('peopleContest',n.name,kind,win);
 return D(n,R.log + '\n\n你：' + QN(me)+ '（' + me + '）　' + n.name + '：' + QN(he)+ '（' + he + '）\n' +(win?(n.conYl||'「……這一爐，是你的好。我服。」'):(n.conWin||'「火候這東西，急不來。再來。」'))+ '\n\n獲得：' + o.join('、')+(R.st&&!win?'\n失去彩頭 ' + R.st + ' ' + M.u:''),[back(n),bye]);
 }
 const RID=[['千條線，萬條線，掉進河裡看不見。',['雨','柳','魚線'],0],['有面無口，有腳無手，聽人說話，陪人喝酒。',['桌子','啞巴','酒壺'],0],['生在山裡，死在鍋裡，藏在瓶裡，活在杯裡。',['茶葉','菌子','人參'],0],['一口吃掉牛尾巴。（打一字）',['告','午','生'],0],['小小一間房，只有一扇窗，唱歌又演戲，天天換花樣。',['走馬燈','戲台','鳥籠'],0],
 ['看著像座山，走近不是山，刮風它會走，下雨它先到。',['雲','船','樹'],0],['越洗越髒，不洗能喝。',['水','茶碗','抹布'],0],['兩人土上坐。（打一字）',['坐','丘','從'],0],['有頭無頸，有眼無眉，無腳能走，有翅難飛。',['魚','蛇','蟬'],0],['獨木造高樓，沒瓦沒磚頭，人在水下走，水在人上流。',['傘','橋','水車'],0],['身穿綠衣裳，肚裡水汪汪，生的兒子多，個個黑臉膛。',['西瓜','蓮蓬','青蛙'],0],['日落香殘，洗去凡心一點。（打一字）',['禿','秋','香'],0]];
 function game(n,note){
-const M=money(n),b=n.cash?5:15,left=5 - used('m' + n.id),pay=v=>{M.add(v);};
+const M=money(n),b=n.cash?5:15,prize=n.cash?10:15,TD=XX.today,left=5 - used('m' + n.id),pay=v=>{M.add(v);};
 const end=(t,win)=>{use('m' + n.id);if(win)G.addBond(n.name,1);return game(n,t +(win>0?'\n贏得 ' + b*win + ' ' + M.u:win<0?'\n輸了 ' + b + ' ' + M.u:''));};
 const lock={disabled:left<1||M.have()<b,reason:left<1?'今日玩夠了':M.u + '不足'};
 let ch,t;
 if(n.game==='rps'){t='「剪刀、石頭、布！一把 ' + b + ' ' + M.u + '，不許賴皮。」';ch=['石頭','剪刀','布'].map((l,i)=>Object.assign({label:'出' + l,act:()=>{const h=(rnd()*3)|0,r=(h - i + 3)% 3;if(r===1)pay(b);else if(r===2)pay(-b);return end('你出' + l + '，' + n.name + '出' +['石頭','剪刀','布'][h]+ '。',r===1?1:r===2?-1:0);}},lock));}
 else if(n.game==='pot'){t='「投壺。站近穩，站遠贏得多。一支箭 ' + b + ' ' + M.u + '。」';ch=[['三步外',.72,1],['七步外',.42,2],['背身投',.2,5]].map(([l,p,w])=>Object.assign({label:l,note:'中者得 ' + b*w,act:()=>{const ok=rnd()<p + Math.min(.1,bond(n)*.001);pay(ok?b*w:-b);return end(ok?'「咚」一聲，正中壺心！':'箭擦著壺口，落在地上。',ok?w:-1);}},lock));}
-else{const q=RID[(rnd()*RID.length)|0],o=[0,1,2].sort(()=>rnd()- .5);t='「猜中了，' + b*2 + ' ' + M.u + '；猜錯了，陪我再坐一會兒。」\n\n謎面：' + q[0];ch=o.map(i=>({label:q[1][i],disabled:left<1,reason:'今日猜夠了',act:()=>{const ok=i===q[2];if(ok)pay(b*2);return end(ok?'「對了！」':'「不對，是『' + q[1][q[2]]+ '』。」',ok?2:0);}}));}
+else{const q=RID[(rnd()*RID.length)|0],o=[0,1,2].sort(()=>rnd()- .5);const paid=TD&&TD.left('riddle',n.name)<1;t=(paid?'「彩金今天給過你了，再猜就是玩。猜錯了，陪我再坐一會兒。」':'「今天頭一回猜中，' + prize + ' ' + M.u + '；猜錯了，陪我再坐一會兒。」')+ '\n\n謎面：' + q[0];ch=o.map(i=>({label:q[1][i],disabled:left<1,reason:'今日猜夠了',act:()=>{const ok=i===q[2];const g=ok&&(!TD||TD.use('riddle',n.name));if(g)pay(prize);if(ok)G.addBond(n.name,1);return end(ok?'「對了！」' +(g?'\n贏得 ' + prize + ' ' + M.u:'\n今日彩金已領，交情又深了一點'):'「不對，是『' + q[1][q[2]]+ '』。」',0);}}));}
 return D(n,(note?note + '\n\n':'')+ t,ch.concat([back(n),bye]),'今日還可玩 ' + Math.max(0,left)+ ' 次・身上 ' + M.have()+ ' ' + M.u);
 }
 const MATS={town:[['herb',4],['bamboo',5],['wood',6],['honeysuckle',3],['mint',3],['harePelt',2],['hareMeat',3],['oldIron',2]],sect:[['herb',6],['honeysuckle',5],['wolfFang',3],['boarHide',3],['spiderSilk',3],['foxPelt',2],['mt_sand',3],['toadVenom',2]],city:[['tr_18',1],['boarHide',4],['spiderSilk',4],['wolfFang',5],['mt_sand',4],['herb',8]]};
@@ -113287,16 +113431,16 @@ p('甄有財','趕考的富家子','ochre,topknot','crowd:campC',['「一百靈�
 p('許長風','庶務弟子','man,young,sect,fangjin',[31.5,-5.5,-1.2],['「領物要簽名，還物也要簽名，弄丟了……要寫檢討。」','「周執事的算盤，半夜還在響。我有時候懷疑他是算盤成精。」'],{zone:'庶務堂',er:['mat','parcel','find','kill'],shop:[['mt_sand',14],['it_27',45],['it_aura_talisman',22],['ration',3]],buy:[['wood',2,20],['oldIron',6,15],['mt_sand',9,10]],like:['qingcha']});
 p('賀三斤','膳堂掌勺','man,portly,white,apron,cap',[37,4,-1.6],['「三斤是我出生的分量。現在？現在別問。」','「仙人也要吃飯。辟穀的那幾個，半夜都來偷包子。」','「味道鹹了？那是你汗流得不夠！」'],{zone:'膳堂',er:['mat','mat','letter'],erMat:[['crop_veg',2],['hareMeat',4],['crop_rice',2],['spiritFish',1]],buff:['food',10,'來一碗熱湯麵','「趁熱！吃完再去拼命。」'],buy:[['hareMeat',6,12],['crop_rice',16,6],['crop_veg',12,6],['spiritFish',24,4]],swap:[['hareMeat',3,'ration',5,3],['crop_veg',3,'pill_12',1,2]],like:['spiritFish','crop_yam'],thanks:'「好食材！晚上給你留個大碗！」'});
 p('小饅頭','膳堂幫工','boy,white,apron',[39.5,7.5,-2.2],['「我不叫小饅頭！我叫……算了，你叫我小饅頭吧。」','「三斤叔說，等我能一個人揉完一缸麵，就教我炒菜。」'],{zone:'膳堂',sc:.78,er:['find','mat','letter'],game:'rps',like:['crop_peach','oldCoin']});
-p('丁巧兒','織衣坊繡娘','woman,young,pink,comb',[24,9,-.6],['「你的袖口開線了。站好，別動……好了。」','「宗門的雲紋有九種。你身上這種，是『晴』。」','「守道的那個小舟？他怎麼總往這邊看呀，這裡又沒有船。」'],{zone:'織衣坊',er:['mat','letter','parcel'],erMat:[['spiderSilk',4],['foxPelt',2],['harePelt',4]],swap:[['spiderSilk',5,'mt_sand',3,2],['foxPelt',3,'tr_18',1,1]],buy:[['spiderSilk',11,10],['harePelt',6,10]],like:['spiderSilk','foxPelt']});
-p('梅婆婆','花圃管事','woman,old,teal,headscarf,basket',[-22,8,1],['「花跟人一樣，澆太多會死，不澆也會死。難就難在剛剛好。」','「我年輕的時候，也有人送過我一枝梅。後來他忙著看湖去了。」'],{zone:'花圃',shop:[['seed_herb',4],['seed_honeysuckle',6],['seed_tr01',10],['seed_tr02',28],['seed_peach',24],['fert_spirit',26]],er:['mat','letter'],swap:[['fert_spirit',1,'seed_tr06',1,1]],like:['fert_spirit','qingcha']});
+p('丁巧兒','織衣坊繡娘','woman,young,pink,comb',[24,9,-.6],['「你的袖口開線了。站好，別動……好了。」','「宗門的雲紋有九種。你身上這種，是『晴』。」','「守道的那個小舟？他怎麼總往這邊看呀，這裡又沒有船。」'],{zone:'織衣坊',er:['mat','letter','parcel'],erMat:[['spiderSilk',4],['foxPelt',2],['harePelt',4]],swap:[['zlMarrow',3,'mt_sand',3,2],['foxPelt',3,'tr_18',1,1]],swapSay:'「竹靈髓染出來的線，青得像剛下過雨。狐皮也缺。你有，我們就換。」',buy:[['spiderSilk',11,10],['harePelt',6,10]],like:['spiderSilk','foxPelt']});
+p('梅婆婆','花圃管事','woman,old,teal,headscarf,basket',[-22,8,1],['「花跟人一樣，澆太多會死，不澆也會死。難就難在剛剛好。」','「我年輕的時候，也有人送過我一枝梅。後來他忙著看湖去了。」'],{zone:'花圃',shop:[['seed_herb',4],['seed_honeysuckle',6],['seed_tr01',10],['seed_tr02',28],['seed_peach',24],['fert_spirit',26]],er:['mat','letter'],swap:[['fert_spirit',2,'seed_tr06',1,1]],like:['fert_spirit','qingcha']});
 p('莫聞','傳信弟子','man,young,blue,douli,backpack',[8,-42,W_],['「信使第一條規矩：不看。第二條：不問。第三條：不許笑。」','「你知道一座宗門每天有多少封信嗎？四百封。其中三百封寫的是『今晚吃什麼』。」'],{zone:'山門內',er:['letter','letter','parcel'],duel:[1,'jw',[30],'送信的腿快，你跟得上？','哎，信差點灑了！'],like:['ration','mint']});
-p('柏青','丹房弟子','man,young,sect,palegreen',[-15,-12,1.4],['「炸爐不丟人。丟人的是炸完沒關窗。」','「我這眉毛？長得回來的。蘇師姐說的。」'],{zone:'丹房',dan:4,bet:[30,80],shop:[['herb',5],['honeysuckle',6],['mint',5],['tr_01',14],['pill_12',40]],er:['mat','brew'],conWin:'「咦？我贏了？我居然贏了！」',like:['tr_01','it_27']});
-p('蘇木','丹房藥童','boy,palegreen',[-17.5,-9.5,2],['「我會背三百味藥！第一味：甘草。第二味……你等等。」','「搗藥要順著搗。逆著搗，藥會生氣。」'],{zone:'丹房',sc:.78,er:['mat','find','letter'],erMat:[['herb',8],['mint',5],['honeysuckle',5]],swap:[['herb',10,'pill_11',3,3],['honeysuckle',6,'pill_13',1,2]],like:['crop_peach']});
-p('連翹','丹房師姐','woman,sect,palegreen,earring',[-26,-13,.8],['「要比就下注。沒有彩頭，爐火都不旺。」','「別人說我煉丹像賭錢。不對。賭錢，我會輸。」'],{zone:'丹房',dan:9,bet:[100,300],ante:'pill_14',danSay:'「先交錢，後開爐。輸了別哭，藥渣可以帶走。」',conYl:'「……拿去。下回我把爐子換了再來。」',buy:[['tr_01',11,8],['foxPelt',16,6],['toadVenom',15,6]],like:['tr_05','crop_firefruit']});
-p('鍾離火','丹房執火長老','oldman,darkbrown,beard,redsash',[-27,-24,.6],['「老夫看火六十年。火也看了老夫六十年。」','「年輕人只看丹，不看火。丹是火生的，懂嗎？」'],{zone:'丹房',dan:15,bet:[200,600],ante:'pill_47',danSay:'「跟老夫比？好膽色。輸了，回去劈三天柴。」',conYl:'「好火候。……老夫六十年，沒白看。」',teach:['「文火養神，武火定骨。你的火，總是差那麼一點耐心。」','「看煙。白煙是水，青煙是藥，黃煙……是你該跑了。」'],like:['tr_45','mj_corefire']});
-p('鐵無鋒','煉器坊大匠','man,big,leatherapron,hammer',[43.9,-11.9,-1.5],['「我這輩子打過最好的東西，是一口鍋。三斤還在用。」','「劍有鋒，人就別太有鋒。都有鋒，要打架的。」'],{zone:'煉器坊',forge:12,bet:[100,400],ante:'tr_24',conYl:'「好錘！這一錘，像我師父。」',shop:[['tr_18',45],['tr_19',62],['tr_24',260],['it_25',20],['mt_spirit',95],['qi_page',75]],buy:[['oldIron',7,20],['tr_18',32,5]],er:['mat','smith'],erMat:[['tr_18',1],['oldIron',5],['mt_sand',5]],like:['tr_24','tr_22']});
-p('司徒炭','燒炭弟子','man,black,apron',[42.5,-15.5,-1.2],['「你看我黑，其實我白。洗一次要半天，不划算。」','「松炭火急，竹炭火穩，桃木炭……燒起來有點甜。」'],{zone:'煉器坊',buy:[['wood',3,30],['bamboo',4,30]],swap:[['wood',12,'oldIron',4,3],['bamboo',10,'mt_sand',3,2]],er:['mat','smith'],erMat:[['wood',10],['bamboo',8]],duel:[1.05,'mo',[40],'別弄髒你衣服啊。','還是髒了。對不住。'],like:['tr_21']});
-p('盧雁','鑄劍師姐','woman,sect,leatherapron,sword',[40.8,-19.1,-.8],['「劍打好的那一刻會叫一聲。很小聲。你得比它更安靜，才聽得見。」','「斷掉的劍我都留著。它們替人擋過東西。」'],{zone:'煉器坊',forge:7,bet:[60,200],ante:'mt_spirit',duel:[1.2,'sw',[80,200],'我打的劍，我最知道怎麼用。','好劍，好手。'],er:['smith','find','mat'],erMat:[['mt_sand',6],['oldIron',6]],like:['it_43','tr_19']});
+p('柏青','丹房弟子','man,young,sect,palegreen',[-15,-12,1.4],['「炸爐不丟人。丟人的是炸完沒關窗。」','「我這眉毛？長得回來的。蘇師姐說的。」'],{zone:'丹房',dan:4,bet:[30,60],shop:[['herb',5],['honeysuckle',6],['mint',5],['tr_01',14],['pill_12',40]],er:['mat','brew'],conWin:'「咦？我贏了？我居然贏了！」',like:['tr_01','it_27']});
+p('蘇木','丹房藥童','boy,palegreen',[-17.5,-9.5,2],['「我會背三百味藥！第一味：甘草。第二味……你等等。」','「搗藥要順著搗。逆著搗，藥會生氣。」'],{zone:'丹房',sc:.78,er:['mat','find','letter'],erMat:[['herb',8],['mint',5],['honeysuckle',5]],swap:[['herb',10,'pill_11',3,3],['zlMarrow',3,'pill_13',1,2]],swapSay:'「師兄要竹靈髓做藥引，我又打不過竹靈……你有的話，我拿丹藥跟你換！」',like:['crop_peach']});
+p('連翹','丹房師姐','woman,sect,palegreen,earring',[-26,-13,.8],['「要比就下注。沒有彩頭，爐火都不旺。」','「別人說我煉丹像賭錢。不對。賭錢，我會輸。」'],{zone:'丹房',dan:9,bet:[50,75],ante:'pill_14',danSay:'「先交錢，後開爐。輸了別哭，藥渣可以帶走。」',conYl:'「……拿去。下回我把爐子換了再來。」',buy:[['tr_01',11,8],['foxPelt',16,6],['toadVenom',15,6]],like:['tr_05','crop_firefruit']});
+p('鍾離火','丹房執火長老','oldman,darkbrown,beard,redsash',[-27,-24,.6],['「老夫看火六十年。火也看了老夫六十年。」','「年輕人只看丹，不看火。丹是火生的，懂嗎？」'],{zone:'丹房',dan:15,bet:[50,75],ante:'pill_16',danSay:'「跟老夫比？好膽色。輸了，回去劈三天柴。」',conYl:'「好火候。……老夫六十年，沒白看。」',teach:['「文火養神，武火定骨。你的火，總是差那麼一點耐心。」','「看煙。白煙是水，青煙是藥，黃煙……是你該跑了。」'],like:['tr_45','mj_corefire']});
+p('鐵無鋒','煉器坊大匠','man,big,leatherapron,hammer',[43.9,-11.9,-1.5],['「我這輩子打過最好的東西，是一口鍋。三斤還在用。」','「劍有鋒，人就別太有鋒。都有鋒，要打架的。」'],{zone:'煉器坊',forge:12,bet:[50,75],ante:'tr_19',conYl:'「好錘！這一錘，像我師父。」',shop:[['tr_18',45],['tr_19',62],['tr_24',260],['it_25',20],['mt_spirit',95],['qi_page',75]],buy:[['oldIron',7,20],['tr_18',32,5]],er:['mat','smith'],erMat:[['tr_18',1],['oldIron',5],['mt_sand',5]],like:['tr_24','tr_22']});
+p('司徒炭','燒炭弟子','man,black,apron',[42.5,-15.5,-1.2],['「你看我黑，其實我白。洗一次要半天，不划算。」','「松炭火急，竹炭火穩，桃木炭……燒起來有點甜。」'],{zone:'煉器坊',buy:[['wood',3,30],['bamboo',4,30]],swap:[['treeHeart',2,'oldIron',4,3],['zlMarrow',3,'mt_sand',3,2]],swapSay:'「柴和竹子我付錢買。要換東西，得拿燒得出好炭的來：古木心，或者竹靈髓。」',er:['mat','smith'],erMat:[['wood',10],['bamboo',8]],duel:[1.05,'mo',[40],'別弄髒你衣服啊。','還是髒了。對不住。'],like:['tr_21']});
+p('盧雁','鑄劍師姐','woman,sect,leatherapron,sword',[40.8,-19.1,-.8],['「劍打好的那一刻會叫一聲。很小聲。你得比它更安靜，才聽得見。」','「斷掉的劍我都留著。它們替人擋過東西。」'],{zone:'煉器坊',forge:7,bet:[40,75],ante:'mt_spirit',duel:[1.2,'sw',[80,200],'我打的劍，我最知道怎麼用。','好劍，好手。'],er:['smith','find','mat'],erMat:[['mt_sand',6],['oldIron',6]],like:['it_43','tr_19']});
 p('聞人書','抄經弟子','man,young,sect,fangjin',[-64,76.1,-2.2],['「我抄了四年書，抄錯過一個字。那個字，害人多練了三年。」','「代寫書信，三文一封。情書……情書要加錢。」'],{zone:'藏經塔',game:'riddle',er:['find','letter','parcel'],teach:['「書上說『氣走中庭』，抄本多寫作『氣走中亭』。難怪你練得像逛花園。」'],swap:[['q_ember_leaf',1,'it_44',1,2]],like:['oldCoin','qingcha']});
 p('方老','掃塔的老人','oldman,grey,patched',[-58.6,82.1,-1.8],['「掃地要從裡往外掃。人心也是。」','「老了，記性不好。你叫什麼來著？……哦。好名字。」','「葉子掉了還會長。所以不用急著掃完。」'],{zone:'藏經塔',teach:['老人用掃帚在地上劃了一道。只是一道，你卻看了很久。「看見什麼了？看見了就好。」','「你的劍太用力了。劍又沒惹你。」'],er:['find','mat'],erMat:[['bamboo',5]],like:['qingcha','it_44']});
 p('白露','湖畔琴師','woman,young,white,pearls',[-80,20,-1.6],['「坐一會兒吧。湖不會走，我也不會。」','「這支曲子沒有名字。聽的人不一樣，它就不一樣。」'],{zone:'碧玉湖',heal:12,healSay:'一曲終了，你才發現肩上的傷不疼了。',buff:['tea',0,'聽一支曲子','琴聲像水一樣漫過來。'],er:['letter','find','mat'],erMat:[['honeysuckle',4],['crop_peach',1]],like:['crop_peach','it_44']});
@@ -113308,21 +113452,21 @@ p('雷鳴','煉體弟子','man,big,sect,headband,fists',[9.5,-33,.4],['「你打
 p('唐小棠','暗器師妹','woman,young,sect,ochre,daggers2',[27.5,-34,-1],['「別靠太近，我袖子裡有……很多東西。」','「昨天有人送了我一塊石頭。說是『像你一樣硬』。這是誇人嗎？」'],{zone:'比武台',duel:[1.25,'mu',[80,200],'數到三。一——','你犯規！你居然躲開了！','三。'],er:['mat','find'],erMat:[['toadVenom',3],['spiderSilk',3]],like:['toadVenom','spiderSilk']});
 p('金不換','擂台莊家','man,portly,sect,gold',[12.1,-19.2,2.6],['「買定離手！……噓，周執事走過去了嗎？」','「我不賭博。我只是相信你會輸，並且願意為此付錢。」'],{zone:'比武台',game:'pot',duel:[1.1,'jw',[100,300,1000],'我自己下場？也行，賠率一賠一。','虧了虧了！','承惠，承惠。'],buy:[['antiqueCoin',130,2],['oldCoin',10,10]],like:['antiqueCoin']});
 p('傅雲深','內門首席','man,sect,sword,gold',[21,-21,-2.2],['「首席這個位子，坐上去才知道風大。」','「所有人都等著看我輸。包括我自己，有時候。」'],{zone:'比武台',duel:[1.65,'sw',[500,1500,'yh_drill'],'首席應戰。','好。首席這兩個字，先寄在你那裡。','你離這裡，還有七步。'],like:['tr_55','mt_soul']});
-p('陶然','醉劍師兄','man,patched,sword,beard',[-3,-33,.4],['「酒？什麼酒？這是……丹液。丹液！」','「醒的時候我只會三招。醉了，我也不知道我會幾招。」'],{zone:'廣場',duel:[1.3,'jw',[100,250],'嗝——請。','醒了。被你打醒了。','咦，你怎麼有三個？'],swap:[['crop_rice',2,'pill_b1',1,1],['honeysuckle',8,'pill_13',2,1]],buff:['whet',15,'討一口酒','一口下去，連劍都燙手。'],like:['crop_rice','crop_wheat']});
+p('陶然','醉劍師兄','man,patched,sword,beard',[-3,-33,.4],['「酒？什麼酒？這是……丹液。丹液！」','「醒的時候我只會三招。醉了，我也不知道我會幾招。」'],{zone:'廣場',duel:[1.3,'jw',[100,250],'嗝——請。','醒了。被你打醒了。','咦，你怎麼有三個？'],swap:[['crop_rice',2,'pill_b1',1,1],['hareMeat',2,'pill_13',2,1]],swapSay:'「兔肉好，下酒。……下丹液。你拿來，我分你兩份散劑，醒酒用的。」',buff:['whet',15,'討一口酒','一口下去，連劍都燙手。'],like:['crop_rice','crop_wheat']});
 p('寧不語','不說話的劍客','woman,sect,sword,veil,indigo',[101.2,40.8,1.6],['對方看了你一眼，在地上寫了一個「早」字。','對方指了指天，又指了指你，搖搖頭。大概是說：要下雨，你沒帶傘。'],{zone:'劍場',duel:[1.45,'sw',[200,500],'（對方把劍橫在胸前，點了點頭）','（對方看著自己的劍，笑了。這是你第一次看見。）','（對方替你撿起了劍）'],like:['mint','it_44']});
 p('玉衡','執法弟子','woman,sect,silver,sword',[20.9,22.1,-2.6],['「禁飛、禁鬥、禁喧嘩。禁餵池子裡的魚。」','「我抓過最難抓的人，是我自己。那天我遲到了。」'],{zone:'洗靈池',duel:[1.25,'sw',[80,200],'這是考校，不是私鬥。記清楚。','記你一功。','記你一過。'],er:['kill','find'],like:['qingcha']});
 p('宋千鈞','執法隊長','man,big,sect,black,sabre',[26,24.5,-2.2],['「規矩不是拿來壓人的。是拿來讓力氣小的人，也敢說話的。」','「上個月誰在大殿頂上烤兔子，我知道。我在等他自己說。」'],{zone:'洗靈池',duel:[1.4,'jw',[150,400],'千鈞一刀，只使七分力。','好，下次我使十分。'],er:['kill','kill','parcel'],pal:1,like:['tigerBone','hareMeat']});
 p('霜兒','守潭弟子','woman,young,sect,palegreen',[-73.5,151,-2.4],['「小聲一點，它在睡覺。……誰？潭啊。」','「冷？習慣就好。我去年還種活了一株辣椒，雖然只有一根。」'],{zone:'寒潭',er:['mat','kill'],erMat:[['herb',5],['wood',8]],duel:[1.2,'jn',[60,150],'別踩碎冰面。','冰沒碎，我碎了。'],heal:8,like:['crop_firefruit','wood']});
-p('漁隱','湖邊釣叟','oldman,douli,suoyi,rod',[-79,12.6,-1.5],['「釣了三十年，沒釣上過想釣的那條。」','「梅圃那邊……花開得可好？我隨便問問。」'],{zone:'碧玉湖',pose:'idle',shop:[['spiritFish',30]],swap:[['spiderSilk',4,'spiritFish',1,3]],er:['mat','letter'],erMat:[['bamboo',4],['spiderSilk',3]],like:['bamboo','qingcha']});
+p('漁隱','湖邊釣叟','oldman,douli,suoyi,rod',[-79,12.6,-1.5],['「釣了三十年，沒釣上過想釣的那條。」','「梅圃那邊……花開得可好？我隨便問問。」'],{zone:'碧玉湖',pose:'idle',shop:[['spiritFish',30]],swap:[['hareMeat',3,'spiritFish',1,3]],swapSay:'「這湖裡的魚嘴刁，只認新鮮兔肉。你帶餌來，我分你魚。」',er:['mat','letter'],erMat:[['bamboo',4],['spiderSilk',3]],like:['bamboo','qingcha']});
 p('葉紅箋','畫師弟子','woman,young,sect,redsash,scholar',[139,-106,2],['「紅色有四十種。這棵樹上就有三十一種。」','「別動！……好了，你剛才的表情，畫下來了。不給看。」'],{zone:'落霞楓谷',er:['find','mat','parcel'],erMat:[['q_ember_leaf',1],['honeysuckle',4]],game:'riddle',buy:[['q_ember_leaf',15,6],['q_maple_core',18,4]],like:['q_ember_leaf']});
 p('柳拂衣','御獸弟子','man,young,sect,ochre,headband',[152,-100,-2.2],['「別怕，牠只是想聞聞你。……牠好像不喜歡你。」','「我聽得懂狼叫。牠們大部分時間都在抱怨天氣。」'],{zone:'落霞楓谷',er:['kill','mat'],erMat:[['hareMeat',5],['wolfFang',3]],pal:1,swap:[['hareMeat',5,'it_40',1,2]],duel:[1.15,'mo',[60],'我一個人打。牠們不幫忙，公平。','牠們說你還行。'],like:['hareMeat','it_40']});
 p('胡巡山','巡山弟子','man,sect,spear,suoyi',[-15.8,136.8,.6],['「這條路我走了八百遍。第八百零一遍，還是會摔在同一個地方。」','「後山東邊別去。……西邊也別。算了，你跟著我吧。」'],{zone:'後山',er:['kill','kill','find'],pal:1,duel:[1.15,'jw',[50,120],'巡山的把式，粗得很。','行！夜裡巡山，不用擔心你了。'],buy:[['wolfFang',9,12],['boarHide',11,10],['tigerBone',90,3]],like:['ration','tigerBone']});
 p('田七','藥田弟子','man,young,sect,douli,basket',[2,134,-.4],['「我叫田七，我種田七。別笑，我弟叫黃連。」','「藥草最怕的不是蟲，是有人踩著它說『這裡風景真好』。」','「東坡的靈藥園看過沒有？一圈白牆那個。畦裡的別動，路邊野的隨你採。」'],{zone:'後山藥田',er:['mat','kill'],erMat:[['fert_spirit',1],['herb',6]],shop:[['tr_01',13],['tr_02',60],['herb',5]],swap:[['fert_spirit',2,'tr_02',1,1],['herb',12,'tr_01',2,2]],like:['fert_spirit']});
-p('孟採薇','採藥師姐','woman,young,sect,palegreen,basket',[8,142,-1.8],['「懸崖上那株，我看了三年。今年它終於開花了。」','「採藥要留根。做人也是。」','「靈藥園牆根的野草，採了過一陣又冒出來。它們比我們有耐心。」'],{zone:'後山藥田',heal:10,er:['mat','kill','letter'],buy:[['honeysuckle',6,12],['tr_01',12,6]],dan:5,bet:[30,80],like:['mint','tr_01']});
+p('孟採薇','採藥師姐','woman,young,sect,palegreen,basket',[8,142,-1.8],['「懸崖上那株，我看了三年。今年它終於開花了。」','「採藥要留根。做人也是。」','「靈藥園牆根的野草，採了過一陣又冒出來。它們比我們有耐心。」'],{zone:'後山藥田',heal:10,er:['mat','kill','letter'],buy:[['honeysuckle',6,12],['tr_01',12,6]],dan:5,bet:[30,60],like:['mint','tr_01']});
 p('星闌','觀星弟子','woman,sect,indigo,silver',[-202.7,-22.3,-1.6],['「昨夜有一顆星往東走了三寸。你最近是不是要出遠門？」','「看星星的人，最怕天亮。」'],{zone:'摘星樓',game:'riddle',buff:['bless',12,'替我看看運勢','「大吉。……別問我為什麼猶豫了一下。」'],er:['letter','find'],like:['it_50','tr_25']});
 const T=(id,name,title,look,lines,o)=>p(name,title,look,'town:' + id,lines,Object.assign({er:['letter','mat','find','parcel'],like:['qingcha','herb']},o));
 T('washer','胡三嬸','洗衣','',['「這河水清，衣裳洗得白。心裡有事，也能拿來搓一搓。」','「聽說沈家的孩子要上山了？哎呀，就是你呀！」'],{like:['mint']});
-T('fisher','姜老釣','漁翁','',['「噓——魚要上鉤了。……好，你把牠嚇跑了。」','「雲海底下也有魚，你信不信？」'],{swap:[['bamboo',4,'spiritFish',1,1]],like:['bamboo'],er:['mat']});
+T('fisher','姜老釣','漁翁','',['「噓——魚要上鉤了。……好，你把牠嚇跑了。」','「雲海底下也有魚，你信不信？」'],{swap:[['hareMeat',2,'spiritFish',1,1]],swapSay:'「缺餌。山裡的兔肉最好，魚聞見了，連我在旁邊都不管。」',like:['bamboo'],er:['mat']});
 T('kid1','虎子','孩童','',['「仙人！仙人會飛！你會不會？」','「我長大也要上山學劍！我已經有木棍了！」'],{game:'rps',er:['find'],like:['crop_peach','oldCoin']});
 T('kid2','妞妞','孩童','',['「捉迷藏，你當鬼！」','「橋那頭有賣糖人的！我只是告訴你一聲。」'],{game:'rps',er:['find'],like:['crop_peach','oldCoin']});
 T('peddler','賈三郎','挑擔貨郎','',['「針頭線腦、胭脂水粉——還有一樣好東西，便宜賣你。」','「一根扁擔走三縣，靠的不是肩膀，是臉皮。」'],{shop:[['mint',4],['ration',4],['it_43',12],['it_44',9]],buy:[['foxPelt',13,5],['harePelt',5,10]],swap:[['oldCoin',2,'it_43',1,2]]});
@@ -113337,7 +113481,7 @@ T('watchman','梆子叔','更夫','',['「天乾物燥，小心火燭——」',
 T('washer2','趙二嫂','洗衣','',['「我家那口子，衣裳一天能髒三件。你說他去哪兒滾的？」']);
 T('washer3','菱角婆','洗菜','',['「今兒的菱角新鮮，晚上煮來下酒。」','「河埠頭的石階滑，小心些。我孫子都摔過三回了。」'],{buff:['farm_meal',6,'嚐一碗菱角','「燙！吹一吹再吃！」'],swap:[['hareMeat',2,'crop_veg',1,2]]});
 T('washer4','蘭嫂','洗衣','',['「織布的林大娘，手比年輕人還快。我就只會洗。」'],{swap:[['harePelt',2,'pill_11',1,2]]});
-T('fruitSeller','桂花嫂','果販','',['「枇杷、楊梅，剛從山腳摘的！」','「嚐一顆？不甜不要錢。甜的話……你看著給。」'],{shop:[['crop_peach',60],['seed_peach',22]],buff:['ration',2,'買兩顆楊梅','「酸吧？酸才開胃！」']});
+T('fruitSeller','桂花嫂','果販','',['「枇杷、楊梅，剛從山腳摘的！」','「嚐一顆？不甜不要錢。甜的話……你看著給。」'],{shop:[['crop_peach',76],['seed_peach',22]],buff:['ration',2,'買兩顆楊梅','「酸吧？酸才開胃！」']});
 T('umbrellaSeller','余老傘','傘匠','',['「煙雨天，一把油紙傘少不得。」','「桐油刷三遍。第一遍防水，第二遍防風，第三遍防人說閒話。」'],{swap:[['bamboo',8,'ration',4,2]],buy:[['bamboo',3,25]],er:['mat'],erMat:[['bamboo',6]],like:['bamboo']});
 T('fanSeller','蘇小扇','賣扇姑娘','',['「團扇、摺扇，都是自家糊的。」','「扇面上的荷花，是我娘畫的。她看不見以後，畫得更好了。」'],{swap:[['bamboo',5,'mint',3,2]],erMat:[['bamboo',4],['honeysuckle',3]]});
 T('bunSeller','包大有','包子鋪','',['「包子剛出籠，熱乎著呢！」','「肉包兩文，菜包一文。素餡的那個……是我忘了放肉。」'],{shop:[['ration',2]],buff:['food',5,'來一籠包子','「慢點！噎著了可不算我的！」'],buy:[['hareMeat',5,12]],erMat:[['hareMeat',3],['boarHide',1]],like:['hareMeat']});
@@ -113367,9 +113511,9 @@ p('柳宛','望虹樓琵琶','woman,young,lilac,pearls,earring','@tavern',['「�
 p('褚烈','校場教頭','man,big,black,beard,spear','@drill',['「州府的兵，三天一練。我天天練。」','「我女兒在那邊。你打得過我，也不見得打得過她。」'],{duel:[1.3,'jw',[100,300],'校場無父子，只有輸贏。','好槍法！哦，你用的不是槍？那更好！'],pal:1,er:['kill'],like:['tigerBone'],off:[3,2]});
 p('褚紅纓','教頭之女','woman,young,redsash,spear','@drill',['「我爹說女孩子不用練槍。我把他打敗了，他就不說了。」'],{duel:[1.45,'sw',[150,400,'mt_spirit'],'看槍！','再來！不，明天再來。我腿軟了。'],pal:1,like:['it_43','crop_firefruit'],off:[-4,-2]});
 p('當歸','杏林堂學徒','boy,palegreen,medbox','@clinic',['「師父讓我背藥方，我背成了菜譜。」','「傷在哪兒？疼不疼？我輕一點……我盡量。」'],{sc:.82,heal:6,buy:[['herb',5,20],['tr_01',12,8]],er:['mat','parcel'],erMat:[['herb',10],['honeysuckle',6]],like:['crop_peach']});
-p('鐵蛋','鐵鋪學徒','boy,brown,apron,hammer','@smithy',['「我師父打鐵，我打下手。下手打什麼？打蚊子。」'],{sc:.85,forge:5,bet:[40,120],buy:[['oldIron',8,20]],er:['mat','smith'],erMat:[['oldIron',6]],like:['hareMeat']});
+p('鐵蛋','鐵鋪學徒','boy,brown,apron,hammer','@smithy',['「我師父打鐵，我打下手。下手打什麼？打蚊子。」'],{sc:.85,forge:5,bet:[40,75],buy:[['oldIron',8,20]],er:['mat','smith'],erMat:[['oldIron',6]],like:['hareMeat']});
 p('賈半仙','廟前卦攤','oldman,ochre,fangjin,beard','@temple',['「你印堂發……亮。恭喜恭喜，二十靈石。」','「我算天算地，沒算到今天沒帶傘。」'],{game:'riddle',buff:['bless',20,'卜一卦','「大吉大利！不準不退錢，準了也不退。」'],er:['find','letter'],like:['oldCoin']});
-p('菱歌','鏡湖漁女','woman,young,blue,douli','@lake_pier',['「湖心有光的那天，魚都不咬鉤。它們也在看。」'],{shop:[['spiritFish',26]],swap:[['spiderSilk',5,'spiritFish',2,2]],er:['kill','find','mat'],like:['spiderSilk']});
+p('菱歌','鏡湖漁女','woman,young,blue,douli','@lake_pier',['「湖心有光的那天，魚都不咬鉤。它們也在看。」'],{shop:[['spiritFish',26]],swap:[['wolfFang',3,'spiritFish',2,2]],swapSay:'「狼牙磨成鉤，掛得住大魚。你給我狼牙，我給你魚。」',er:['kill','find','mat'],like:['spiderSilk']});
 p('馬六','跑單幫的鏢師','man,brown,headband,sabre','@southroad',['「一個人走鏢，賺一個人的錢，挨所有人的刀。」'],{pal:1,er:['parcel','kill'],duel:[1.2,'jw',[80,200],'鏢可以丟，臉不能丟。','臉也丟了。'],buy:[['wolfFang',10,15]],like:['ration','tigerBone']});
 p('衛不群','演武島散修','man,grey,sword,douli','@qz_arena_island',['「不入宗門，不拜師父。輸贏自己擔，乾淨。」'],{duel:[1.55,'sw',[300,900,'yh_drill'],'無門無派，無牽無掛。請。','你有牽掛，還能這麼強。……有意思。','回去吧，有人在等你。'],like:['tr_55'],off:[5,3]});
 p('洛輕鴻','演武島女修','woman,young,white,silver,fan','@qz_arena_island',['「我只跟有趣的人打。你剛才走過來的樣子，挺有趣。」'],{duel:[1.35,'mu',[150,450],'輕一點，我怕疼。你也會怕的。','真的很有趣！','唉，無趣了。'],er:['letter','find'],like:['foxPelt'],off:[-5,4]});
@@ -113569,6 +113713,7 @@ const shi=PE.add('石滿倉','散修攤主','man,portly,ochre,cap,backpack','@qz
 shop:STOCK,buy:HIDES,shopSay:'「看，隨便看。摸壞了才要錢。」',
 more(add){add('談談價錢',()=>haggle(shi),{note:hg()?'今日已談定':'每日一次',disabled:hg()>0,reason:'一天只談一回'});}
 });
+shi.listed=()=>items(STOCK);shi.haggle=.8;
 live(shi,'shop',()=>{const k=hg()||100;return items(STOCK).map(e=>[e[0],Math.max(1,Math.round(e[1]*k / 100))]);});
 live(shi,'buy',()=>HIDES.concat(items(NEWBUY).map(e=>[e[0],worth(e[0],e[1]),e[2]])));
 shi.shopDlg=()=>PE.shop(shi);
@@ -113850,7 +113995,7 @@ else{box.dead=box.hide=true;const i=F.indexOf(box);if(i>=0)F.splice(i,1);box=nul
 },'shenBox');
 }
 live(shen,'shop',()=>items([['tr_06',60],['it_44',11],['pill_13',46],['pill_12',42]]));
-live(shen,'buy',()=>items([['tr_06',40,4],['tr_50',60,4],['tr_45',55,4]]));
+live(shen,'buy',()=>items([['tr_06',40,4],['tr_50',60,4],['tr_45',60,4]]));
 live(shen,'swap',()=>items([['tr_50',1,'tr_45',1,1],['tr_45',1,'tr_50',1,1]]));
 const HUNT=[
 ['qz_sword_guard','古劍侍',4,SWORD,90,'mt_sand','「劍比人老，脾氣也比人老。正面砍它，是在替它磨劍。」'],
@@ -117208,6 +117353,94 @@ XX.peerAct={open:menu,ask:(id,k)=>{const p=peer(id);if(p&&near(p))ask(p,k);},due
 
 })()}catch(e){console.error('[XX load] 99-zy-peer-act.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-zy-peer-act.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-zy-peer-act.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/99-zy-peer-act.js
+</script>
+<script data-xx="99-zy-qz-forage.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(()=>{
+'use strict';
+const XX=window.XX,ES=XX&&XX.enemySys,W2=XX&&XX.ch2World,T=XX&&XX.today,FXP=XX&&XX.playerFx;if(!ES||!W2||!T||!FXP||!FXP.addInteractable)return;
+const P=S.player,NODES=W2.NODES,hyp=Math.hypot,PL=()=>XX.player,say=t=>{try{XX.ui.toast(t);}catch(e){}},tryq=f=>{try{return f();}catch(e){return null;}};
+const HARV={
+qz_forest:[914,470,-171.7],qz_mine:[879,100.6,-136],qz_danxia:[1030,-55,-92],qz_lake:[1070,464,-173.2],qz_grotto_bixia:[1042,179.2,-171.6],qz_beast_valley:[1600,654,-130.2],qz_bone_cave:[760.2,196.1,-172],
+qz_east_sea:[1601,168,-172],qz_ziyun:[1254,-130,-99.3],qz_grotto_sword:[1544,-85,-97.4],qz_ziyun_foot:[1396,-113,-110.9],qz_talisman_peak:[1384,730,-91.4],qz_blood_altar:[784,-140,-95]
+};
+const RAID={
+qz_mine:{at:[882.8,142,-152.1],mob:'qz_heisha_thug',who:'黑煞門'},qz_bone_cave:{at:[744.2,156.1,-156.8],mob:'qz_bone_puppet',who:'陰煞谷'},qz_blood_altar:{at:[756,-140,-95],mob:'qz_blood_cultist',who:'血魔殿'}
+};
+const TU={near:6,far:60,r:2.8,ring:4.6},LIST=[];
+let run=null,sayT=0;
+const spot=(id,kind)=>LIST.find(s=>s.id===id&&s.kind===kind)||null;
+const near=(s,r)=>!!s&&!(XX.interior&&XX.interior.active)&&hyp(s.x - P.x,s.z - P.z)<=r&&Math.abs(s.y - P.y)<8;
+const hostile=id=>{const n=NODES[id];return !!(n&&n.annex&&n.owner&&W2.getRelation(n.owner)==='hostile'&&W2.state.annexed.indexOf(id)<0);};
+const Q=XX.qzForage={
+V:1,list:LIST,TUNE:TU,get run(){return run;},
+raids:()=>Object.keys(RAID).filter(hostile),harvests:()=>Object.keys(HARV).filter(id=>NODES[id]&&W2.state.discovered.indexOf(id)>=0),
+at:(id,kind)=>near(spot(id,kind),TU.near),pay:id=>W2.raidStones(id),
+raidWhy:id=>(!hostile(id)?'這裡不是敵對勢力的據點。':T.why('raid',id)),
+go(id,kind){
+const s=spot(id,kind);if(!s)return false;const r=W2.state.curNode===id&&!(XX.away&&XX.away());
+if(!r){W2.openMap(id);say('先到「' + NODES[id].name + '」，再走去' + s.name.replace(/^.*・/,'')+ '。');return false;}
+if(near(s,2.2)){say('就在這裡。');return false;}
+return !!(XX.auto&&XX.auto.walkTo&&XX.auto.walkTo({x:s.x,z:s.z,y:s.y,r:1.8},{name:s.name}));
+},
+raid(id){
+const s=spot(id,'raid'),why=Q.raidWhy(id);if(!s||why){say(why||'這裡沒有庫房。');return false;}
+if(!near(s,TU.near)){say('要親自走到「' + s.name + '」才能動手。');return false;}
+if(run){say(run.id===id?'守衛還沒打退。':'另一處還沒了結。');return false;}
+if(PL().dead||ES.inCombat>0){say('先解決眼前的敵人。');return false;}
+return start(s);
+},
+stop:()=>end('')
+};
+function fall(o){const e=this;e.beforeDeath=null;const k=(e.p||1)- lvP();e.owe=Math.round(e.exp*(k>=0?1 + .06*Math.min(k,5):Math.max(.1,1 + .12*k)));XX.combat.killEnemy(e,Object.assign({},o,{noCredit:true}));return true;}
+const lvP=()=>(XX.realm&&XX.realm.ready?XX.realm.P():PL().lv||1);
+function start(s){
+const q=RAID[s.id],z=(XX.world.zones||[]).find(o=>o.id===s.id),lv=z&&z.lv||[14,18],me=lvP(),p=Math.min(lv[1],Math.max(lv[0],me)),mobs=[];
+for(let i=0;i<3;i++){
+let x=s.x,zz=s.z;for(let k=0;k<12;k++){const a=s.yaw +(i - 1)*1.5 + k*.53,d=TU.ring - k*.2,u=s.x + Math.sin(a)*d,v=s.z + Math.cos(a)*d;if(hyp(u - P.x,v - P.z)>2&&Math.abs(XX.groundY(u,v,s.y + 2)- s.y)<2&&(!ES.canStand||ES.canStand(ES.types[q.mob],u,v,null))){x=u;zz=v;break;}}
+const e=ES.spawn(q.mob,x,zz,{p:i?p:p + .5,rank:i?1:3,prefix:false,yaw:Math.atan2(P.x - x,P.z - zz)});if(!e)continue;
+Object.assign(e,{solo:true,noDrop:true,stones:0,leash:TU.far,giveUp:TU.far + 10,siteGuard:s.id,beforeDeath:fall});mobs.push(e);try{XX.fx.ring({x,y:s.y + .1,z:zz,r:1.3,element:'fire',dur:.6});}catch(x_){}
+}
+if(!mobs.length)return false;for(const e of mobs)ES.aggro(e);
+run={id:s.id,s,mobs};say('「有人闖庫房！」' + q.who + '守衛圍了上來。打退三人就能搬走。');return true;
+}
+function end(why){const r=run;if(!r)return;run=null;for(const e of r.mobs)if(e.alive)ES.remove(e);if(why)say(why);}
+function win(){
+const r=run;run=null;if(!W2.raidPay(r.id))return;const n=r.mobs.reduce((a,e)=>a +(e.owe||0),0),f=r.s.fig;f.open=1;
+if(n)tryq(()=>{const R=XX.realm,g=R&&R.ready?R.gain(n,'kill',R.style?R.style():null):XX.combat.gainExp(n);if(g>0)say('守衛退盡・修為 +' + g);});r.s.openT=20;
+try{XX.fx.ring({x:r.s.x,y:r.s.y + .1,z:r.s.z,r:1.6,element:'holy_zen',dur:.8});}catch(e){}
+}
+function make(id,kind,a){
+const n=NODES[id];if(!n)return;const g=XX.groundY(a[0],a[1],a[2]+ 2.5),y=Number.isFinite(g)&&Math.abs(g - a[2])<3?g:a[2],raid=kind==='raid',res=n.res||[];
+const s={id,kind,x:a[0],z:a[1],y,yaw:0,name:n.name +(raid?'・庫房':'・採收處'),openT:0},r=(XX.qingzhou&&XX.qingzhou.region&&XX.qingzhou.region(id))||null;if(r&&r.arrive)s.yaw=Math.atan2(r.arrive.x - s.x,r.arrive.z - s.z);
+const model=raid?'chest':res.indexOf('stone_mine')>=0?'ore':res.indexOf('spirit_field')>=0?'spiritherb':'lingzhi';
+s.fig=ES.figure({T:{model,hover:0,far:75},x:s.x,y,z:s.z,yaw:s.yaw,r:.6,h:1,sc:raid?1.35:1.25,ore:model==='ore'?'crystal':undefined,cmf:model==='chest'?undefined:{vfxCol:model==='ore'?[.78,.56,1]:[.42,.95,.62]}});ES.figures.push(s.fig);
+s.it={id:'qzsite_' + kind + '_' + id,x:s.x,y,z:s.z,r:TU.r,prio:.6,off:true,label:()=>(raid?'掠奪・' + n.name +(T.why('raid',id)?'（今日已滿）':'（守衛三人）'):'採收・' + n.name +(W2.harvestLeft(id)>0?'（還要 ' + T.span(W2.harvestLeft(id))+ '）':'')),onInteract:()=>(raid?Q.raid(id):W2.harvestNode(id))};
+FXP.addInteractable(s.it);LIST.push(s);
+}
+XX.onReady(()=>{for(const id in HARV)make(id,'harv',HARV[id]);for(const id in RAID)make(id,'raid',RAID[id].at);refresh();},'qzForage');
+function refresh(){
+for(const s of LIST){const off=s.kind==='raid'&&!hostile(s.id);s.it.off=off||!!run;s.fig.hide=off||s.kind==='harv'&&W2.harvestLeft(s.id)>0;if(s.openT>0&&(s.openT -=.5)<=0)s.fig.open=0;}
+}
+let t=0;XX.reg('tick',dt=>{
+if((t +=dt)<.5)return;t=0;if(XX.state==='title'){end('');return;}refresh();if(!run)return;
+if(PL().dead)end('守衛把你趕了出來。');else if(XX.away&&XX.away()||hyp(run.s.x - P.x,run.s.z - P.z)>TU.far)end('你離開了，守衛回到崗上。');
+else if(run.mobs.every(e=>!e.alive)){if(run.mobs.every(e=>e.state==='dead'))win();else end('守衛退回去了。');}
+},'qzForage');
+XX.on('saveModeChanged',()=>end(''));
+const TL=XX.townLife,MK=[];
+if(TL&&TL.markers){const m0=TL.markers;TL.markers=function(){
+const b=m0.apply(this,arguments);if(!LIST.length||!(XX.qingming&&XX.qingming.inPlain(P.x,P.z)))return b;MK.length=0;for(const m of b||[])MK.push(m);
+for(const s of LIST){if(s.kind==='raid'?!hostile(s.id):W2.state.discovered.indexOf(s.id)<0)continue;s.mk=s.mk||{x:s.x,z:s.z,name:s.name,site:s};s.mk.kind=run&&run.s===s?'yao':'place';s.mk.note='守衛還在';MK.push(s.mk);}
+return MK;
+};}
+const I=XX.mapInk;let tap=null;if(I)(I.picks=I.picks||[]).push(q=>{
+const s=q&&q.kind==='place'&&LIST.find(o=>hyp(o.x - q.x,o.z - q.z)<.5);if(!s){tap=null;return false;}
+if(tap&&tap.s===s&&performance.now()- tap.t<9000){tap=null;if(W2.state.curNode===s.id){XX.ui.close();setTimeout(()=>Q.go(s.id,s.kind),60);}else Q.go(s.id,s.kind);return true;}
+tap={s,t:performance.now()};const w=s.kind==='raid'?T.why('raid',s.id):W2.harvestLeft(s.id)>0?'還要 ' + T.span(W2.harvestLeft(s.id)):'';q.note=(w||'去處')+ '　再點一次前往';return false;
+});
+})();
+
+})()}catch(e){console.error('[XX load] 99-zy-qz-forage.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-zy-qz-forage.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-zy-qz-forage.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/99-zy-qz-forage.js
 </script>
 <script data-xx="99-zz-auto-1-core.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(()=>{
 'use strict';

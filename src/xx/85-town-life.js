@@ -1286,8 +1286,8 @@ const D = {
     d.choices.push(buyCh('pill_12', PRICE.pill_12, t => D.ye(t)));
     d.choices.push(buyCh('pill_13', PRICE.pill_13, t => D.ye(t)));
     if (XX.craft && XX.craft.open) d.choices.push(ch('借用丹爐（煉丹）', () => { try { XX.ui.talkClose && XX.ui.talkClose(); } catch (e) { /* */ } XX.craft.open('alchemy'); return null; }, { pri: true, note: '快捷鍵 L' }));
-    d.choices.push(ch('兩株艾草換金創散', () => { if (!take('herb', 2)) return D.ye('艾草不夠兩株。'); give('pill_11'); return D.ye('換給你一份止血金創散。'); }, { note: '艾草 ' + has('herb') + '/2', disabled: has('herb') < 2, reason: '需要兩株艾草' }));
-    d.choices.push(ch('兩份石蟾酥換小還丹', () => { if (!take('toadVenom', 2)) return D.ye('石蟾酥不夠兩份。'); give('pill_12'); return D.ye('石蟾酥入藥最好。這顆少林小還丹給你。'); }, { note: '石蟾酥 ' + has('toadVenom') + '/2', disabled: has('toadVenom') < 2, reason: '需要兩份石蟾酥' }));
+    d.choices.push(ch('三株艾草換金創散', () => { if (!take('herb', 3)) return D.ye('艾草不夠三株。'); give('pill_11'); return D.ye('換給你一份止血金創散。'); }, { note: '艾草 ' + has('herb') + '/3', disabled: has('herb') < 3, reason: '需要三株艾草' }));
+    d.choices.push(ch('三份石蟾酥換小還丹', () => { if (!take('toadVenom', 3)) return D.ye('石蟾酥不夠三份。'); give('pill_12'); return D.ye('石蟾酥入藥最好。這顆少林小還丹給你。'); }, { note: '石蟾酥 ' + has('toadVenom') + '/3', disabled: has('toadVenom') < 3, reason: '需要三份石蟾酥' }));
     return d;
   },
   wu(msg) {
