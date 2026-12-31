@@ -4,7 +4,8 @@ const XX = window.XX; if (!XX || typeof PLANT_GLSL === 'undefined' || typeof dra
 // d0: blades per m2 near the camera, r0: distance where thinning starts, R: reach (m), w: blade width near the camera (m)
 const TIER = { med: { d0: 420, r0: 4.0, R: 100, w: .0170 }, high: { d0: 760, r0: 4.5, R: 135, w: .0140 }, ultra: { d0: 1950, r0: 6.5, R: 240, w: .0105 } }, POW = 1.5;
 // XX.grass.k: density and distance scale for the quality governor, .5 … 1 (blades get wider as they get fewer, so the lawn keeps its cover)
-const GR = XX.grass = { k: 1, on: true, ready: () => !!prog, stats: { tris: 0, draws: 0, patches: 0, blades: 0, flowers: 0, occluded: 0 } };
+// keep: the share of the blades that is drawn (the user asked for 70 % fewer, 2026-12); those left are 1.5 times as wide, so the lawn still closes. Paddy rice has its own count (99-s-field-2-crop.js)
+const GR = XX.grass = { k: 1, keep: .3, on: true, ready: () => !!prog, stats: { tris: 0, draws: 0, patches: 0, blades: 0, flowers: 0, occluded: 0 } };
 const MAXB = 8192, SEGS = [3, 2, 1];
 
 const VS = `${PLANT_GLSL}
@@ -121,7 +122,7 @@ function visit(l, i, j) {
   const s = 2 << l, x0 = i * s - HALF + WO.o[0], z0 = j * s - HALF + WO.o[2], y0 = P.a[o], y1 = P.b[o], c = S.cam.pos;
   const dx = Math.max(x0 - c[0], 0, c[0] - x0 - s), dz = Math.max(z0 - c[2], 0, c[2] - z0 - s), dy = Math.max(y0 - c[1], 0, c[1] - y1 - 1), d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d >= RR) return;
   if (!boxVisible(x0 - .4, y0 - .2, z0 - .4, x0 + s + .4, y1 + 1.7, z0 + s + .4)) return;
-  const D = T.d0 * KK * Math.pow(Math.min(1, T.r0 / Math.max(d, .01)), POW), t = Math.max(0, Math.min(1, (d / RR - .72) / .28)), k = 4 * D * Math.min(1, r / 255 * S.gD * 1.5) * (1 - t * t * (3 - 2 * t)), q = 1 << l;
+  const D = T.d0 * GR.keep * KK * Math.pow(Math.min(1, T.r0 / Math.max(d, .01)), POW), t = Math.max(0, Math.min(1, (d / RR - .72) / .28)), k = 4 * D * Math.min(1, r / 255 * S.gD * 1.5) * (1 - t * t * (3 - 2 * t)), q = 1 << l;
   if (l && (s > Math.max(3, d * .34) || k * q * q > MAXB)) { l--; i *= 2; j *= 2; visit(l, i, j); visit(l, i + 1, j); visit(l, i, j + 1); visit(l, i + 1, j + 1); return; }
   if (k < .05) return;
   if (d > 18) { const y = y1 + 1, e = s * .5; if (hidden(x0 + e, y, z0 + e) && hidden(x0, y, z0) && hidden(x0 + s, y, z0 + s) && hidden(x0 + s, y, z0) && hidden(x0, y, z0 + s)) { GR.stats.occluded++; return; } }
@@ -143,7 +144,7 @@ function blades(pxA) {
   GR.stats.patches = np; if (!np) return; list.sort((a, b) => a.d - b.d); if (np > cap) list.length = cap;
   bins.clear(); for (const e of list) { let b = bins.get(e.key); if (!b) bins.set(e.key, b = []); b.push(e); }
   let o = 0; for (const b of bins.values()) for (const e of b) { data[o] = e.i; data[o + 1] = e.j; data[o + 2] = e.q; data[o + 3] = 0; o += 4; }
-  if (!prog) prog = program(VS, SRC.bladeFS, 'lawn'); gl.useProgram(prog); setCommon(prog); gl.uniform4f(prog.u('uGD'), T.d0 * KK, T.r0, RR, T.w * S.gW); gl.uniform4f(prog.u('uGE'), pxA, Math.pow(KK, -.6), 0, 0);
+  if (!prog) prog = program(VS, SRC.bladeFS, 'lawn'); gl.useProgram(prog); setCommon(prog); gl.uniform4f(prog.u('uGD'), T.d0 * GR.keep * KK, T.r0, RR, T.w * S.gW); gl.uniform4f(prog.u('uGE'), pxA, Math.pow(KK, -.6) * Math.pow(GR.keep, -1 / 3), 0, 0);
   gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, o); o = 0; let g0 = -1, tris = 0, bl = 0; const us = prog.u('uSeg');
   for (const [key, b] of bins) { const g = key >> 16, n = key & 65535, I = idx[g]; if (g !== g0) { gl.uniform1i(us, SEGS[g]); g0 = g; } gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, o * 16); gl.drawElementsInstanced(gl.TRIANGLES, n * I.n, gl.UNSIGNED_SHORT, I.o * 2, b.length); o += b.length; stats.draws++; GR.stats.draws++; tris += n * I.n / 3 * b.length; bl += n * b.length; }
   GR.stats.tris = tris; GR.stats.blades = bl; stats.inst = bl; stats.tiles = np;

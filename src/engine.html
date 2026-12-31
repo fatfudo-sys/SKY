@@ -561,10 +561,10 @@ ${(()=>{const G=xwGroups()[0];return G?`float xwTown(vec2 p){vec2 q=min(p-vec2($
 
 const N=512,CELL=2,HALF=512,RN=1024,RHW=1.75;
 const QUALITY={
-  low:  {s:.20, R:[10,22,42,70],  seg:[4,3,2,2],bw:.08, dpr:.75,label:'Low'},
-  med:  {s:.13, R:[14,30,58,100], seg:[5,4,3,2],bw:.063,dpr:1,  label:'Medium'},
-  high: {s:.10, R:[18,40,75,130], seg:[6,4,3,2],bw:.055,dpr:1.25,label:'High'},
-  ultra:{s:.075,R:[22,48,90,235], seg:[7,5,3,2],bw:.048,dpr:1.5,label:'Ultra'}
+  low:  {s:.365,R:[10,22,42,70],  seg:[4,3,2,2],bw:.12, dpr:.75,label:'Low'},
+  med:  {s:.237,R:[14,30,58,100], seg:[5,4,3,2],bw:.095,dpr:1,  label:'Medium'},
+  high: {s:.183,R:[18,40,75,130], seg:[6,4,3,2],bw:.083,dpr:1.25,label:'High'},
+  ultra:{s:.137,R:[22,48,90,235], seg:[7,5,3,2],bw:.072,dpr:1.5,label:'Ultra'}
 };
 let qName='med',Q=QUALITY.med;
 // [XX ultra] 極 chosen by hand (never by 自動): nothing lowers the picture at run time. The one question every module asks is XX.ultra() (docs/modules/perf.md, 極：解鎖).
@@ -2890,7 +2890,7 @@ function capPointsForRock(rk,m,kind,out,rnd){
   const sh=ROCK_SHAPE[kind],sx=rk.r*sh[0],sy=rk.sy*sh[1],sz=rk.r*.9*sh[2],c=Math.cos(rk.rot),s=Math.sin(rk.rot);
   const tw=([x,y,z])=>{x*=sx;y*=sy;z*=sz;return[c*x+s*z+rk.x,y+rk.y,-s*x+c*z+rk.z]};
   const tn=([x,y,z])=>{x/=sx;y/=sy;z/=sz;const v=[c*x+s*z,y,-s*x+c*z],l=Math.hypot(...v)||1;return[v[0]/l,v[1]/l,v[2]/l]};
-  const thr=lerp(1.05,.48,S.g4G),P=m.pos,Nn=m.nrm,K=m.kk,dens=rk.cliff||rk.mesa?22:45,lim=out.length+(rk.cliff||rk.mesa?500:1400)*12;
+  const thr=lerp(1.05,.48,S.g4G),P=m.pos,Nn=m.nrm,K=m.kk,dens=rk.cliff||rk.mesa?6.6:13.5/*30 % of 22 and 45*/,lim=out.length+(rk.cliff||rk.mesa?500:1400)*12;
   for(let t=0;t<m.count/3;t++){const i=t*3;
     const n0=tn([Nn[i*3],Nn[i*3+1],Nn[i*3+2]]);if(n0[1]<.25)continue;
     const a=tw([P[i*3],P[i*3+1],P[i*3+2]]),b=tw([P[i*3+3],P[i*3+4],P[i*3+5]]),d=tw([P[i*3+6],P[i*3+7],P[i*3+8]]);
@@ -2915,7 +2915,7 @@ function rimPoints(out,rnd){
       if(!ok||hBase(px,pz)<1.2)continue;
       const key=Math.round(px*2)+','+Math.round(pz*2);if(seen.has(key))continue;seen.add(key);
       const M=maskData?maskData[(Math.min(N-1,Math.max(0,Math.round((pz+HALF)/CELL)))*N+Math.min(N-1,Math.max(0,Math.round((px+HALF)/CELL))))*4]/255:1;if(M<.2)continue;
-      for(let b=0;b<9;b++){const back=rnd()*1.3,side=(rnd()-.5)*.9,qx=px+gx*back-gz*side,qz=pz+gz*back+gx*side;
+      for(let b=0;b<3;b++){const back=rnd()*1.3,side=(rnd()-.5)*.9,qx=px+gx*back-gz*side,qz=pz+gz*back+gx*side;
         const edge=1-sstep(.1,1.3,back);
         out.push(qx,hBase(qx,qz),qz,rnd(),-gx*.25,1,-gz*.25,.20+.28*rnd(),-gx,-gz,edge*(.6+.4*S.g4F),-1)}}}}
 function buildCapGrass(){if(!gl||!ROCK.meshes)return;let sd=97531;const rnd=()=>{sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296};
@@ -2941,7 +2941,7 @@ function isCliffBlade(q){return q>=_cliffBladeEnd}
 function drawCapGrass(){CAPG.drawn=0;if(!S.capG||!CAPG.n||!S.facet)return;
   const R=[55,50,40,28,0][AQ.lvl];if(R<1)return;
   const p=progs.capG;gl.useProgram(p);setCommon(p);const seg=AQ.lvl<2?4:3;
-  gl.uniform1i(p.u('uSeg'),seg);gl.uniform1f(p.u('uCapR'),R);gl.uniform1f(p.u('uCapD'),S.cgD/1.5);gl.uniform1f(p.u('uCapH'),S.cgH);gl.uniform1f(p.u('uBW'),.045);
+  gl.uniform1i(p.u('uSeg'),seg);gl.uniform1f(p.u('uCapR'),R);gl.uniform1f(p.u('uCapD'),S.cgD/1.5);gl.uniform1f(p.u('uCapH'),S.cgH);gl.uniform1f(p.u('uBW'),.067);
   gl.bindVertexArray(CAPG.vao);gl.bindBuffer(gl.ARRAY_BUFFER,CAPG.buf);const cx=S.cam.pos[0],cz=S.cam.pos[2];
   for(const c of CAPG.chunks){if(c.clad&&!(S.g5&&S.clad))continue;
     const dx=Math.max(c.x0-cx,0,cx-c.x1),dz=Math.max(c.z0-cz,0,cz-c.z1);if(Math.hypot(dx,dz)>R)continue;
