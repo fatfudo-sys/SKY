@@ -32,6 +32,8 @@ MD.run_ = (F, hook, ...a) => { let r; if (F) for (const fn of F.H[hook]) try { c
 const caveOf = (F, s) => { const C = R.cave({ rough: F.rough == null ? 0 : F.rough, blend: F.blend,
   halls: F.halls.map(a => Object.assign({}, a, { x: a.x + s.x, z: a.z + s.z, h: a.h + s.y })), ways: (F.ways || []).map(a => Object.assign({}, a, { p: a.p.map(q => [q[0] + s.x, q[1] + s.z, q[2] + s.y]) })),
   floor: F.floor && ((x, z, h) => F.floor(x - s.x, z - s.z, h - s.y) + s.y) });
+  // area = { at(x, z) → [d 離邊距離（裡面為負）, h 地高], box: [x0, z0, x1, z1] }：形狀不是圓廳與通道的樓層（城牆、直階、方校場）自己說哪裡走得、多高；halls 仍要寫（組、小地圖用）
+  if (F.area) { const at = C.at, A = F.area, B = A.box; C.at = (x, z) => { const q = at(x, z), a = A.at(x - s.x, z - s.z); q.d = a[0]; q.h = a[1] + s.y; return q; }; C.x0 = B[0] + s.x; C.z0 = B[1] + s.z; C.x1 = B[2] + s.x; C.z1 = B[3] + s.z; C.inside = (x, z, m) => C.at(x, z).d < -(m || 0); }
   if (F.hole) { const at = C.at; C.at = (x, z) => { const q = at(x, z), h = F.hole(x - s.x, z - s.z); q.hc = q.h; if (h != null) q.h = h + s.y; return q; }; } return C; };      // hole(x, z) → 洞底的高（或 null）：地上開洞，頂照原來的高
 MD.slotAt = (x, z) => x > CX - RAD - 6 && x < CX + RAD + 6 ? z > CZ - RAD - 6 && z < CZ + RAD + 6 ? MD.slots[0] : z < -CZ + RAD + 6 && z > -CZ - RAD - 6 ? MD.slots[1] : null : null;
 MD.owns = (x, z) => !!MD.live && MD.slotAt(x, z) === MD.live;
