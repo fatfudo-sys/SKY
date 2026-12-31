@@ -178,7 +178,7 @@ XX.saga.finish(id, st);          // 做完了。st 對不上（已經換步）�
 
 ### 試玩與測試
 主控台 `XX.wei.debug.play('run')`；其他：`catch carry count both stealth room hush past calm chase ferry film fight`。第二個參數 `{ in: false }` 停在外面。`XX.wei.debug.clear()` 收掉。這些不在任務錄裡，不影響主線。
-`node tools/test-siege.mjs [--file built.html] [--only core,gate,catch,jobs,under,run,hush,chase,films,fight,places,hours,words,perf,reload]`。
+`node tools/test-siege.mjs [--file built.html] [--only core,gate,catch,jobs,under,run,hush,chase,films,fight,places,hours,words,perf,input,reload]`。
 
 ### 留給下一批
 `XX.wei.effect(宗門)`（現在一律 0）、`XX.wei.lamps()`、`XX.wei.r4().lit`、`hook`、`keep`、`stand`、`pad`、`phase`。

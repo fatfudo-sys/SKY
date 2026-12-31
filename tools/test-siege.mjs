@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Automatic test of the siege machinery (docs/modules/wei.md 「圍山」): the closed scene, its sky, and every step kind of src/xx/99-sw-wei-0…9.
-//   node tools/test-siege.mjs [--file built.html] [--out DIR] [--only core,gate,catch,jobs,under,run,hush,chase,films,fight,places,hours,words,perf,reload] [--v]      exit 1 when a check fails
+//   node tools/test-siege.mjs [--file built.html] [--out DIR] [--only core,gate,catch,jobs,under,run,hush,chase,films,fight,places,hours,words,perf,input,reload] [--v]      exit 1 when a check fails
 // The clock is virtual and the simulation is stepped by hand. LOOK_PATIENCE=6 for a busy machine.
 // 'palette full' is left out: the page is stepped much faster than it draws, so looks never grow old enough to be evicted (see tools/test-spawn.mjs).
 // Each part takes about a minute. The steps come from the debug entry XX.wei.debug.play(kind) (99-sw-wei-a-debug.js), never from the story.
 // Parts: core (in, out in every way, and nothing left behind) · gate (the hidden step is never touched from outside) · catch · jobs (carry, count, both) · under (passage, cellar, props, bandage)
-//        run (timed, past, calm) · hush · chase · films (ferry, fleet) · fight (stand, keep, hook, fail text) · places (every coordinate) · hours · words · perf (draw calls, ten times in and out) · reload (the page itself)
+//        run (timed, past, calm) · hush · chase · films (ferry, fleet) · fight (stand, keep, hook, fail text) · places (every coordinate) · hours · words · perf (draw calls, ten times in and out) · input (real keys, stick) · reload (the page itself)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -169,6 +169,14 @@ try {
     const W = XX.wei, out = {}; for (const q of ['low', 'med', 'high']) { XX.setQuality(q); await T.dbg('fight', { in: false }); XX.teleport(0, -30, 0, 150.3); S.cam.yaw = Math.PI; S.cam.pitch = .1; S.cam.dist = 8; T.step(1); const m = async () => { for (let i = 0; i < 3; i++) { XX.debug.step(1, 1 / 30); __PERF.frame(16); await T.wait(40); } return [stats.draws, stats.tris | 0]; }; const a = await m(); W.enter({ instant: true }); W.own(() => XX.teleport(0, -30, 0, 150.3)); S.cam.yaw = Math.PI; S.cam.pitch = .1; T.step(4); const b = await m(); W.leave('button', { instant: true }); T.step(4); XX.teleport(0, -30, 0, 150.3); S.cam.yaw = Math.PI; S.cam.pitch = .1; const c = await m(); out[q] = [a, b, c]; W.debug.clear(); } ok('多畫的次數在預算內（低 25、中 45、高 70）', out.low[1][0] - out.low[0][0] <= 25 && out.med[1][0] - out.med[0][0] <= 45 && out.high[1][0] - out.high[0][0] <= 70, out);
     XX.setQuality('low'); await T.dbg('fight', { in: false }); T.go({ x: 3, z: -30, y: 150.2 }); T.step(1); const cnt = () => [XX.enemySys.figures.length, XX.playerFx.interactables.length, XX.boatGL.list.length, (XX.rsite.movers || []).length, document.querySelectorAll('body > *').length]; W.enter({ instant: true }); T.step(.5); W.leave('button', { instant: true }); T.step(.8); const a = cnt(); for (let i = 0; i < 10; i++) { W.enter({ instant: true }); T.step(.6); W.leave('button', { instant: true }); T.step(.6); } T.step(.6); const b = cnt(); ok('進出十次，東西沒有變多', b.every((v, i) => v <= a[i] + (i ? 0 : 3)), [a, b]); W.debug.clear();
   });
+
+  if (want('input')) {      // real keys, and the stick that touch and gamepad share (VPAD)
+    const L = [], ev = f => page.evaluate(f); await ev(async () => { const T = WT, G = XX.saga; T.load(T.saga(40, { cv: 1 })); await T.dbg('chase'); T.step(.6); }); await page.keyboard.press('f'); await ev(async () => { const T = WT; T.step(.3); const b = [...document.querySelectorAll('button')].find(b => /^上船/.test(b.textContent.trim()) && b.offsetParent); if (b) b.click(); await T.wait(30); await T.until(() => XX.wei.voyage.go, 8); T.step(1); });
+    L.push(['F 叫船、按「上船」：開走了', await ev(() => XX.wei.voyage.on && XX.wei.voyage.go)]); const x0 = await ev(() => XX.wei.voyage.x); await page.keyboard.down('d'); await ev(() => WT.step(1.5)); await page.keyboard.up('d'); const x1 = await ev(() => XX.wei.voyage.x); L.push(['鍵盤 D：往右', x1 < x0 - 3, [x0, x1]]);
+    const r = await ev(() => { const V = XX.wei.voyage, a = [V.x, V.y]; WT.step(1.2); const c = [V.x, V.y]; VPAD.act = true; VPAD.mx = -.9; VPAD.mz = .9; VPAD.m = 1; WT.step(1.5); VPAD.act = false; VPAD.mx = VPAD.mz = VPAD.m = 0; return [a, c, [V.x, V.y]]; }); L.push(['搖桿（觸控、手把共用）：往左上', r[2][0] > r[1][0] + 3 && r[2][1] > r[1][1] + 2, r]);
+    await ev(() => { WT.step(14); }); await page.keyboard.press('f'); await ev(async () => { await WT.until(() => !XX.wei.voyage.on, 12); }); L.push(['F 略過', await ev(() => !XX.wei.voyage.on && !S.player.onRaft && XX.state === 'play')]);
+    await ev(async () => { const T = WT; await T.dbg('film'); T.step(.4); const n = T.node(':go'), d = T.cap(() => n.act()); if (d) T.say(d); await T.wait(30); await T.until(() => XX.wei.voyage.go, 8); XX.debug.step(30, 1 / 30); }); await page.keyboard.press('Escape'); await ev(async () => { const T = WT; for (let i = 0; i < 60 && XX.wei.voyage.on; i++) { XX.debug.step(6, 1 / 30); await T.wait(40); } }); L.push(['短片按 Esc 略過，不會打開選單', await ev(() => !XX.wei.voyage.on && XX.state === 'play'), await ev(() => XX.state)]); await ev(() => XX.wei.debug.clear()); report('input', L);
+  }
 
   if (want('reload')) {      // the page itself: closed in the middle of the scene
     const L = []; await page.evaluate(async () => { const T = WT, G = XX.saga; T.load(T.saga(40, { cv: 1 })); await T.dbg('fight'); T.step(1); window.__on = XX.wei.on; XX.ch2World.save(); XX.save.set('pos', { x: P0().x, z: P0().z, y: P0().y, yaw: 0 }); XX.save.flush(); XX.save.frozen = true; function P0() { return S.player; } }); L.push(['關掉網頁時在圍山裡', await page.evaluate(() => window.__on)]);
