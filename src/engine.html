@@ -4724,7 +4724,7 @@ function rockCollide(){const P=S.player;if(P.onRaft)return;const pr=S.horse?.85:
     if(vn<0){P.vx-=vn*wx/nl;P.vz-=vn*wz/nl}}}
 // Procedural impact audio (filtered noise + low thump); created on first user gesture.
 let AC=null;
-function sfx(type,k=1){if(!S.sfx)return;try{AC=AC||new AudioContext();const t=AC.currentTime,sr=AC.sampleRate,len=type==='break'?.5:.18;
+function sfx(type,k=1){if(!S.sfx)return;try{AC=AC||new AudioContext();if(AC.state!=='running')return;/*聲音還沒放行：不排隊，免得放行那一刻全部一起響*/const t=AC.currentTime,sr=AC.sampleRate,len=type==='break'?.5:.18;
   const b=AC.createBuffer(1,Math.floor(sr*len),sr),d=b.getChannelData(0),tau=sr*(type==='break'?.13:type==='swing'?.06:.03);
   for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/tau)*(type==='swing'?Math.sin(Math.PI*i/d.length):1);
   const src=AC.createBufferSource();src.buffer=b;const fl=AC.createBiquadFilter();fl.type=type==='swing'?'bandpass':'lowpass';
