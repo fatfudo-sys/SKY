@@ -1,7 +1,8 @@
 // 98-today.js — 每日次數：四個計數（修行、委託、首領與副本、市集）、一條規則、一個存檔欄位；「今日」面板的內容。docs/modules/today.md
 //   XX.today.left(kind, who)  今天還剩幾次（who：每人、每地各算時給名字）　use(kind, who) 記一次，回 true / false　why(kind, who) 滿了的說法，'' ＝還可以
 //   XX.today.now()  不會倒退的時鐘（毫秒），採收與靈脈也用它　XX.today.view(sect, esc)、click(a, i)  任務錄「今日」一頁
-//   存檔鍵 today：{ m 見過最晚的時刻, k 那一天, n { 'kind' 總數, 'kind:who' 各別 } }。時鐘往回撥時 m 不退，只跟著遊戲時間走；過了玩家當地的午夜就清掉 n。
+//   存檔鍵 today：{ m 見過最晚的時刻, k 那一天, n { 'kind' 總數, 'kind:who' 各別 }, b 對時已等了多久 }。過了玩家當地的午夜就清掉 n。
+//   裝置的時鐘比 m 早：m 不退，只跟著遊戲時間走；差五分鐘以上、又玩滿十分鐘，就改照裝置的時鐘（事件 todayResync，參數是往回調了幾毫秒），次數照留，到下一個午夜才清。
 (() => {
 'use strict';
 const XX = window.XX; if (!XX || !XX.save) return;
@@ -12,19 +13,25 @@ const CN = ['零', '一', '兩', '三', '四', '五', '六', '七', '八', '九'
 const RULE = {
   absorb: { g: 'cult', name: '吸納靈石', n: 10, full: '今日吸納已滿十次，經脈需要歇一歇。' },
   raid:   { g: 'mkt', name: '掠奪', n: 3, each: 1, full: '今日已掠奪三次，各處都加了守備。', fullEach: '這一處今日已掠奪過，庫裡空了。' },
-  bet:    { g: 'mkt', name: '煉丹、煉器下注', each: 1, fullEach: '今日已賭過一次，明日再賭。' },
+  bet:    { g: 'mkt', name: '下注', each: 1, fullEach: '今日已賭過一次，明日再賭。' },
   riddle: { g: 'mkt', name: '燈謎彩金', each: 1, fullEach: '今日的彩金已領，再猜只長交情。' }
 };
 const GROUP = [['cult', '修行'], ['job', '委託'], ['boss', '首領與副本'], ['mkt', '市集']], RESET = '午夜重新計數。';
 
 const keyOf = t => { const d = new Date(t); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); };
-let last = null, src = null;
+const GAP = 3e5, WAIT = 6e5; let last = null, src = null;
+// 對時：等的時間也存檔，分幾次玩一樣算。真的對時只在 tick 裡做，別人算到一半時鐘不會變
+function wait(v, dt) { const b = Number.isFinite(v.b) && v.b > 0 ? v.b : 0; v.b = b + dt; if (Math.floor(v.b / 3e4) > Math.floor(b / 3e4)) XX.save.set('today', v); }
+function resync(v) {
+  const d = Date.now(), by = v.m - d; v.b = 0; if (by <= 0) return; v.m = d; v.k = keyOf(d); XX.save.set('today', v); XX.emit('todayResync', by);
+  try { XX.ui.toast('已照裝置現在的時間對時。今日用過的次數照算，午夜重新計數。'); } catch (e) { /* hud */ }
+}
 function SV() {
   let v = XX.save.get('today', null);
   if (!isO(v)) { v = { m: 0, k: 0, n: {} }; XX.save.set('today', v); }
   if (!isO(v.n)) v.n = {}; if (!Number.isFinite(v.m)) v.m = 0; if (!Number.isFinite(v.k)) v.k = 0;
   const p = performance.now(), d = Date.now(), dt = src === v && last != null ? Math.max(0, p - last) : 0; src = v; last = p;
-  v.m = d >= v.m ? d : v.m + dt;
+  if (d >= v.m) { v.m = d; v.b = 0; } else { v.m += dt; if (v.m - d > GAP) wait(v, dt); else v.b = 0; }
   const k = keyOf(v.m); if (k > v.k) { v.k = k; v.n = {}; XX.save.set('today', v); }
   return v;
 }
@@ -37,7 +44,7 @@ const T = XX.today = {
   // 多久之後（分鐘）→ 一句話
   span(ms) { const m = Math.max(1, Math.ceil(ms / 6e4)); return m < 60 ? m + ' 分鐘' : Math.floor(m / 60) + ' 小時' + (m % 60 ? ' ' + (m % 60) + ' 分' : ''); }
 };
-if (XX.EVENTS && !XX.EVENTS.includes('todayUse')) XX.EVENTS.push('todayUse');
+if (XX.EVENTS) for (const e of ['todayUse', 'todayResync']) if (!XX.EVENTS.includes(e)) XX.EVENTS.push(e);
 
 // ---------------------------------------------------------------------------------------------
 // 「今日」面板：任務錄的一頁
@@ -49,7 +56,7 @@ function others(k) {
   const o = { cult: [], job: [], boss: [], mkt: [] }, add = (g, name, left, max, note) => { if (max > 0) o[g].push([name, Math.max(0, left), max, note || '']); };
   const main = (tryq(() => XX.townLife.state.main) | 0) >= 1, joined = !!tryq(() => XX.townLife.joined()), ppl = tryq(() => XX.people.state), pd = ppl && ppl.day === k && isO(ppl.d) ? ppl.d : {}, qz = !!tryq(() => XX.ch2World.state.chapter >= 1);
   if (joined) add('cult', '桑榆聚氣', pd.juqi ? 0 : 1, 1, '洗靈池・十分鐘內打坐進境 ×1.5');
-  if (tryq(() => XX.people.of('霍青崖')) && tryq(() => XX.realm.state().i.r >= 2)) add('job', '霍青崖的懸賞', pd.hb && pd.hb.done ? 0 : 1, 1, '一天一張牌子');
+  if (qz && tryq(() => XX.people.of('霍青崖')) && tryq(() => XX.realm.state().i.r >= 2)) add('job', '霍青崖的懸賞', pd.hb && pd.hb.done ? 0 : 1, 1, '一天一張牌子');
   if (tryq(() => XX.home.level('guest') > 1)) { const c = tryq(() => XX.home.guest.cap()); if (c) add('job', '會客亭收購', c.left, c.max, '今日還能換的靈石'); }
   if (main) for (const [id, nm] of [['mole', '田鼠鬧秋'], ['hare', '比獵兔']]) { const n = tryq(() => XX.hd.left(id)); if (n != null) add('job', nm, n, XX.hd.CAP, '謝禮，領滿後純玩'); }
   if (joined) { const v = saved('fieldPest', k); for (const a of Object.values(tryq(() => XX.pest.areas) || {})) if (a && a.name && (!a.qz || qz)) add('job', a.name + '除蟲', 3 - ((v && v.n && v.n[a.id]) | 0), 3, '整份謝禮，之後三成'); }
@@ -58,9 +65,9 @@ function others(k) {
   if (qz && XX.fuben) for (const D of tryq(() => XX.fuben.list()) || []) { const q = tryq(() => XX.fuben.quote(D, 0)); if (q) add('boss', D.name, q.fresh ? 1 : 0, 1, '今日首通，之後減半'); }
   return o;
 }
-// 能下注、能猜燈謎的人
-const folk = f => (XX.people ? XX.people.list : []).filter(n => (!n.where || tryq(n.where)) && f(n));
-function names(L, kind, esc) { const no = L.filter(n => T.left(kind, n.name) > 0), yes = L.length - no.length; return '<em>' + (no.length ? '還可以找：' + esc(no.map(n => n.name).join('、')) : '今日都已找過。' + RESET) + (yes && no.length ? '\n已找過 ' + yes + ' 人' : '') + '</em>'; }
+// 能下注、能猜燈謎的人：宗門的人入門後才列，青州的人到了青州才列
+const folk = f => { const jo = !!tryq(() => XX.townLife.joined()), qz = !!tryq(() => XX.ch2World.state.chapter >= 1); return (XX.people ? XX.people.list : []).filter(n => (n.area === 'sect' ? jo : n.area !== 'city' || qz) && (!n.where || tryq(n.where)) && f(n)); };
+function names(L, kind, esc) { const no = L.filter(n => T.left(kind, n.name) > 0), yes = L.length - no.length; return '<em>' + (no.length ? '還可以找：' + esc(no.slice(0, 12).map(n => n.name).join('、') + (no.length > 12 ? ' 等 ' + no.length + ' 人' : '')) : '今日都已找過。' + RESET) + (yes && no.length ? '\n已找過 ' + yes + ' 人' : '') + '</em>'; }
 T.view = function (sect, esc) {
   const v = SV(), o = others(v.k), R = XX.realm, st = R && R.ready && R.state(), Q = XX.qzForage, W = XX.ch2World, qz = !!(W && Q && W.state.chapter >= 1), own = { cult: '', job: '', boss: '', mkt: '' };
   const mid = new Date(v.m); mid.setHours(24, 0, 0, 0);
@@ -69,10 +76,11 @@ T.view = function (sect, esc) {
     own.mkt += sect({ name: '掠奪敵對據點　' + num(T.left('raid'), RULE.raid.n) }, '<em>' + (T.left('raid') ? '親自到庫房前，打退守衛。每處一天一次。' : RULE.raid.full + RESET) + '</em>');
     for (const id of Q.raids()) { const w = Q.raidWhy(id), n = W.NODES[id]; own.mkt += sect({ name: '　' + n.name }, '<em>' + esc(w || '靈石 ' + Q.pay(id) + '・守衛三人') + '</em>', w ? '' : btn('td-raid', id, '前往')); }
   }
-  const B = folk(n => n.dan || n.forge), G = folk(n => n.game === 'riddle');
+  const B = folk(n => n.dan || n.forge), F = folk(n => n.duel && n.duel[2]), G = folk(n => n.game === 'riddle');
   if (B.length) own.mkt += sect({ name: '煉丹、煉器下注　' + num(B.filter(n => T.left('bet', n.name) > 0).length, B.length) + ' 人' }, names(B, 'bet', esc));
+  if (F.length) own.mkt += sect({ name: '比試下注　' + num(F.filter(n => T.left('bet', n.name) > 0).length, F.length) + ' 人' }, names(F, 'bet', esc));
   if (G.length) own.mkt += sect({ name: '燈謎彩金　' + num(G.filter(n => T.left('riddle', n.name) > 0).length, G.length) + ' 人' }, names(G, 'riddle', esc));
-  let h = '<p>距離午夜還有 ' + T.span(mid - v.m) + '，到時一起重新計數。</p>';
+  let h = '<p>' + (v.m - Date.now() > GAP ? '裝置的時間比上次記下的早。再玩 ' + T.span(WAIT - (v.b || 0)) + '，就改照裝置現在的時間；用過的次數照算。' : '距離午夜還有 ' + T.span(mid - v.m) + '，到時一起重新計數。') + '</p>';
   for (const [g, nm] of GROUP) { const L = o[g].map(r => sect({ name: r[0] + '　' + num(r[1], r[2]) }, '<em>' + esc(r[1] ? r[3] : '今日已滿。' + RESET) + '</em>')).join(''); if (own[g] || L) h += '<h3>' + nm + '</h3>' + own[g] + L; }
   if (qz) {
     const L = W.veins(); h += '<h3>不計次數的進帳</h3>';
@@ -88,5 +96,5 @@ T.click = function (a, i) {
   if (a === 'td-raid' || a === 'td-harv') { XX.qzForage.go(i, a === 'td-raid' ? 'raid' : 'harv'); return true; }
   return false;
 };
-let t = 0; XX.reg('tick', dt => { if ((t += dt) < 1) return; t = 0; if (XX.state !== 'title') SV(); }, 'today');
+let t = 0; XX.reg('tick', dt => { if ((t += dt) < 1) return; t = 0; if (XX.state === 'title') return; const v = SV(); if (v.b >= WAIT) resync(v); }, 'today');
 })();

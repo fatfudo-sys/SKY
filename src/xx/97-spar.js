@@ -83,7 +83,7 @@
   SV.cd = SV.cd || {}; SV.w = SV.w || {};
   const ssave = () => { try { XX.save.set('spar', SV); } catch (e) { /* storage */ } };
   const COOL = 10 * 60 * 1000;
-  const cooling = n => Date.now() - (SV.cd[n.id] || 0) < COOL;
+  const cooling = n => Math.abs(Date.now() - (SV.cd[n.id] || 0)) < COOL;
 
   // ---------------------------------------------------------------------------------------------
   // duel state

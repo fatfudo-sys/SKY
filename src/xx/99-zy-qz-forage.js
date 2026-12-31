@@ -39,20 +39,23 @@ const Q = XX.qzForage = {
   stop: () => end('')
 };
 
-// ---- 守衛 ----
+// ---- 守衛：倒下時什麼都不給，三人都打退才一次給修為（和平常打倒他們一樣多）
+function fall(o) { const e = this; e.beforeDeath = null; const k = (e.p || 1) - lvP(); e.owe = Math.round(e.exp * (k >= 0 ? 1 + .06 * Math.min(k, 5) : Math.max(.1, 1 + .12 * k))); XX.combat.killEnemy(e, Object.assign({}, o, { noCredit: true })); return true; }
+const lvP = () => (XX.realm && XX.realm.ready ? XX.realm.P() : PL().lv || 1);
 function start(s) {
-  const q = RAID[s.id], z = (XX.world.zones || []).find(o => o.id === s.id), lv = z && z.lv || [14, 18], me = XX.realm && XX.realm.ready ? XX.realm.P() : PL().lv || 1, p = Math.min(lv[1], Math.max(lv[0], me)), mobs = [];
+  const q = RAID[s.id], z = (XX.world.zones || []).find(o => o.id === s.id), lv = z && z.lv || [14, 18], me = lvP(), p = Math.min(lv[1], Math.max(lv[0], me)), mobs = [];
   for (let i = 0; i < 3; i++) {
     let x = s.x, zz = s.z; for (let k = 0; k < 12; k++) { const a = s.yaw + (i - 1) * 1.5 + k * .53, d = TU.ring - k * .2, u = s.x + Math.sin(a) * d, v = s.z + Math.cos(a) * d; if (hyp(u - P.x, v - P.z) > 2 && Math.abs(XX.groundY(u, v, s.y + 2) - s.y) < 2 && (!ES.canStand || ES.canStand(ES.types[q.mob], u, v, null))) { x = u; zz = v; break; } }
     const e = ES.spawn(q.mob, x, zz, { p: i ? p : p + .5, rank: i ? 1 : 3, prefix: false, yaw: Math.atan2(P.x - x, P.z - zz) }); if (!e) continue;
-    Object.assign(e, { solo: true, noDrop: true, stones: 0, leash: TU.far, giveUp: TU.far + 10, siteGuard: s.id }); mobs.push(e); try { XX.fx.ring({ x, y: s.y + .1, z: zz, r: 1.3, element: 'fire', dur: .6 }); } catch (x_) { /* fx */ }
+    Object.assign(e, { solo: true, noDrop: true, stones: 0, leash: TU.far, giveUp: TU.far + 10, siteGuard: s.id, beforeDeath: fall }); mobs.push(e); try { XX.fx.ring({ x, y: s.y + .1, z: zz, r: 1.3, element: 'fire', dur: .6 }); } catch (x_) { /* fx */ }
   }
   if (!mobs.length) return false; for (const e of mobs) ES.aggro(e);
   run = { id: s.id, s, mobs }; say('「有人闖庫房！」' + q.who + '守衛圍了上來。打退三人就能搬走。'); return true;
 }
 function end(why) { const r = run; if (!r) return; run = null; for (const e of r.mobs) if (e.alive) ES.remove(e); if (why) say(why); }
 function win() {
-  const r = run; run = null; if (!W2.raidPay(r.id)) return; const f = r.s.fig; f.open = 1; r.s.openT = 20;
+  const r = run; run = null; if (!W2.raidPay(r.id)) return; const n = r.mobs.reduce((a, e) => a + (e.owe || 0), 0), f = r.s.fig; f.open = 1;
+  if (n) tryq(() => { const R = XX.realm, g = R && R.ready ? R.gain(n, 'kill', R.style ? R.style() : null) : XX.combat.gainExp(n); if (g > 0) say('守衛退盡・修為 +' + g); }); r.s.openT = 20;
   try { XX.fx.ring({ x: r.s.x, y: r.s.y + .1, z: r.s.z, r: 1.6, element: 'holy_zen', dur: .8 }); } catch (e) { /* fx */ }
 }
 

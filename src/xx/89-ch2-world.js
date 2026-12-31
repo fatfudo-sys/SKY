@@ -247,6 +247,9 @@ function upgradeBoat() {                  // 地圖上的「我的飛舟」：�
 
 // 時刻一律用 XX.today.now()（不會倒退）。採收每處三十分鐘；讀到比三十分鐘還久的舊值，當作剛採過
 const nowMs = () => (XX.today ? XX.today.now() : Date.now()), HARVEST_MS = 18e5;
+XX.on('todayResync', by => {      // 時鐘對過：採收與靈脈的時刻一起往回移，剩下的時間、已經積的靈石都不變
+  for (const o of [S2.harvestCd, S2.veins]) if (o) for (const id in o) if (o[id] > by) o[id] -= by; save();
+});
 function harvestLeft(nid) { const t = +S2.harvestCd[nid] || 0, d = t - nowMs(); if (d > HARVEST_MS) { S2.harvestCd[nid] = nowMs() + HARVEST_MS; return HARVEST_MS; } return Math.max(0, d); }
 function harvestNode(nid) {
   const n = NODES[nid || S2.curNode]; if (!n || !n.res.length) { toast('此處無可採收之資源。'); return false; }
