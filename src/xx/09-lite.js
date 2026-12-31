@@ -127,17 +127,17 @@ void main(){vec3 W=vPw.xyz;if(W.y<uClipY)discard;int M=int(vMt+.5);vec3 n=normal
 // The colour of the cloth is decided per vertex (the full program carries the kind of matter as a flat value); only the painted face is read per pixel.
 XL.lifeVS = (VS, SL) => VS.replace(/out vec3 vW;out vec3 vN;.*?flat out vec2 vY;/s, 'out vec4 vPw;out vec4 vNt;out vec4 vCa;out vec4 vFu;vec2 vY;\n' + XL.VS)
   .replace(/int S=int\(aN\.w\*127\.\+\.5\);vW=p;.*?vY=vec2\(s,k\);/s, 'int S=int(aN.w*127.+.5);vec3 vT;')
-  .replace(/gl_Position=uVP\*vec4\(p,1\.\);\}$/, `vec3 k3=S==${SL.SKIN}||S==${SL.FACE}?vec3(.94,.92,.90):S==${SL.LINEN}?vec3(.70,.67,.60):S==${SL.SHOE}?vec3(.165,.135,.117):S==${SL.GAUZE}?vec3(.075,.072,.078):S==${SL.HAT}?vec3(.53,.43,.28):S==${SL.STRAW}?vec3(.44,.335,.205):S==${SL.WOOD}?vec3(.34,.25,.17):S==${SL.ROPE}?vec3(.42,.34,.24):S==${SL.METAL}?vec3(.40,.40,.41):S==${SL.HORN}&&e.y<5.5?vec3(.62,.58,.52):S==${SL.GLOW}?vec3(.75):vec3(1.);
- float tr=S==${SL.CA}||S==${SL.CB}||S==${SL.CC}||S==${SL.SILK}||S==${SL.LINEN}||S==${SL.GAUZE}?.24:S==${SL.PAPER}?.80:S==${SL.HAT}||S==${SL.PLAIN}?.25:S==${SL.FUR}||S==${SL.FEATHER}?.12:0.,D=distance(a.xyz,uCam);
+  .replace(/gl_Position=uVP\*vec4\(p,1\.\);\}$/, `vec3 k3=S==${SL.SKIN}||S==${SL.FACE}?vec3(1.):S==${SL.LINEN}?vec3(.70,.67,.60):S==${SL.SHOE}?vec3(.165,.135,.117):S==${SL.GAUZE}?vec3(.075,.072,.078):S==${SL.HAT}?vec3(.53,.43,.28):S==${SL.STRAW}?vec3(.44,.335,.205):S==${SL.WOOD}?vec3(.34,.25,.17):S==${SL.ROPE}?vec3(.42,.34,.24):S==${SL.METAL}?vec3(.40,.40,.41):S==${SL.HORN}&&e.y<5.5?vec3(.62,.58,.52):S==${SL.GLOW}?vec3(.75):vec3(1.);
+ float tr=S==${SL.CA}||S==${SL.CB}||S==${SL.CC}||S==${SL.SILK}||S==${SL.LINEN}||S==${SL.GAUZE}?.24:S==${SL.PAPER}?.80:S==${SL.HAT}||S==${SL.PLAIN}?.25:S==${SL.FUR}||S==${SL.FEATHER}?.12:S==${SL.SKIN}||S==${SL.FACE}?-2.-aN.z:0.,D=distance(a.xyz,uCam);
  if(D>=9.)p=a.xyz+(p-a.xyz)*e.x;   // no dots at this resolution: far people grow with their distance, somebody in front of the lens steps out of the picture
  vPw=vec4(p,S==${SL.GLOW}?1.:0.);vNt=vec4(n,tr);vCa=vec4(aC.rgb*1.6*vT*k3,aC.a);vFu=vec4(aU*32.,S==${SL.FACE}?floor(e.y+.5)+1.:0.,d.y);xlFar(p,n);gl_Position=D<9.&&e.x<.5?vec4(2.,2.,2.,1.):uVP*vec4(p,1.);}`);
-XL.lifeFS = () => `precision highp sampler2DArray;${XL.FS}
+XL.lifeFS = () => `precision highp sampler2DArray;${XL.FS}${XX.npcFace.GLSL_LITE}
 in vec4 vPw;in vec4 vNt;in vec4 vCa;in vec4 vFu;out vec4 o;uniform sampler2DArray qzF;uniform vec2 uUp;
 void main(){vec3 W=vPw.xyz;vec3 n=normalize(vNt.xyz);   // no clip in the mirror: people stand above the water
  float ao=vCa.a;bool back=!gl_FrontFacing;if(back){n=-n;ao*=.5;}vec3 alb=vCa.rgb;
  vec2 dx=dFdx(vFu.xy),dy=dFdy(vFu.xy);float f=floor(vFu.z+.5);
  if(f>.5&&abs(vFu.z-f)<.01){vec4 t=textureGrad(qzF,vec3(vFu.x,clamp(vFu.y,.02,.733),f-1.),dx,dy)*smoothstep(.0,.05,vFu.y);alb=alb*(1.-t.a)+t.rgb;}
- bool T=vNt.w>.02;vec3 c=xlLit(alb,n,ao,xlSh(W,n,T),T?alb*vNt.w*(back?.6:1.):vec3(0.));
+ bool T=vNt.w>.02,K=vNt.w<-.5;vec3 c=K?nfLite(alb,n,-2.-vNt.w,xlSh(W+uL*.13,n,true),ao):xlLit(alb,n,ao,xlSh(W,n,T),T?alb*vNt.w*(back?.6:1.):vec3(0.));
  if(uUp.y>0.)c+=alb*vec3(1.,.58,.28)*uUp.y*(.45+.55*ao)*(W.z<-199.?.20:.05);if(vPw.w>.5)c+=alb*vec3(1.4,.96,.5)*(.10+1.05*uUp.y);
  o=vec4(xlFog(c),1.);}`;
 

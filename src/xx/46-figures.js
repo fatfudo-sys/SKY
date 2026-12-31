@@ -335,7 +335,7 @@ function bHair(M, S, d, Q) {
   const cut = d.fringe || (S.b.round ? hs('fk' + HS.key, 5) < .5 ? 'bang' : 'strand' : S.b.fem ? (!bang ? (old ? null : 'soft') : hs('fr' + (d.fid || nf), 1) < .5 ? 'part' : 'soft') : bang ? 'strand' : nf[0] === 'm' && nf[1] === 'y' && st !== 'capped' && hs('fr' + (d.fid || nf), 1) < .6 ? 'strand' : null);
   const ray = (dx, dy, dz, off, o) => { const l = hyp(dx, dy, dz), f = HS.f; dx /= l; dy /= l; dz /= l; const r = (skinR(HS, dx, dy, dz) + off) * f; o[0] = dx * r; o[1] = HS.y0 - .012 * f + dy * r; o[2] = .006 * f + dz * r; return o; };
   const low = cut === 'soft' || cut === 'part' ? .26 : cut === 'bang' ? .34 : 0, line = a => { a = a < 0 ? a + TAU : a; return LF.hairLine(a, lineO) - (low ? low * Math.exp(-Math.pow((Math.min(a, TAU - a) - (cut === 'bang' ? .98 : .88)) / .26, 2)) : 0); };
-  if (LF && M.hd) { const { base, G, lv } = M.hd, f = HS.f, N = XX.npcFace; for (let i = 0; i < G.P.length; i++) { const p = G.P[i], t = N.tuck(p, line, lv); if (t < 1) { const o = (base + i) * 3; M.P[o] = p[0] * t * f; M.P[o + 1] = HS.y0 + (N.CY + (p[1] - N.CY) * t) * f; M.P[o + 2] = (N.CZ + (p[2] - N.CZ) * t) * f; } } }      // the scalp under the hair draws in, so that no chord of the coarse shells lets it through
+  if (LF && M.hd) { const { base, G, lv } = M.hd, f = HS.f, N = XX.npcFace; for (let i = 0; i < G.P.length; i++) { const p = G.P[i], t = N.tuck(p, line, lv); M.AK[base + i] *= N.shade(p, line); if (t < 1) { const o = (base + i) * 3; M.P[o] = p[0] * t * f; M.P[o + 1] = HS.y0 + (N.CY + (p[1] - N.CY) * t) * f; M.P[o + 2] = (N.CZ + (p[2] - N.CZ) * t) * f; } } }      // the scalp under the hair draws in, so that no chord of the coarse shells lets it through
   if (LF) surf(M, cnj, cni, true, (j, i, o) => { const a = i / cni * TAU, t = j / cnj, el = line(a), [dx, dy, dz] = XX.npcFace.slerp([Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el)], kd, Math.pow(t, .85) * .9993); ray(dx, dy, dz, -.0016 + (Q.small ? 0 : Q.far ? .009 : .0048) + HAIR_T * sst(-.04, Q.small ? .16 : .36, t) * (1 - .9 * Math.exp(-Math.pow((Math.abs(Math.atan2(dx, dz)) - 1.62) / .42, 2)) * sst(.42, .02, dy)) + (hr.vol || 0) * Math.sin(PI * t), o); },
     j => ({ w: H4, hem: 255, v: j / cnj * .9 }), (j, i, p) => [p[0], p[1] - HS.cy, p[2] - HS.cz], { slot: SL.hair });
   else blob(M, [0, HS.cy + .02, HS.cz - .012], HS.RX * 1.1, HS.RY, HS.RZ * 1.05, 8, 5, H4, { slot: SL.hair });
@@ -1149,7 +1149,7 @@ const MODEL = { cloth: 0, skin: 1, hair: 2, silk: 3, metal: 4, gauze: 5, emis: 6
 function palette(d, S, out, o) {
   const c = d.col || {}, R = d.robe || {}, silk = R.silk || [];
   const set = (i, h, m) => { const v = hex(h); out[o + i * 4] = v[0]; out[o + i * 4 + 1] = v[1]; out[o + i * 4 + 2] = v[2]; out[o + i * 4 + 3] = m; };
-  set(0, c.skin || (S.b.fem ? '#F6DACB' : '#EBC6AE'), MODEL.skin); set(1, c.hair || '#1C1418', MODEL.hair);
+  set(0, c.skin || (S.b.fem ? '#F6DACB' : '#EBC6AE'), MODEL.skin); for (let i = 0; i < 3; i++) out[o + i] += (1 - out[o + i]) * .24; set(1, c.hair || '#1C1418', MODEL.hair);      // 膚色是照舊的光挑的：換成柔光後提亮一點，深淺的差別還在
   { const h = hex(c.hair || '#1C1418'), l = (h[0] + h[1] + h[2]) / 3; if (l < .16) { const k = .7 * (1 - l / .16) + .25; for (let i = 0; i < 3; i++) out[o + 4 + i] = lerp(h[i], [.165, .141, .22][i], k); } }   // fix F11: blue-black, never pure black
   set(2, c.outer || '#8A8A8A', silk.indexOf('outer') >= 0 ? MODEL.silk : MODEL.cloth); set(3, c.inner || '#B0B0B0', silk.indexOf('inner') >= 0 ? MODEL.silk : MODEL.cloth);
   set(4, c.under || '#F4F0EC', silk.indexOf('under') >= 0 ? MODEL.silk : MODEL.cloth); set(5, c.trim || '#605060', R.trimModel || MODEL.cloth); set(6, c.sash || '#6A5A70', MODEL.cloth);
@@ -1215,7 +1215,7 @@ void main(){
   vec4 pc=xfp[int(f1.z+.5)*16+slot];
   vCol=pc; vGl=xfb[o+${NB * 3}]; vHA=f1; vIris=xfb[o+${NB * 3 + 2}]; vHair=f3;
   vFl=fl|(uint(slot)<<8)|(aC.w<<16);
-  vW=wp; vN=wn; vR=aP; vU=aU; vHem=float(aC.z); vAO=aN.w;
+  vW=wp; vN=wn; vR=aP; vU=aU; vHem=slot==0?aN.z:float(aC.z); vAO=aN.w;
   vec4 cp=uVP*vec4(wp,1.); if(ol) cp.z+=.00025*cp.w;
   gl_Position=hide?vec4(2.,2.,2.,1.):cp;
 }`;
@@ -1227,7 +1227,7 @@ layout(std140) uniform XfPal { vec4 xfp[1024]; };
 uniform float xfOut; uniform float xrLamp; uniform sampler2DArray xfFace; uniform sampler2DArray xfCr; uniform float xfCrOn;
 out vec4 o;
 vec3 pal(int s){ return xfp[int(vHA.z+.5)*16+s].rgb; }
-${XX.npcFace ? XX.npcFace.GLSL : 'vec3 nfLift(vec3 c,vec3 a,float k){return c;}'}
+${XX.npcFace.GLSL}
 void main(){
   vec3 dpx=dFdx(vW), dpy=dFdy(vW), rx_=dFdx(vR), ry_=dFdy(vR), bn=cross(rx_,ry_); bn=abs(bn)/max(length(bn),1e-9);
   vec2 cuv=bn.y>.8?vR.xz:bn.x>bn.z?vR.zy:vR.xy, c1=bn.y>.8?rx_.xz:bn.x>bn.z?rx_.zy:rx_.xy, c2=bn.y>.8?ry_.xz:bn.x>bn.z?ry_.zy:ry_.xy; vec2 hx=dFdx(vU), hy=dFdy(vU);
@@ -1262,8 +1262,6 @@ void main(){
   }
   if(pat==9&&vHem>=4.4){ if(fract(vU.x*3.5)<.06||fract(vR.y*5.)<.06) alb*=.7; }
   if(pat==8){ float s=fract(vR.y*9.+vU.x*.3), b=smoothstep(0.,.18,s)*smoothstep(.62,.44,s); alb*=.95+.1*b; }      // leg wraps: wide, low-contrast spiral bands (fig R2-12, ±5 %)
-  if(pat==10) alb*=mix(.96,.84,smoothstep(.45,1.,vU.y));                                          // neck: the shade under the jaw
-  if(slot==0) alb=mix(alb,alb*vec3(.90,.865,.84),step(.5,mdl));      // the look tables name the skin a shade too light for the sun of the world
   // the painted face (one layer per look on unit 7), a premultiplied decal over the skin
   vec2 gx=dFdx(vU.xy)*vec2(${(.168 / FT.sx).toFixed(5)},${(-.168 / FT.sy).toFixed(5)}), gy=dFdy(vU.xy)*vec2(${(.168 / FT.sx).toFixed(5)},${(-.168 / FT.sy).toFixed(5)});      // own derivatives: no mip seam where the two halves of the face meet
   if((fl&2u)!=0u&&vU.x>0.&&vU.x<1.){
@@ -1275,10 +1273,10 @@ void main(){
     alb=alb*(1.-t.a)+t.rgb;
   }
   vec3 Ng=normalize(vN); vec3 V=normalize(uCam-vW); uint tierF=(uint(vHair.w+.5)>>2)&3u;
-  if(xfOut>.5&&xfOut<1.5){ vec3 ec=mix(vec3(.10,.085,.16),alb*.30,.34); o=vec4(fog(ec*(uAmb*.6+uSunC*.5)+vGl.rgb*vGl.a*.18,vW),1.); return; }
+  if(xfOut>.5&&xfOut<1.5){ vec3 ec=mix(vec3(.10,.085,.16),alb*.30,.34); if(mdl==1.){ o=vec4(fog(alb*vec3(.72,.53,.47)*sqrt(uLkSky+uLkKey*.4),vW),uLkMark); return; } o=vec4(fog(ec*(uAmb*.6+uSunC*.5)+vGl.rgb*vGl.a*.18,vW),1.); return; }
   // ---- [XX folk] one light for everybody: the material library's sun, sky, ground bounce and shadow (06-matlib xmLight)
   bool inside=dot(Ng,V)<0.; vec3 N=inside?-Ng:Ng; float dist=distance(uCam,vW), nr=(1.-smoothstep(9.,15.,dist))*step(.5,uXmQ), md=1.-smoothstep(22.,36.,dist);
-  float sh=dist<40.?treeSh(vW,N):treeSh1(vW,N), ao=vAO*(inside?.5:1.), rough=.84, metal=0.; vec3 tr=vec3(0.), add=vec3(0.);
+  bool skin=mdl==1.; vec3 sp=skin?nfAt(vW):vW; float sh=dist<40.?treeSh(sp,N):treeSh1(sp,N), ao=vAO*(inside?.5:1.), rough=.84, metal=0.; vec3 tr=vec3(0.), add=vec3(0.);
   bool cloth=mdl==0.||mdl==3.||mdl==5.;
   if(cloth||mdl==4.){
     vec3 q1=cross(dpy,N), q2=cross(N,dpx), T=q1*c1.x+q2*c2.x, B=q1*c1.y+q2*c2.y; float iv=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-16)); T*=iv; B*=iv; bool sk=mdl==3.||mdl==5.;
@@ -1291,22 +1289,21 @@ void main(){
       if(sk){ rough=.46; float gz2=pow(1.-clamp(abs(dot(N,V)),0.,1.),3.); vec3 H=normalize(V+uL); float al=dot(normalize(T+1e-5),H), bl=dot(normalize(B+1e-5),H); add=mix(alb,vec3(1.),.45)*(uSunC*uSunC*sh*max(dot(N,uL),0.)*(.10*exp2(-60.*al*al)+.07*exp2(-60.*bl*bl))+uHor*uHor*gz2*.05); }
       tr=alb*vec3(.30,.27,.24)*(sk?1.3:1.);
     } else { metal=.9; rough=.36; alb=mix(alb,alb*alb,.35)*.92; if(nr>0.){ float n=vnoise(vR.xy*70.)*.5+vnoise(vR.zy*160.)*.5; rough+=.26*n*nr; alb*=1.-.3*smoothstep(.55,.85,n)*nr; } }
-  } else if(mdl==1.){ rough=.72; tr=alb*vec3(.46,.19,.13); }
+  } else if(skin) ao*=(pat==10?mix(1.,.55,smoothstep(.45,1.,vU.y)):1.);      // pat 10: the neck in the shade of the jaw
   else if(mdl==2.){                      // hair: strands along v, two shifted anisotropic lobes
     vec3 q1=cross(dpy,N), q2=cross(N,dpx), B=q1*hx.y+q2*hy.y; B=normalize(B-N*dot(B,N)+vec3(0.,-1e-5,0.)); float px=max(length(dpx),length(dpy)), bw=.09;      // bw: clump width in metres
     float u1=vU.x*9.+vHA.z, st=vnoise(vec2(u1*3.,vU.y*3.)), fi=vnoise(vec2(u1*17.,vU.y*6.+3.)), f1=1.-smoothstep(.002,.009,px), h=((st-.5)*.9+(fi-.5)*.8)*f1*md; alb=max(alb*.80,vec3(.045))*clamp(1.+h*1.1,.35,1.9); ao*=clamp(1.+h*.5,.55,1.); rough=.62;
     vec3 L1=normalize(uL+vec3(0.,.15,0.)), H=normalize(V+uL), S1=normalize(B+N*(.10+h*.16)), S2=normalize(B-N*(.14-h*.2)); float a1=dot(S1,H), a2=dot(S2,H), wr=clamp(dot(N,uL)*.75+.25,0.,1.)*sh;
     add=uSunC*uSunC*wr*(vec3(.055)*pow(max(1.-a1*a1,0.),70.)+alb*vec3(1.1,.9,.75)*.42*pow(max(1.-a2*a2,0.),16.));
     vec3 Hs=normalize(V+vec3(0.,1.3,0.)); float a3=dot(S2,Hs); add+=uZen*uZen*.05*pow(max(1.-a3*a3,0.),14.)*ao*smoothstep(-.1,.5,N.y); tr=alb*vec3(.35,.24,.16); }
-  vec3 col=tr.r>.001?xmLightT(alb,N,V,vW,rough,ao,sh,tr):xmLight(alb,N,V,vW,rough,metal,ao,sh);
+  vec3 col=skin?nfLamp(nfSkin(alb,N,V,vHem,sh,ao),vW,N):tr.r>.001?xmLightT(alb,N,V,vW,rough,ao,sh,tr):xmLight(alb,N,V,vW,rough,metal,ao,sh);
   if(add.r+add.g+add.b>0.) col=sqrt(col*col+add);
-  if(mdl==1.) col=nfLift(col,alb,xmLum(uAmb*uAmb));      // half-realistic soft light: a floor in the shade, a ceiling in the sun
   col+=alb*vec3(1.,.58,.28)*xrLamp*(.45+.55*ao)*(vW.z<-199.?.20:.05);              // the lamplight that lies in the streets (44-townshade)
   if(mdl==6.||(fl&16u)!=0u) col=alb*(1.1+.12*sin(uTime*6.+vR.y*20.))+vGl.rgb*vGl.a*.5;
   if(slot>1&&vGl.a>0.){ float fr=pow(1.-clamp(dot(N,V),0.,1.),2.5); col+=vGl.rgb*vGl.a*(slot==8||slot==5?.3+.9*fr:.05+1.2*fr); if(slot==8||slot==5) col+=alb*vGl.a*.35; }
   col=mix(col,vec3(1.,.92,.85),clamp(vHA.x,0.,1.)*.7);
   if(gp){ float a=(.34+.44*pow(1.-abs(dot(Ng,V)),2.))*mix(.3,1.,smoothstep(0.,11.,vHem))*(1.-.3*uNight); o=vec4(fog(col,vW),a*vHA.y); return; }      // fig R2-02: soft hems, lighter at night
-  o=vec4(fog(col,vW),1.);
+  o=vec4(fog(col,vW),skin?uLkMark:1.);      // the mark: 36-post keeps its half-resolution shade off faces
 }`;
 const G = { prog: null, vao: null, vbo: null, ibo: null, ubB: null, ubP: null, tex: null, md: null, NF: 24, stride: 0, vCap: 0, vUsed: 0, iCap: 0, iUsed: 0, vFree: [], iFree: [], pFree: [], nLook: 0 };
 const MAXFIG = 48;      // figures per frame at most (batches of NF)

@@ -72,9 +72,8 @@ void main(){if(vW.y<uClipY)discard;if(vI.y<.999&&hash12(gl_FragCoord.xy)>vI.y)di
   if(near>0.){float z=1./XM_SD[CLOTH].x;XMat m=xmUVg(S==${SL.SILK}?SILK:CLOTH,vU*z,dux*z,duy*z,N,T,B,d);alb*=mix(vec3(1.),clamp(m.alb/XM_MEAN[S==${SL.SILK}?SILK:CLOTH].rgb,.6,1.5),near*.85);N=normalize(mix(N,m.n,near*.8));rough=mix(rough,min(rough,m.rough+.12),near*.4);}
   if(S==${SL.SILK})rough=min(rough,.62);tr=alb*vec3(.30,.26,.22);
  }else if(S==${SL.SKIN}||S==${SL.FACE}){
-  rough=.72;alb*=.985+.03*vnoise(vO.xy*14.+sd*9.);
+  alb*=.985+.03*vnoise(vO.xy*14.+sd*9.);
   if(S==${SL.FACE}&&d<70.){vec2 q=vec2(vU.x,clamp(vU.y,.02,.733));if(fract(uTime*.21+sd*7.)>.974&&abs(q.y-.524)<.125)q.y+=${EYEUP.toFixed(5)};vec4 f=textureGrad(qzF,vec3(q,float(vS.z)),dux,duy)*smoothstep(.10,.35,vQ.z)*smoothstep(.0,.05,vU.y);alb=alb*(1.-f.a)+f.rgb;}
-  tr=alb*vec3(.46,.19,.13);
  }else if(S==${SL.HAIR}){rough=.52;if(near>0.){ // single hairs: at the hairline (v rises from it) and at the ends of beards (u > 6)
    float hr=vnoise(vec2(vU.x*(vU.x>6.?620.:400.),vU.y*9.)),kp=vU.x>6.?1.18+vU.y*3.1:vU.y>0.?vU.y*90.+.42:1.;if(hr>kp+smoothstep(5.,11.,d))discard;}
   if(mid>0.){float lk=vnoise(vec2(vU.x*120.,vU.y*5.)),st=vnoise(vec2(vU.x*430.,vU.y*7.)),fi=vnoise(vec2(vU.x*1300.,vU.y*9.)),f1=1.-smoothstep(.10,.5,px*120.),f2=1.-smoothstep(.10,.5,px*430.),f3=1.-smoothstep(.10,.5,px*1300.);float h=(lk-.5)*f1*.8+(st-.5)*f2*.7+(fi-.5)*f3*.5;h*=1.-.55*smoothstep(.25,.6,alb.g);alb*=clamp(1.+1.1*h*mid,.3,2.);N=normalize(N+T*h*1.1*mid);rough=.56-.22*h;ao*=clamp(1.+h*.6,.5,1.);}
@@ -91,11 +90,10 @@ void main(){if(vW.y<uClipY)discard;if(vI.y<.999&&hash12(gl_FragCoord.xy)>vI.y)di
  else if(S==${SL.GLOW}){alb=vC.rgb*.7;rough=.6;tr=alb*.6;float rb=abs(fract(vU.y*36.)-.5)*2.;alb*=.82+.18*smoothstep(.0,.25,rb);}
 else if(S==${SL.PLAIN}){alb=vC.rgb;rough=.62;tr=alb*.25;}
  else if(S==${SL.FUR}||S==${SL.FEATHER}){alb=vC.rgb*vT;rough=.78;if(near>0.&&uXmQ>.5){vec3 bn=normalize(vQ);int L=S==${SL.FUR}?FUR_SHORT:FEATHER;XMat m=xmTri(L,vO,bn,S==${SL.FUR}?2.6:4.5,d);alb*=mix(vec3(1.),clamp(m.alb/XM_MEAN[L].rgb,.6,1.45),near*.5);N=normalize(N+roty(m.n-bn)*near*.55);}alb*=.90+.2*vnoise(vO.zy*5.+sd*11.);tr=alb*.18;}
- float sh=uCheap>0||d>45.?treeSh1(vW,Ng):treeSh(vW,Ng);
- vec3 c=tr.r>.0001?xmLightT(alb,N,V,vW,rough,ao,sh,tr*(back?.6:1.)):xmLight(alb,N,V,vW,rough,metal,ao,sh);
- if(S==${SL.SKIN}||S==${SL.FACE})c=nfLift(c,alb,xmLum(uAmb*uAmb));
+ bool skin=S==${SL.SKIN}||S==${SL.FACE};vec3 sp=skin?nfAt(vW):vW;float sh=uCheap>0||d>45.?treeSh1(sp,Ng):treeSh(sp,Ng);
+ vec3 c=skin?nfSkin(alb,N,V,back?-vQ.z:vQ.z,sh,ao):tr.r>.0001?xmLightT(alb,N,V,vW,rough,ao,sh,tr*(back?.6:1.)):xmLight(alb,N,V,vW,rough,metal,ao,sh);
  if(uUp.y>0.)c+=alb*vec3(1.,.58,.28)*uUp.y*(.45+.55*ao)*(vW.z<-199.?.20:.05);if(S==${SL.GLOW})c+=vC.rgb*vec3(1.05,.72,.38)*(.10+1.05*uUp.y)*(.75+.35*abs(dot(N,V)))*(.94+.06*sin(uTime*7.+sd*40.));
- o=vec4(fog(c,vW),1.);}`;
+ o=vec4(fog(c,vW),skin?uLkMark:1.);}`;
 LIFE.gl={VS,FS,UB,UI,UF,TS,facePaint,creasePix,FACE_ID};
 
 // =====================================================================================================
@@ -154,7 +152,7 @@ const DYE=LIFE.DYE={
   wife:{a:hx('77706a 5d6c7c 86705a 6c7a66 94705f a1957f'),b:hx('4c5560 6b5a4a 57604f 7a6f62'),c:hx('9a9280 44566b 6b4038 7d7a6c')},
   kid:{a:hx('a84a3c b98a45 5f7f6a 58739a c0a88a'),b:hx('5d6470 8a5a48 6f7a5a 7a6c58'),c:hx('b8382c 3c5a6a d0b05a')}
 };
-const SKIN={fair:hx('d8b095 d0a486 dcb79f'),tan:hx('cda080 c19270 d5ab8a c79a78'),old:hx('d2ac92 c69c80')},HAIRC=hx('17140f 1b1613 120f0e 211a15'),GREY=hx('8e8a84 b3afa8 6e6a66 c8c4bc');
+const SKIN={fair:hx('f4d9c8 eed0bc f8e2d4'),tan:hx('e6c0a4 d9ae90 ecc9b0 dfb799'),old:hx('ebcdb9 dfbba4')},HAIRC=hx('17140f 1b1613 120f0e 211a15'),GREY=hx('8e8a84 b3afa8 6e6a66 c8c4bc');
 const pk=(c,j=1)=>{const f=v=>clamp(Math.round(v*j),0,255);const g=(c[0]+c[1]*1.6+c[2]*.4)/3*.14;c=c.map(v=>v*.86+g);return f(c[0])*65536+f(c[1])*256+f(c[2]);};
 const A=LIFE.agents=[],UPA=LIFE.upAgents=[];let seq=0,upNow=false; // UPA: the people of the upper world (99-qz-0e)
 const FACEI={};FACE_ID.forEach((f,i)=>FACEI[f]=i);

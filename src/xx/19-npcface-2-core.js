@@ -144,12 +144,35 @@ function paint(x,id,o={}){
   x.restore();
 }
 // =====================================================================================================
-// 臉的明暗（GLSL）：半寫實柔光。光照照舊由場景的燈算，這裡只管兩頭：影子裡看得清楚、不發綠，日光下不死白。
-//   c = nfLift(c, alb, amb)：影子的下限（amb = 天光的亮度，線性），並把色相拉回膚色一半
+// 皮膚的光（GLSL）：和主角同一段半寫實柔光（src/lianyue/core/skinlight.js 的 skinLit，由 build.mjs 放在 XX.SKIN）。說明見 docs/modules/skinlook.md
+//   nfSkin(alb, N, V, fz, sh, ao)：alb 與回傳都是畫面空間（開根號）；fz 朝臉前方的程度（骨頭不動時的法線 z）；ao 凹處與髮影
+//   nfLamp(…)：洞裡、樓層裡的燈（XM_LAMP），和主角 51-hero-body.js 的 feed() 同一套配方；nfLite(…)：低畫質的簡式，少了油亮與邊光
+//   陰影一律在 nfAt(P) 查：沿著光往外一掌，避開自己的鼻子與瀏海（粗網格的自影是一塊塊的），帽簷還在
 // =====================================================================================================
-const GLSL=`
-vec3 nfLift(vec3 c,vec3 alb,float k){float g=dot(c,vec3(.33,.5,.17)),a=max(dot(alb,vec3(.33,.5,.17)),.02),q=sqrt(max(k,0.)),r=max(g/a,q*mix(1.70,.75,smoothstep(.15,.5,q)));r=r>.86?.86+(r-.86)/(1.+(r-.86)*3.4):r;return mix(c*(r*a/max(g,.004)),alb*r,.5);}
+const TONE=`
+// 凹處：烘好的 ao 裡「差不多敞開」的都算敞開；底色收一點飽和：畫面最後的調色會把中間亮度的膚色推成橘
+float nfAO(float a){return clamp(.24+.98*a,.36,1.);}
+vec3 nfTone(vec3 a){a*=a;return mix(vec3(dot(a,vec3(.30,.59,.11))),a,.78);}
 `;
+const GLSL_LITE=`${TONE}
+uniform vec3 uLkKey,uLkSky,uLkGnd;
+vec3 nfLite(vec3 alb,vec3 n,float fz,float sh,float ao){ao=nfAO(ao);float d=dot(n,uL)-(1.-ao)*.55;vec3 l=smoothstep(vec3(-.43,-.29,-.25),vec3(.52,.62,.64),vec3(d))*sh,oc=mix(vec3(.64,.45,.41),vec3(1.),ao);
+ return sqrt(max(nfTone(alb)*(mix(uLkGnd,uLkSky,smoothstep(-.95,.95,n.y))*(.80+.24*fz+.18*n.y)*(1.16-.16*sh)*oc+uLkKey*l+uLkSky*.02),0.));}
+`;
+const GLSL=`${XX.SKIN.glsl}${TONE}uniform float uLkMark;
+vec3 nfAt(vec3 P){return P+uL*.13;}
+vec3 nfSkin(vec3 alb,vec3 N,vec3 V,float fz,float sh,float ao){ao=nfAO(ao);return sqrt(max(skinLit(nfTone(alb),N,V,uL,dot(N,uL)-(1.-ao)*.55,sh,ao,0.,(.80+.24*fz+.18*N.y)*(1.16-.16*sh)),0.));}
+#ifdef XM_LAMP
+vec3 nfLamp(vec3 c,vec3 P,vec3 N){if(uLmC.w<=0.)return c;vec3 D;vec3 l=uLmC.rgb*lmpE(P,N,D);float m=dot(l,vec3(.3,.5,.2))+1e-4,q=min(m*1.6,1.);return c*sqrt(mix(vec3(1.),(.8+1.2*min(.55+m,1.))*mix(vec3(1.),sqrt(min(l/m,2.2)),.45),q));}
+#endif
+`;
+/** 每支用到的程式每次 setCommon 都叫（src/engine.html）：把這一刻的日光、天光換成三份膚光。受光面先照主角的墊法墊亮（51-hero-body.js feed()） */
+const SUN=[0,0,0];
+function light(p){
+  const C=window.HERO&&HERO.cfg||{},a=L.amb,s=L.sun,g=XX.npcFace.gain;for(let i=0;i<3;i++)SUN[i]=a[i]*.42+s[i]*.8;const l=max(SUN[0]*.3+SUN[1]*.59+SUN[2]*.11,.02),k=max(1,(C.face||.57)/l)*min(1,(C.sunMax||.84)/l),t=k>1.01?.35:0;
+  for(let i=0;i<3;i++)SUN[i]=min(1.35,SUN[i]*k+(l-SUN[i])*k*t);
+  const q=XX.SKIN.light(SUN,a,L.night||0,g);gl.uniform3fv(p.u('uLkKey'),q.key);gl.uniform3fv(p.u('uLkSky'),q.sky);gl.uniform3fv(p.u('uLkGnd'),q.gnd);const m=p.u('uLkMark');if(m)gl.uniform1f(m,SF.ct?.97:1);
+}
 /** 五官的曲線（頭的公尺），給不用貼圖、直接用網格做五官的人偶（魔宗的人）：眼皮 up/lo(t)、眉 brow(t)→[x, y, 半寬]、唇 lip(t)→[x, 口線 y, 上唇頂, 下唇底]；t 0…1 由內而外（唇 −1…1） */
 function shape(id,o={}){
   const f=FD[id],D=f.f[min(o.v||0,f.f.length-1)],s=f.s/1000,fz=o.fierce||0,[EX,XI,XO,CIN,CO,CR,,IX,IY]=D.e,[MY,MW,LU,LO_,MC,BOW]=D.m,eK=(curve(clamp(-XI/(XO-XI)),D.u)-curve(clamp(-XI/(XO-XI)),D.l))/21.5,ar=t=>pow(max(0,1-(t*2-1)**2),.85),Y=v=>v*s+f.y,H=D.b[0],so=D.b[1],P=[];for(let i=2;i<D.b.length;i+=2)P.push([D.b[i],D.b[i+1]]);
@@ -161,4 +184,6 @@ function shape(id,o={}){
 function slerp(a,b,t){const c=clamp(a[0]*b[0]+a[1]*b[1]+a[2]*b[2],-1,1),w=Math.acos(c),s=sin(w);if(s<.02)return[0,1,2].map(i=>lerp(a[i],b[i],t));const p=sin((1-t)*w)/s,q=sin(t*w)/s;return[a[0]*p+b[0]*q,a[1]*p+b[1]*q,a[2]*p+b[2]*q];}
 // 髮下的頭皮往裡收：粗的網格弦線會削進頭皮裡，頭皮就從頭髮中露出來。el(a) 髮際的仰角；回傳這一點離頭心的倍率
 function tuck(p,el,L){const x=p[0],y=p[1]-CY,z=p[2]-CZ,r=hypot(x,y,z)||1,d=asin(clamp(y/r,-1,1))-el(atan2(x,z));return 1-[.10,.13,.17,.20][L]*sst(.03,[.30,.32,.30,.26][L],d);}
-XX.npcFace={slerp,tuck,fieldG,CY,CZ,ids:Object.keys(FD),has,mesh,field,info,paint,shape,GLSL,LC,LR};
+/** 髮影：頭上這一點離髮際多近（髮際線 el 同 tuck）→ 凹處的倍率 */
+function shade(p,el){const x=p[0],y=p[1]-CY,z=p[2]-CZ,r=hypot(x,y,z)||1;return 1-.62*sst(-.21,-.02,asin(clamp(y/r,-1,1))-el(atan2(x,z)));}
+XX.npcFace={gain:1.02,light,GLSL_LITE,shade,slerp,tuck,fieldG,CY,CZ,ids:Object.keys(FD),has,mesh,field,info,paint,shape,GLSL,LC,LR};

@@ -156,7 +156,7 @@ function hair(B,R,face,L,o={}){
   grid(B,ring(n),lin(m),true,(a,t,q)=>{
   const el=line(a),d0=[sin(a)*cos(el),sin(el),cos(a)*cos(el)],e=pow(t,.85)*.9993;const d=NF.slerp(d0,up,e);
   const groove=L===0?(vn(a*9,t*2)-.5)*.004:0;q.p=S(d[0],d[1],d[2],[.0013,.0030,.0064,.0114][L]+thick*sst(-.04,L?.16:.36,t)+groove*sst(0,.3,t)+vol*sin(PI*clamp(t*1.1,0,1)));q.b=[nb];const am=a>PI?TAU-a:a;q.u=am*.55+.2*sin(am);q.v=t*.2;q.s=SL.HAIR;q.ao=.7+.3*sst(0,.25,t);});
-  if(B.hd&&!B.hd.t){const{base,H}=B.hd,C=R.headC;B.hd.t=1;for(let k=0;k<H.P.length;k++){const p=H.P[k],t=NF.tuck(p,line,L);if(t<1){const o=(base+k)*3;B.P[o]=p[0]*t*hs;B.P[o+1]=C+(NF.CY+(p[1]-NF.CY)*t)*hs;B.P[o+2]=(NF.CZ+(p[2]-NF.CZ)*t)*hs;}}}
+  if(B.hd&&!B.hd.t){const{base,H}=B.hd,C=R.headC;B.hd.t=1;for(let k=0;k<H.P.length;k++){const p=H.P[k],t=NF.tuck(p,line,L);B.C[(base+k)*4+3]*=NF.shade(p,line);if(t<1){const o=(base+k)*3;B.P[o]=p[0]*t*hs;B.P[o+1]=C+(NF.CY+(p[1]-NF.CY)*t)*hs;B.P[o+2]=(NF.CZ+(p[2]-NF.CZ)*t)*hs;}}}
   if(fr)locks(B,R,face,L,fr,L?.003:0);
 }
 // loose hair over the forehead and beside the face, laid on the scalp: a path of (angle, elevation), half width (rad), how far it stands off
