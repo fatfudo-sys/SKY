@@ -21,7 +21,7 @@ const num1 = n => { n = +n || 0; return Math.abs(n - Math.round(n)) < .05 ? Stri
 // ---------------------------------------------------------------------------------------------------------------
 // settings (save key 'settings')
 // ---------------------------------------------------------------------------------------------------------------
-const SET = Object.assign({ quality: null, sfx: true, hints: true, tut: {} }, XX.save && XX.save.get ? XX.save.get('settings', null) : null);
+const SET = Object.assign({ quality: null, sfx: true, music: true, musicV: 3, sfxV: 5, hints: true, tut: {} }, XX.save && XX.save.get ? XX.save.get('settings', null) : null);
 if (!SET.tut || typeof SET.tut !== 'object') SET.tut = {};
 function saveSet() { try { XX.save.set('settings', SET); } catch (e) { /* storage off */ } }
 
@@ -630,7 +630,7 @@ body.xh-ink #xhTitle .ink{display:block}
 .xh-gqt{display:flex;justify-content:space-between;align-items:center;flex:none;min-height:32px;margin-top:-4px;padding:0 2px 0 12px;font:600 13px/1 ${SERIF};letter-spacing:.18em;color:var(--ink2);background:none;border:0;cursor:pointer}.xh-gqt::before{content:'▸';margin:0 6px 0 -10px;letter-spacing:0}.xh-gqt[aria-expanded=true]::before{content:'▾'}.xh-gqt i{flex:1;text-align:right;font:500 12px/1 ${SERIF};letter-spacing:.06em;color:rgba(60,50,40,.7)}.xh-gqt:hover{color:var(--cin)}
 .xh-gqf{display:none;flex:none;flex-direction:column;gap:7px;padding:2px 0 8px 10px;border-left:2px solid rgba(178,58,44,.4)}.xh-gqf.on{display:flex}.xh-gqall{flex:none}.xh-gqall[disabled]{opacity:.4}
 .xh-gqb{min-height:30px;padding:0 9px;font:600 13px/1 ${SERIF};letter-spacing:.08em;white-space:nowrap;color:var(--ink2);background:rgba(255,255,255,.25);border:1px solid rgba(60,45,25,.55);border-radius:2px;cursor:pointer}.xh-gqb:hover{background:rgba(38,34,30,.12)}.xh-gqb.on{color:var(--cin);border-color:var(--cin)}
-#xhGq{width:min(400px,94vw);padding-bottom:16px}#xhGq .gl{display:flex;flex-direction:column;gap:9px;padding:12px 26px 6px;min-height:0;overflow-y:auto;overscroll-behavior:contain}#xhGq .xh-gqall{margin-top:4px}@media (max-height:520px){#xhGq{max-height:calc(100vh - 30px);max-height:calc(100dvh - 30px);padding-bottom:8px}#xhGq .gl{gap:5px;padding-top:8px}}
+#xhGq,#xhSnd{width:min(400px,94vw);padding-bottom:16px}.xh-snd{letter-spacing:.12em}.xh-snd>span{white-space:nowrap;flex:none}.xh-snd .xh-seg button{min-width:0;letter-spacing:0}#xhSnd .gl,#xhGq .gl{display:flex;flex-direction:column;gap:9px;padding:12px 26px 6px;min-height:0;overflow-y:auto;overscroll-behavior:contain}#xhGq .xh-gqall{margin-top:4px}@media (max-height:520px){#xhGq{max-height:calc(100vh - 30px);max-height:calc(100dvh - 30px);padding-bottom:8px}#xhGq .gl{gap:5px;padding-top:8px}}
 #xhHelp{width:min(760px,94vw);padding-bottom:20px}
 #xhHelp .gr{display:grid;grid-template-columns:1fr 1fr;gap:2px 30px;padding:10px 30px 6px;overflow-y:auto}
 #xhHelp .gr div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed rgba(90,70,40,.28);font:500 13.5px/1.5 ${SERIF};color:var(--ink)}
@@ -683,11 +683,11 @@ body.xh-ink #xhTitle .ink{display:block}
   #xhTitle .menu{left:0;right:0;bottom:9vh;align-items:center}
   #xhTitle:has(#xhMmoCfg.on) .name{font-size:clamp(28px,5vh,44px)}#xhTitle:has(#xhMmoCfg.on) .sub{display:none}
   .xh-mi{font-size:19px;padding:8px 30px;text-align:center}.xh-mi.first{font-size:22px}.xh-mi::after{left:8px}
-  #xhTitle .q{padding:10px 0 0}#xhTitle .qq{display:flex;gap:22px}#xhTitle .ft{left:0;right:0;text-align:center;bottom:max(34px,env(safe-area-inset-bottom));color:var(--ink2);text-shadow:none}
+  #xhTitle .q{padding:10px 0 0}#xhTitle .qq{display:flex;flex-wrap:wrap;column-gap:22px}#xhTitle .ft{left:0;right:0;text-align:center;bottom:max(34px,env(safe-area-inset-bottom));color:var(--ink2);text-shadow:none}
 }
 /* a phone held upright: the title art takes the room above the menu (about 400 px high), never more */
 @media (max-width:760px) and (min-height:521px){
-  #xhTitle{--tn:clamp(34px,calc((86.5vh - 404px) / 4.9),84px)}
+  #xhTitle{--tn:clamp(34px,calc((86.5vh - 446px) / 4.9),84px)}
   #xhTitle .name{font-size:var(--tn)}
   #xhTitle .sub{left:calc(50% + var(--tn) * .82);top:5vh;font-size:clamp(11px,calc(var(--tn) * .24),20px)}#xhTitle .sub .xh-seal{margin-top:6px;font-size:clamp(16px,calc(var(--tn) * .36),30px)}
 }
@@ -700,7 +700,7 @@ body.xh-ink #xhTitle .ink{display:block}
   .bk-fh{padding:4px 14px 2px}.bk-fh .n{font-size:16px}.bk-fh .d{-webkit-line-clamp:1}
   .bk-n{width:80px}.bk-n .ic{width:44px;height:44px}.bk-n .nm{font-size:11px;letter-spacing:0}
   .xh-ph{padding:8px 54px 4px 16px}
-  #xhTitle .qq{display:flex}#xhTitle .qq .q4{padding-left:20px}#xhTitle .menu{bottom:6vh}.xh-mi{font-size:17px;padding:5px 30px}.xh-mi.first{font-size:19px}
+  #xhTitle .ft{top:max(8px,env(safe-area-inset-top));bottom:auto;left:auto;right:max(14px,env(safe-area-inset-right));text-align:right;pointer-events:none}#xhTitle .qq{display:flex;flex-wrap:wrap}#xhTitle .qq .q4,#xhTitle .qq .q5{padding-left:20px}#xhTitle .menu{bottom:6vh}.xh-mi{font-size:17px;padding:5px 30px}.xh-mi.first{font-size:19px}
 }
 @media (max-height:520px){${NT} #xhTg{top:6px!important}${NT} #xhBoss{top:4px!important;width:min(420px,calc(100vw - 420px))}${NT} #xhBoss.on~#xhTg{top:64px!important}}
 #xhMid:has(#xhRealm.on) #xhBanner{opacity:0!important}
@@ -1758,7 +1758,12 @@ function gqRows(parent) {
   h('div', 'xh-gqd', TOUCH ? '手機建議選低或中；材質選「極」會自動改用較小的貼圖' : '「極」需要獨立顯示卡，單項選「極」也不會自動降低', parent);
   const b = h('button', 'xh-btn wide xh-gqall', '全部跟隨畫質', parent); b.type = 'button'; onTap(b, () => { setGq(null); syncSegs(); }, 'gqAll'); segs.push({ sync() { b.disabled = !gqAny(); } }); b.disabled = !gqAny();
 }
-function setSfx(on) { SET.sfx = !!on; try { S.sfx = !!on; } catch (e) { /* engine */ } saveSet(); }
+function setSfx(on) { SET.sfx = !!on; try { S.sfx = !!on; } catch (e) { /* engine */ } saveSet(); sndOn(); }
+// [bgm] 音樂、音效各有開關與五級音量（96-bgm-4-state.js、docs/modules/bgm.md）；存在 settings，每台裝置各記各的
+function sndOn() { try { if (XX.bgm) XX.bgm.set(); } catch (e) { XX.logErr('hud.snd', e); } }
+const sfxOn = () => { try { return !!S.sfx; } catch (e) { return SET.sfx !== false; } }, vol5 = k => { try { return XX.bgm.vol()[k]; } catch (e) { return k === 'music' ? 3 : 5; } }, V5 = [1, 2, 3, 4, 5].map(n => [n, String(n)]);
+const SNR = [['music', '音樂', () => ONOFF, () => SET.music !== false, v => { SET.music = !!v; saveSet(); sndOn(); }], ['musicV', '音樂音量', () => V5, () => vol5('music'), v => { SET.musicV = v; saveSet(); sndOn(); }], ['sfx', '音效', () => ONOFF, () => sfxOn(), v => setSfx(v)], ['sfxV', '音效音量', () => V5, () => vol5('sfx'), v => { SET.sfxV = v; saveSet(); sndOn(); try { sfx('hit', 1); } catch (e) { /* engine */ } }]];
+function sndRows(at) { for (const [k, n, it, get, set] of SNR) { const r = h('div', 'xh-row xh-snd', '<span>' + n + '</span>'); r.dataset.r = k === 'sfx' ? 's' : k; at(r); const s = mkSeg(r, it(), get, set); s.setAttribute('role', 'group'); s.setAttribute('aria-label', n); } }
 const pfSet = k => { try { return !!(XX.playerFx && XX.playerFx.settings && XX.playerFx.settings[k]); } catch (e) { return false; } };
 const pfPut = (k, v) => { try { if (XX.playerFx && XX.playerFx.setSetting) XX.playerFx.setSetting(k, v); } catch (e) { XX.logErr('hud.pset', e); } };
 const ONOFF = [[true, '開'], [false, '關']];
@@ -1788,7 +1793,7 @@ const tEl = h('div', null, '<div class="ink"></div><div class="veil"></div><div 
         '<label id="xhMmoCopyRow"><input type="checkbox" id="xhMmoCopy" checked> 新道號：以單機存檔入服</label>' +
       '</div>' +
     '</div>' +
-    '<button type="button" class="xh-mi" data-a="cont">繼續修行</button><button type="button" class="xh-mi" data-a="new">開始修行</button><button type="button" class="xh-mi" data-a="help">操作說明</button><div class="q"><span>畫質</span></div><div class="q q2"><span>升頻</span></div><div class="qq"><div class="q q3"><span>全屏</span></div><div class="q q4"><span>水墨</span></div></div></div>' +
+    '<button type="button" class="xh-mi" data-a="cont">繼續修行</button><button type="button" class="xh-mi" data-a="new">開始修行</button><button type="button" class="xh-mi" data-a="help">操作說明</button><div class="q"><span>畫質</span></div><div class="q q2"><span>升頻</span></div><div class="qq"><div class="q q3"><span>全屏</span></div><div class="q q4"><span>水墨</span></div><div class="q q5"><span>聲音</span></div></div></div>' +
   '<div class="ft">雲夢仙途・試煉卷</div>', D.body);
 tEl.id = 'xhTitle'; shield(tEl);
 const mmoNameEl = $('#xhMmoName', tEl), mmoRoomEl = $('#xhMmoRoom', tEl), mmoCopyEl = $('#xhMmoCopy', tEl), mmoCfgEl = $('#xhMmoCfg', tEl), mmoCopyRowEl = $('#xhMmoCopyRow', tEl), mmoPwEl = $('#xhMmoPw', tEl), mmoMsgEl = $('#xhMmoMsg', tEl);
@@ -1814,6 +1819,10 @@ if (fsOk()) mkSeg($('.q3', tEl), ONOFF, () => !!SET.fullscreen, setFsPref); else
 const setInk = v => { SET.ink = !!v; saveSet(); D.body.classList.toggle('xh-ink', !!v); };
 D.body.classList.toggle('xh-ink', SET.ink !== false);
 mkSeg($('.q4', tEl), ONOFF, () => SET.ink !== false, setInk);
+// [bgm] 標題的「聲音」：開關一次管音樂與音效，細項開四列的小面板
+mkSeg($('.q5', tEl), ONOFF, () => SET.music !== false || sfxOn(), v => { SET.music = !!v; setSfx(v); });
+{ const gp = panel('xhSnd', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">音</span>聲音</div></div><button type="button" class="xh-x" aria-label="關閉">✕</button><div class="xh-hr"></div><div class="gl"></div>', oEl); sndRows(r => $('.gl', gp).appendChild(r)); M.panels.snd = { el: gp, open: syncSegs }; onTap($('.xh-x', gp), closeOver, 'sndX');
+  const b = h('button', 'xh-gqb xh-sndb', '細項', $('.q5', tEl)); b.type = 'button'; b.setAttribute('aria-label', '聲音細項'); onTap(b, () => { if (XX.state === 'title') openOver('snd'); }, 'sndOpen'); }
 const hasSave = () => { try { const s = XX.save.get('player', null); if (s && s.lv >= 1 && (s.lv > 1 || s.exp > 0 || s.prog || (s.stones | 0) > 0 || Object.keys(s.learned || {}).length > 4)) return true;
   const rs = XX.save.get('realm', null); if (rs && rs.m && ((rs.m.lv | 0) > 1 || (rs.m.r | 0) > 0 || +rs.m.xp > 0 || rs.i)) return true;   // [realms]
   const hh = XX.save.get('hero', null); if (hh && hh.made === 'creator') return true;   // [XX hero]
@@ -1987,7 +1996,7 @@ const paEl = panel('xhPause', '<div class="xh-ph"><div class="ttl"><span class="
   '<button type="button" class="xh-btn wide" data-a="unstuck" title="卡在牆裡、縫裡出不來時，回到方才站過的開闊之處">脫困</button>' +   // [solid]
   '<div class="xh-row" data-r="fs"><span>全屏</span></div><div class="xh-row" data-r="q"><span>畫質</span></div><button type="button" class="xh-gqt" aria-expanded="false">畫質細項<i></i></button><div class="xh-gqf"></div><div class="xh-row" data-r="fsr"><span>升頻</span></div><div class="xh-row" data-r="dr"><span>動態解析度</span></div><div class="xh-qinfo xh-uinfo">「極」不會自動降低；升頻選「關」最清晰</div>' +
   '<div class="xh-row" data-r="rs" title="動態解析度開啟時，這是上限；關閉時固定為此值"><span>算繪解析度</span></div><div class="xh-qinfo"></div>' +
-  '<div class="xh-row" data-r="fps"><span>幀率顯示</span></div><div class="xh-row" data-r="gpu"><span>效能詳情</span></div><div class="xh-row" data-r="s"><span>音效</span></div><div class="xh-row" data-r="h"><span>指引</span></div><div class="xh-row" data-r="yao" title="鎮上與宗門偶爾有妖物闖進來，過一陣就會被趕走"><span>妖物闖入</span></div>' +
+  '<div class="xh-row" data-r="fps"><span>幀率顯示</span></div><div class="xh-row" data-r="gpu"><span>效能詳情</span></div><div class="xh-sndf"></div><div class="xh-row" data-r="h"><span>指引</span></div><div class="xh-row" data-r="yao" title="鎮上與宗門偶爾有妖物闖進來，過一陣就會被趕走"><span>妖物闖入</span></div>' +
   '<div class="xh-row" data-r="inp" title="自動：用滑鼠的電腦是鍵鼠，手機平板是觸控。只記在這台裝置上"><span>操作介面</span></div><div class="xh-row" data-r="ar"><span>鏡頭回正</span></div><div class="xh-row" data-r="sh"><span>鏡頭震動</span></div><div class="xh-row" data-r="iy"><span>反轉俯仰</span></div>' +
   '<div class="xh-row" data-r="tod"><span>天色</span></div><div class="xh-row" data-r="weather"><span>天氣</span></div><div class="xh-row" data-r="film"><span>電影色調</span></div><div class="xh-row" data-r="dof"><span>景深</span></div><div class="xh-qinfo">高／極畫質開啟後製時生效。景深跟隨角色對焦。</div><div class="xh-row" data-r="pp"><span>柔光後製</span></div>' +
   '<button type="button" class="xh-btn wide" data-a="title">回標題</button></div>');
@@ -2016,7 +2025,7 @@ XX.tick.push(function hudFps(dt, raw) {
     fpsEl.textContent = t; FPS.n = 0; FPS.t = 0; FPS.worst = 0;
   }
 });
-mkSeg($('[data-r=s]', paEl), ONOFF, () => { try { return !!S.sfx; } catch (e) { return !!SET.sfx; } }, setSfx);
+{ const f = $('.xh-sndf', paEl); sndRows(r => f.before(r)); f.remove(); }
 mkSeg($('[data-r=h]', paEl), ONOFF, () => !!SET.hints, v => { SET.hints = v; if (v) SET.tut = {}; saveSet(); });
 mkSeg($('[data-r=yao]', paEl), ONOFF, () => SET.intrude !== false, v => { SET.intrude = !!v; saveSet(); if (!v && XX.intrude) XX.intrude.stop(); });      // [intrude]
 // [input] the layout is chosen while the page loads (XX_INPUT, engine.html), so a change needs a reload
