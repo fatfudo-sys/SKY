@@ -9248,6 +9248,19 @@ b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.cl
 if(!add()){let n=0;const h=setInterval(()=>{if(add()||++n>40)clearInterval(h)},250)}})();
 {const hp=document.getElementById('help');if(hp)hp.insertAdjacentHTML('beforeend',' · <b>右鍵</b> 法球：落地爆開範圍攻擊（消耗 30 魔力，自動回復；鎖定時輕微追蹤）')}
 </script>
+<script data-xx="skinlight">(window.XX=window.XX||{}).SKIN={glsl:"\nuniform vec3 uLkKey, uLkSky, uLkGnd;\n\nvec3 skinLit(vec3 base, vec3 N, vec3 V, vec3 L, float d, float sh, float ao, float sheen, float fill){\n  float pale = smoothstep(.08,.55,base.g);\n  vec3 lt = smoothstep(vec3(-.43,-.43+.14*pale,-.43+.18*pale), vec3(.52,.52+.10*pale,.52+.12*pale), vec3(d)) * sh;\n  vec3 oc = mix(mix(vec3(.60), vec3(.64,.45,.41), pale), vec3(1.), ao);\n  vec3 am = mix(uLkGnd, uLkSky, smoothstep(-.95,.95,N.y)) * fill;\n  base = mix(max(mix(vec3(dot(base,vec3(.30,.59,.11))), base, .73), 0.)*vec3(1.13,1.14,1.16), base, pale);\n  float h = pow(max(dot(N,normalize(L+V)),0.), 12.), f = pow(1.-clamp(dot(N,V),0.,1.), 3.5);\n  return base*(am*oc + uLkKey*lt*mix(vec3(1.),oc,.55)) + (uLkKey*lt + uLkSky*.42)*(.030*h + .085*sheen*ao + .030*(1.-pale)*h)*mix(vec3(1.),base/max(base.r,.02),.35) + uLkSky*(.055*f*ao);\n}",light:function skinLight(sun, amb, night, k) {
+  const O = skinLight.out || (skinLight.out = { key: [0, 0, 0], sky: [0, 0, 0], gnd: [0, 0, 0] }), C = skinLight.cfg || (skinLight.cfg = { lit: [.69, .92], dim: .07, shade: [.83, .90], tint: [.60, .32], glow: .34, gnd: .88, warm: [1.055, .985, .955], bounce: [1.09, .98, .91] });
+  const lin = x => x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4), cl = (x, a, b) => Math.min(b, Math.max(a, x)), lum = c => Math.max(.02, c[0] * .3 + c[1] * .59 + c[2] * .11), ls = lum(sun), la = lum(amb), n = night || 0;
+  const w = cl(((sun[0] - sun[2]) / ls - .16) / .28, 0, 1), kt = C.tint[0] + C.glow * w; // 夕陽與燈火：光越暖，臉跟得越多，才和衣服在同一盞光裡；背光也提一點，不變褐
+  const E = cl(.10 + .94 * ls, C.lit[0], C.lit[1]) * (1 - C.dim * n) * (k || 1), H = E * (C.shade[0] + (C.shade[1] - C.shade[0]) * n) * (1 + .06 * w), at = C.tint[1] * (1 - .35 * n);
+  for (let i = 0; i < 3; i++) {
+    const r = cl(sun[i] / ls, .70, 1.22) - 1, s = 1 + r * kt, a = (1 + (cl(amb[i] / la, .80, 1.22) - 1) * at) * (1 + (C.warm[i] - 1) * (1 - .6 * n)) * (1 + r * .45 * w);   // 暖光也會漫到背光面：洞裡的燈在身後時臉才不會偏冷
+    O.sky[i] = lin(H * a); O.gnd[i] = lin(H * C.gnd * C.bounce[i] * (.5 + .5 * a)); O.key[i] = Math.max(.02, lin(E * s) - lin(H * (.96 + .04 * a)) * .97);
+  }
+  return O;
+}};
+//# sourceURL=xx/skinlight.js
+</script>
 <script data-xx="lianyue">if(!window.XX||window.XX.game!==false)window.XX_LIANYUE=()=>{const F={},C={},D=(n,f)=>{F[n]=f},$R=n=>C[n]||(C[n]=F[n]()),$L=n=>Promise.resolve().then(()=>$R(n));
 D('gl/math',()=>{'use strict';
 const{sin,cos,sqrt,abs,acos,asin,atan2,hypot,PI}=Math;
@@ -10577,9 +10590,124 @@ const DETAIL={...LEVELS.high,name:'high',on:true};
 function setDetail(name){if(name===null)DETAIL.on=false;else Object.assign(DETAIL,LEVELS[name]||LEVELS.high,{name,on:true});return DETAIL;}
 const FINE={hmoon_hair:.4,hmoon_inner:.4,veil_skin:.4,veiltop_bodice:.5,arms_lining:.25,arms_cloth:.3,torso_belt:.4,torso_yoke:.5,torso_cape:.5,skirt_front:.25,skirt_under:.3};
 return {LEVELS,DETAIL,FINE,setDetail}});
+D('core/skinlight',()=>{'use strict';
+const SKIN_GLSL=`
+uniform vec3 uLkKey, uLkSky, uLkGnd; // 線性值：日光直射的那一份、朝上的天光、朝下的地面反光
+/** base 膚色（線性）；d 受光 -1..1（一般就是 dot(N,L)）；sh 陰影 0..1；ao 凹處 1＝沒有；sheen 額外的油亮處 0..1；fill 背光時由天光塑形的倍率（不用就給 1）→ 線性顏色 */
+vec3 skinLit(vec3 base, vec3 N, vec3 V, vec3 L, float d, float sh, float ao, float sheen, float fill){
+  float pale = smoothstep(.08,.55,base.g);                                       // 深膚色本來就飽和，血色要少給，否則暗處會變橘
+  vec3 lt = smoothstep(vec3(-.43,-.43+.14*pale,-.43+.18*pale), vec3(.52,.52+.10*pale,.52+.12*pale), vec3(d)) * sh;   // 寬而軟的交界；紅光在皮裡走得最遠，所以交界是暖的
+  vec3 oc = mix(mix(vec3(.60), vec3(.64,.45,.41), pale), vec3(1.), ao);                                // 凹處帶血色，不是灰黑
+  vec3 am = mix(uLkGnd, uLkSky, smoothstep(-.95,.95,N.y)) * fill;
+  base = mix(max(mix(vec3(dot(base,vec3(.30,.59,.11))), base, .73), 0.)*vec3(1.13,1.14,1.16), base, pale);                        // 畫面最後的調色會把低亮度的膚色推得更飽和，先收一點，深膚色才是玩家挑的那個褐，不是磚紅
+  float h = pow(max(dot(N,normalize(L+V)),0.), 12.), f = pow(1.-clamp(dot(N,V),0.,1.), 3.5);
+  return base*(am*oc + uLkKey*lt*mix(vec3(1.),oc,.55)) + (uLkKey*lt + uLkSky*.42)*(.030*h + .085*sheen*ao + .030*(1.-pale)*h)*mix(vec3(1.),base/max(base.r,.02),.35) + uLkSky*(.055*f*ao);
+}`;
+function skinLight(sun,amb,night,k){
+const O=skinLight.out||(skinLight.out={key:[0,0,0],sky:[0,0,0],gnd:[0,0,0]}),C=skinLight.cfg||(skinLight.cfg={lit:[.69,.92],dim:.07,shade:[.83,.90],tint:[.60,.32],glow:.34,gnd:.88,warm:[1.055,.985,.955],bounce:[1.09,.98,.91]});
+const lin=x=>x<=.04045?x / 12.92:Math.pow((x + .055)/ 1.055,2.4),cl=(x,a,b)=>Math.min(b,Math.max(a,x)),lum=c=>Math.max(.02,c[0]*.3 + c[1]*.59 + c[2]*.11),ls=lum(sun),la=lum(amb),n=night||0;
+const w=cl(((sun[0]- sun[2])/ ls - .16)/ .28,0,1),kt=C.tint[0]+ C.glow*w;
+const E=cl(.10 + .94*ls,C.lit[0],C.lit[1])*(1 - C.dim*n)*(k||1),H=E*(C.shade[0]+(C.shade[1]- C.shade[0])*n)*(1 + .06*w),at=C.tint[1]*(1 - .35*n);
+for(let i=0;i<3;i++){
+const r=cl(sun[i]/ ls,.70,1.22)- 1,s=1 + r*kt,a=(1 +(cl(amb[i]/ la,.80,1.22)- 1)*at)*(1 +(C.warm[i]- 1)*(1 - .6*n))*(1 + r*.45*w);
+O.sky[i]=lin(H*a);O.gnd[i]=lin(H*C.gnd*C.bounce[i]*(.5 + .5*a));O.key[i]=Math.max(.02,lin(E*s)- lin(H*(.96 + .04*a))*.97);
+}
+return O;
+}
+return {SKIN_GLSL,skinLight}});
+D('core/skinlook',()=>{'use strict';
+const {SKIN_GLSL}=$R('core/skinlight');
+const {DETAIL}=$R('core/detail');
+const lookLite=()=>(DETAIL.on&&DETAIL.tap===1?'#define LK_LITE':'');
+const LOOK_GLSL=`
+//LITE
+uniform float uLook, uLkMark; float lkFace = 0., lkAO = 1., lkHair = 1., lkSpec = 0., lkT = 0., lkA = -1., lkRim = 1., lkSd = 1., lkSun = 1.; vec4 lkOver = vec4(0.);
+float lkG(float d, float s){ return exp(-d*d/(2.*s*s)); }
+/*<SL*/${SKIN_GLSL}
+/** 這個人站在日光裡還是別人的影子裡：沿著光往外半公尺再查，自己的頭髮與臉不算 */
+float lkScene(vec3 p){ return mix(1., smoothstep(.15,.85, hostShadow(p + uLightDir*.55, uLightDir)), uShadowOn); }
+/** 頭髮與身體用的：低畫質不再查，直接用手上的陰影 */
+float lkBody(vec3 p, float raw){
+ #ifdef LK_LITE
+  return raw;
+ #else
+  return lkScene(p);
+ #endif
+}
+/** 臉上每一點的凹處、亮面。p 頭部座標（眼高 1.525）；side 向光側；T、ang 受光門檻角與光的角度；F 眼 x(mm)、口裂 y、鼻尖 y、鼻翼 x(mm)；lip 嘴半寬、上唇、下唇(mm)；hs 離髮際(m) */
+void lkMap(vec3 p, float side, vec3 lh, float T, float ang, vec4 F, vec3 lip, float hs, float vf, float hair){
+  float x = p.x*1000., ax = abs(x), sx = x*side, y = (p.y-1.525)*1000., ny = (p.y-F.z)*1000., my = (p.y-F.y)*1000., ex = ax-F.x, a = 0.;
+  lkFace = clamp(vf,0.,1.); lkSd = side; lkA = ang; lkT = T - max(ang, .20*smoothstep(0.,.22,abs(lh.x))); lkHair = hair;
+  if (vf < -.5) { a = .66*smoothstep(-132.,-86.,y)*smoothstep(-52.,-70.,y)*smoothstep(-.050,.0,p.z); lkAO = 1.-a; return; }   // 下顎底下的頸
+  a += .22*lkG(ex+16.,7.)*lkG(y-9.,8.) + .13*lkG(ex+1.,15.)*lkG(y-17.,4.5);                                // 眼窩內側、眉骨下
+  a += .42*smoothstep(1.,.15,length(vec2(ax/12.5,(ny+14.5)/(ny > -14.5 ? 4.5 : 9.))));                       // 鼻底
+  a += .26*lkG(ax-F.w-1.2,2.4)*lkG(ny+6.,5.5);                                                             // 鼻翼溝
+  a += .30*lkG(my+lip.z+3.8,2.3)*smoothstep(16.,4.,ax) + .20*lkG(ax-lip.x-.5,2.6)*lkG(my,2.4);             // 唇下、嘴角
+  a += .20*smoothstep(-26.,0.,hs*1000.) + .22*smoothstep(-9.,0.,hs*1000.);                                                                 // 髮根
+  lkAO = 1.-min(a,.62)*lkFace;
+  lkSpec = lkFace*(1.0*lkG(sx-1.3,2.6)*lkG(ny+.5,3.2) + .26*lkG(sx-1.2,2.4)*smoothstep(3.,10.,ny)*smoothstep(33.,20.,ny) + .85*lkG(sx-1.6,4.6)*lkG(my+lip.z*.52,1.1) + .30*lkG(ax-F.x-3.,10.)*lkG(y+13.,6.));
+}
+/** 肌膚：base 膚色（含妝），sh 陰影貼圖 */
+vec3 lkSkin(vec3 base, vec3 N, vec3 V, vec3 L, float sh){
+  float fk = lkFace, d = mix(dot(N,L), clamp(lkT*1.9,-1.,1.), fk*.62), bk = max(smoothstep(.40,.60,lkA)*fk, 1.-lkSun);
+  float F = dot(N, normalize(uHeadF*.80 + vec3(0.,.62,0.) + uHeadR*(lkSd*.42)));   // 背光或站在影子裡：改由前上方的天光塑形
+  // 凹處同時少收日光：下巴的影、鼻底、髮根才壓得住
+  return skinLit(base, N, V, L, d - (1.-lkAO)*.8, mix(sh, lkHair, fk)*lkSun, lkAO, lkSpec, (.80 + .30*F)*(1. + .16*bk));
+}
+/** 頭髮：天光去掉給皮膚的那層暖色，銀髮才是銀的；ex 是髮型自己畫的高光，化開成柔的一片 */
+vec3 lkHairC(vec3 base, vec3 N, vec3 V, vec3 L, vec3 T, float ao, float ndv, inout vec3 ex){
+  float h = dot(N,L); vec3 am = mix(uLkGnd*.7, uLkSky, smoothstep(-.9,.9,N.y))*vec3(.90,1.01,1.09), k = uLkKey*lkSun;
+  float th = dot(T, normalize(L+V+vec3(0.,.35,0.))), an = sqrt(max(0.,1.-th*th)), oc = smoothstep(.10,.85,ao);
+  ex = ex*.38*mix(uLkSky*1.4,vec3(1.),.4) + (k*.10*smoothstep(-.1,.7,h)+uLkSky*.030)*vec3(.86,.95,1.12)*pow(an,42.)*oc + uLkSky*.05*pow(1.-ndv,3.)*oc;
+  return base*(am*mix(.55,1.,oc) + k*smoothstep(-.45,.75,h)*mix(.6,1.,oc));
+}
+/** 眼睛與眉睫受的光（眼睛是另一種材質，直接給倍率）：lid 上瞼投下的影 0..1 */
+vec3 lkEyeL(vec3 L, float lid){
+  float f = smoothstep(-.30,.40, dot(L,uHeadF)+.12);
+  return (mix(uLkGnd,uLkSky,.68)*mix(1.,.62,lid) + uLkKey*(f*lkSun*mix(.92,.28,lid))) * mix(vec3(1.),vec3(.96,.93,.95),lid);
+}
+/*SL>*/`;
+const lookFace=(P,F,LIP)=>`
+  if (uLook > .5) { lkSun = lkScene(vW); float fz = smoothstep(1.524,1.540,${P}.y)*(1.-isS); vec2 fr = fk*fz > .01 ? mix(vec2(1.,0.), lkFringe(${P}, lh), fz) : vec2(1.,0.); lkMap(${P}, side, lh, faceT(fp), ang, ${F}, ${LIP}, hs, vFace, fr.x); lkAO *= 1.-.20*fr.y;
+    if (vFace > 1.5) lkOver = vec4(lkEyeL(L, .6), 1.); }`;
+const lookEye=(lid,more='')=>` if (uLook > .5) { lkSun = lkScene(vW); lkOver = vec4(lkEyeL(L, ${lid}), 1.); ${more} }`;
+return {lookLite,LOOK_GLSL,lookFace,lookEye}});
+D('core/fringe',()=>{'use strict';
+const GX=$R('gl/index');
+const W=96,H=72,A=1.45,Y0=1.51,Y1=1.67,ZC=0.02,GAP=0.03;
+const fringeTex=()=>{const t=new GX.DataTexture(new Uint8Array(W*H*4),W,H);t.minFilter=t.magFilter=GX.LinearFilter;t.needsUpdate=true;return t;};
+const FRINGE_GLSL=`
+uniform sampler2D uLkFringe; // R 有髮、G 間隙、B 有髮（寬）
+vec2 lkFringe(vec3 p, vec3 lh){
+  float z = p.z+${ZC}, r = length(vec2(p.x,z)), dn = max((lh.x*p.x+lh.z*z)/r, .30); vec2 q = vec2(atan(p.x,z), p.y), d = vec2((lh.x*z-lh.z*p.x)/(r*r), lh.y)/dn;
+  #define FRQ(a) texture2D(uLkFringe, vec2((a).x/${(2*A).toFixed(2)}+.5, ((a).y-${Y0})/${(Y1 - Y0).toFixed(2)}))
+  vec4 a = FRQ(q); float g = min(a.g*${GAP}, .022*dn); vec4 b = FRQ(q+d*g); g = min(mix(a.g,b.g,.65)*${GAP}, .022*dn); b = FRQ(q+d*g);
+  return vec2(1.-mix(b.r, b.b, smoothstep(.004,.026,g/dn)), a.b);
+}`;
+function bakeFringe(rig,slot,tex){
+const N=W*H,skin=new Float32Array(N).fill(-1),near=new Float32Array(N).fill(9),far=new Float32Array(N).fill(-1),DY=rig.form?rig.form.headDy:0;
+const raster=(g,lo,hi)=>{
+const P=g.attributes.aRest?.array,I=g.index?.array;if(!P||!I)return;const n=P.length / 3,X=new Float32Array(n),Y=new Float32Array(n),R=new Float32Array(n),end=g.userData.lod?.[0]??I.length;
+for(let i=0;i<n;i++){const x=P[i*3],z=P[i*3 + 2]+ ZC;X[i]=(Math.atan2(x,z)/(2*A)+ .5)*W - .5;Y[i]=(P[i*3 + 1]- DY - Y0)/(Y1 - Y0)*H - .5;R[i]=Math.hypot(x,z);}
+for(let k=0;k<end;k +=3){
+const a=I[k],b=I[k + 1],c=I[k + 2],x0=Math.max(0,Math.ceil(Math.min(X[a],X[b],X[c]))),x1=Math.min(W - 1,Math.floor(Math.max(X[a],X[b],X[c]))),y0=Math.max(0,Math.ceil(Math.min(Y[a],Y[b],Y[c]))),y1=Math.min(H - 1,Math.floor(Math.max(Y[a],Y[b],Y[c])));if(x0>x1||y0>y1||x1 - x0>W*.6)continue;
+const d=(X[b]- X[a])*(Y[c]- Y[a])-(X[c]- X[a])*(Y[b]- Y[a]);if(Math.abs(d)<1e-6)continue;
+for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const u=((x - X[a])*(Y[c]- Y[a])-(X[c]- X[a])*(y - Y[a]))/ d,v=((X[b]- X[a])*(y - Y[a])-(x - X[a])*(Y[b]- Y[a]))/ d;if(u<0||v<0||u + v>1)continue;const r=R[a]+(R[b]- R[a])*u +(R[c]- R[a])*v,i=y*W + x;if(r<lo[i])lo[i]=r;if(r>hi[i])hi[i]=r;}
+}
+};
+const seen=new Set(),dump=new Float32Array(N);rig.root.traverse((o)=>{const g=o.geometry,u=o.userData;if(!g||!o.isSkinnedMesh||u.isOutline||u.isPre||u.isProxy||seen.has(g))return;if(o.name==='head_face'){seen.add(g);raster(g,dump,skin);}else if(u.slot===slot){seen.add(g);raster(g,near,far);}});
+const cov=new Float32Array(N),gap=new Float32Array(N);
+for(let i=0;i<N;i++)if(far[i]>skin[i]+ .0008&&skin[i]>0){cov[i]=1;gap[i]=Math.min(GAP,Math.max(.0015,near[i]- skin[i])*1.35 + .002);}
+const blur=(s,r)=>{const k=[];let t=0;for(let i=-r*2;i<=r*2;i++)t +=k[i + r*2]=Math.exp(-i*i /(r*r));const o=new Float32Array(N),m=new Float32Array(N),c=(v,n)=>v<0?0:v>=n?n - 1:v;for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=0;for(let i=0;i<k.length;i++)v +=k[i]*s[y*W + c(x + i - r*2,W)];m[y*W + x]=v / t;}for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=0;for(let i=0;i<k.length;i++)v +=k[i]*m[c(y + i - r*2,H)*W + x];o[y*W + x]=v / t;}return o;};
+const s0=blur(cov,1),s1=blur(s0,1),s2=blur(cov,4),gw=gap.map((v,i)=>v*cov[i]),g1=blur(gw,7),c1=blur(cov,7),g2=blur(g1,9),c2=blur(c1,9),D=tex.image.data;
+for(let i=0;i<N;i++){const g=(g1[i]+ g2[i]*.02 + 1e-7)/(c1[i]+ c2[i]*.02 + 1e-5);D[i*4]=s1[i]*255;D[i*4 + 1]=Math.min(1,g / GAP)*255;D[i*4 + 2]=s2[i]*255;D[i*4 + 3]=cov[i]*255;}
+tex.needsUpdate=true;
+}
+return {fringeTex,FRINGE_GLSL,bakeFringe}});
 D('custom/tint',()=>{'use strict';
 const GX=$R('gl/index');
 const {PAL}=$R('core/palette');
+const {fringeTex}=$R('core/fringe');
 const SLOTS={
 skin:{src:PAL.skin,name:'膚色'},hair:{src:PAL.hair,name:'髮色'},hairTip:{src:PAL.hairTip,name:'髮尾'},brow:{src:PAL.brow,name:'眉色'},
 gold:{src:PAL.gold,name:'金飾'},jade:{src:PAL.jade,name:'玉石'},silver:{src:'#cfd6e2',name:'簪飾'},hairband:{src:'#4c5f9a',name:'髮帶'},
@@ -10599,7 +10727,7 @@ line:['brow','#381d24','#84402f','#b9796c','#8f5148','#a2544d'],
 };
 function makeScope(){
 const cur={};for(const k in SLOTS)cur[k]=new GX.Color(SLOTS[k].src);for(const k in DERIVED)cur[k]=new GX.Color(DERIVED[k].src);
-return{cur,slot:'body',groups:new Map(),listeners:[],materials:new Map(),outlines:new Map(),head:{uHeadF:{value:new GX.Vector3(0,0,1)},uHeadR:{value:new GX.Vector3(1,0,0)},uHeadC:{value:new GX.Vector3(0,1.58,0)}}};
+return{cur,slot:'body',groups:new Map(),listeners:[],materials:new Map(),outlines:new Map(),head:{uHeadF:{value:new GX.Vector3(0,0,1)},uHeadR:{value:new GX.Vector3(1,0,0)},uHeadC:{value:new GX.Vector3(0,1.58,0)},uLkFringe:{value:fringeTex()}}};
 }
 let S=makeScope();
 const scope=()=>S;
@@ -10630,6 +10758,7 @@ D('core/toon',()=>{'use strict';
 const GX=$R('gl/index');
 const {PAL}=$R('core/palette');
 const {DETAIL}=$R('core/detail');
+const {LOOK_GLSL,lookLite}=$R('core/skinlook');
 const {tintGroup,TINT_GLSL,lineTint,onTint,scope}=$R('custom/tint');
 const G={
 uLightDir:{value:new GX.Vector3(0.45,0.75,0.85).normalize()},
@@ -10639,6 +10768,9 @@ uRim:{value:new GX.Color(0.95,0.98,1)},uRimPower:{value:0.55},
 uShadowOn:{value:1},uMode:{value:0},
 uRes:{value:new GX.Vector2(1000,1000)},uLinePx:{value:1.35},uView:{value:new GX.Vector2(1000,1000)},uTime:{value:0},
 uHeadF:{value:new GX.Vector3(0,0,1)},uHeadR:{value:new GX.Vector3(1,0,0)},uHeadC:{value:new GX.Vector3(0,1.58,0)},
+uLook:{value:1},uLkKey:{value:new GX.Color(0.4,0.4,0.4)},uLkSky:{value:new GX.Color(0.4,0.4,0.4)},uLkGnd:{value:new GX.Color(0.3,0.3,0.3)},
+uLkMark:{value:1},
+uLkLine:{value:[.35,.55,.75]},
 uFlash:{value:new GX.Vector4(0.5,1,0.9,0)},
 };
 const col=(c)=>(c&&c.isColor?c:new GX.Color(c));
@@ -10672,6 +10804,7 @@ uniform vec3 uLightDir, uSun, uShadeTint, uSkinSun, uSkinShade, uHairShade, uRim
 uniform vec3 uColor, uShade, uShade2, uBand, uSpec, uEmissive; uniform float uThr, uSoft, uThr2, uBandW, uGloss, uSpecThr, uRimK, uRecv, uOpacity, uAlphaTest, uVeil;
 uniform sampler2D uMap, uMask;
 varying vec3 vW, vN, vT, vC, vO; varying vec2 vUv; varying float vShade;
+${LOOK_GLSL}
 //TINT
 //FPARS
 vec3 goldCap(vec3 n, vec3 base){ // n: 視空間法線 → 三階金屬反射
@@ -10699,7 +10832,7 @@ void main(){
   if (isOrthographic) V = normalize(vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]));
   vec3 L = uLightDir, H = normalize(L + V);
   float hl = dot(N, L)*.5+.5, ao = vShade * mask.g;
-  float shadow = mix(1., smoothstep(.25,.75, hostShadow(vW, vN)), uRecv*uShadowOn); // 用未翻面的 vN 偏移，雙面布料才不會自我遮蔽
+  float shRaw = smoothstep(.25,.75, hostShadow(vW, vN)), shadow = mix(1., shRaw, uRecv*uShadowOn); // 用未翻面的 vN 偏移，雙面布料才不會自我遮蔽
   float x = hl + (ao-1.)*.75;
   float lit = smoothstep(uThr-uSoft, uThr+uSoft, x) * shadow;
   float deep = smoothstep(uThr2-.07, uThr2+.07, x);
@@ -10711,7 +10844,7 @@ void main(){
   vec3 ramp = mix(sh, kSun, lit);
   float band = smoothstep(uThr-uSoft-uBandW, uThr-uSoft*.2, x) * (1.-smoothstep(uThr+uSoft*.2, uThr+uSoft+uBandW, x)) * shadow;
   ramp = mix(ramp, ramp*uBand, band);
-  vec3 c = base * ramp;
+  vec3 c = base * ramp; if (lkOver.a > .5) c = base * lkOver.rgb;
   vec3 nV = normalize((viewMatrix*vec4(N,0.)).xyz);
   float ndh = max(dot(N,H),0.), ndv = clamp(dot(N,V),0.,1.);
   #ifdef KIND_HAIR
@@ -10720,12 +10853,14 @@ void main(){
     vec3 Hh = normalize(V + vec3(0.,.55,0.) + L*.25); float th = dot(normalize(T + N*(jit-.02)), Hh);
     float an = sqrt(max(0.,1.-th*th)); float ring = smoothstep(uSpecThr, uSpecThr+.012, pow(an, uGloss));
     c += uSpec * ring * smoothstep(.15,.55,ndv) * (.22+.78*lit) * smoothstep(.55,.8,ao);
+    if (uLook > .5) { lkRim = .45; lkSun = lkBody(vW, shRaw)*mix(.5, 1., shRaw); c = lkHairC(base, N, V, L, T, ao, ndv, extra); }
   #endif
   #ifdef KIND_CLOTH
     c += uSpec * smoothstep(uSpecThr-.04, uSpecThr+.04, pow(ndh, uGloss)) * lit;
   #endif
   #ifdef KIND_SKIN
     c += uSpec * smoothstep(uSpecThr-.1, uSpecThr+.1, pow(ndh, uGloss)) * lit * .5;
+    if (uLook > .5 && lkOver.a < .5) { lkRim = .35; if (lkA < 0.) lkSun = lkBody(vW, 1.); c = lkSkin(base, N, V, L, mix(1., shRaw, uShadowOn)); }
   #endif
   #ifdef KIND_METAL
     c = goldCap(nV, base) * mix(vec3(.72,.70,.80), vec3(1.), max(lit,.25)); c += uSpec * smoothstep(.62,.70,pow(ndh, uGloss)) * max(lit,.3);
@@ -10739,7 +10874,7 @@ void main(){
     vec3 gm = goldCap(normalize(nV+vec3(0.,.18,0.)), base*1.08) * mix(vec3(.74,.72,.84), vec3(1.), lit); gm += vec3(1.,.92,.70)*smoothstep(.55,.75,pow(ndh,18.))*.55*lit; c = mix(c, gm, mask.r);
     c += base * mask.b * 1.2;
   #endif
-  float rimL = smoothstep(uRimPower, uRimPower+.10, 1.-ndv) * smoothstep(-.35,.45, dot(N, normalize(L*vec3(1.,.5,-.4)+vec3(0.,.3,0.))));
+  float rimL = lkRim * smoothstep(uRimPower, uRimPower+.10, 1.-ndv) * smoothstep(-.35,.45, dot(N, normalize(L*vec3(1.,.5,-.4)+vec3(0.,.3,0.))));
   c += uRim * rimL * uRimK * (.35+.65*base);
   #ifdef SHEER
     float fz = 1.-abs(dot(N, V)); alpha = mix(alpha, 1., uVeil * fz*fz*fz); // 薄紗：斜看時纖維重疊 → 較實
@@ -10747,6 +10882,9 @@ void main(){
   c += uEmissive + extra;
   c = mix(c, uFlash.rgb, uFlash.a * (.25+.75*pow(1.-ndv,1.5)));
   if (uMode > .5) { float k = .5+.5*dot(nV, normalize(vec3(-.35,.55,.75))); c = vec3(mix(.10,.62,k*k)) + pow(max(dot(nV,normalize(vec3(-.3,.5,.9))),0.),24.)*.12; alpha = alpha < .3 ? alpha : 1.; }
+  #ifdef KIND_SKIN
+    if (uLook > .5 && alpha > .99) alpha = uLkMark;
+  #endif
   gl_FragColor = vec4(c, alpha);
   #use <color_out>
 }`;
@@ -10771,7 +10909,7 @@ uMap:{value:d.map||null},uMask:{value:d.mask||null},...(h.uniforms||{}),
 const tn=d.tint===false?null:tintGroup(d.tint||{skin:'skin',hair:'hair',metal:'gold',jade:'jade',cloth:'A'}[k]);if(tn)Object.assign(u,tn.uniforms);
 const def={['KIND_' + k.toUpperCase()]:1};if(d.map)def.USE_TMAP=1;if(d.mask)def.USE_TMASK=1;if(tn)def.USE_TINT=1;if(d.sheer){def.SHEER=1;d.transparent=true;}
 const m=new GX.ShaderMaterial({name:o.name,uniforms:u,defines:def,isEffect:false,side:d.side??GX.FrontSide,transparent:!!d.transparent,depthWrite:d.depthWrite??true,
-vertexShader:VERT.replace('//VPARS',h.vpars||'').replace('//VMAIN',h.vmain||''),fragmentShader:FRAG.replace('//TINT',tn?TINT_GLSL(tn.n,tn.name):'').replace('//FPARS',h.fpars||'').replace('//SHADE_HOOK',h.shade||'').replace('//LIGHT',LIGHT[k]||'')});
+vertexShader:VERT.replace('//VPARS',h.vpars||'').replace('//VMAIN',h.vmain||''),fragmentShader:FRAG.replace('//LITE',lookLite()).replace('//TINT',tn?TINT_GLSL(tn.n,tn.name):'').replace('//FPARS',h.fpars||'').replace('//SHADE_HOOK',h.shade||'').replace('//LIGHT',LIGHT[k]||'')});
 if(d.polygonOffset){m.polygonOffset=true;m.polygonOffsetFactor=d.polygonOffset;m.polygonOffsetUnits=d.polygonOffset;}
 m.userData={kind:k,tint:tn,hook:h,head:sc.head,sheer:!!d.sheer,preShift:h.pre||'',outlineColor:d.line,outlineWidth:d.lineW,alphaMap:d.alphaTest>0.05?d.map:null,alphaTest:d.alphaTest??0};
 if(tn?.name==='skin'){const s0=[u.uShade.value.clone(),u.uShade2.value.clone()];onTint((slot,c)=>{if(slot !=='skin')return;const t=GX.MathUtils.smoothstep(Math.max(c.g,c.b)- c.r,0,0.12),mx=Math.max(c.r,c.g,c.b,1e-3);[u.uShade,u.uShade2].forEach((x,i)=>{const y=s0[i].r*.21 + s0[i].g*.72 + s0[i].b*.07;x.value.copy(s0[i]);if(t>0)x.value.lerp(new GX.Color(Math.pow(c.r / mx,.7),Math.pow(c.g / mx,.7),Math.pow(c.b / mx,.7)).multiplyScalar(y*1.08),t);});},m);}
@@ -10794,20 +10932,21 @@ void main(){ vUv = uv;
   float px = uLinePx * uRes.y/1000.; float w = clamp(px*wpp, .00035, max(.0021, 1.1*wpp)) * uW * aOutline;
   mv.xyz += n*w; mv.z -= w*.6 + (w < 1e-5 ? .0004 : 0.); gl_Position = projectionMatrix * mv;
 }`;
-const OF=`uniform vec3 uC, uSun; uniform float uMode, uAT; uniform sampler2D uMap; varying vec2 vUv;
+const OF=`uniform vec3 uC, uSun; uniform float uMode, uAT, uMk; uniform sampler2D uMap; varying vec2 vUv;
 void main(){ 
  #ifdef USE_AT
   if (texture2D(uMap, vUv).a < uAT) discard;
  #endif
- gl_FragColor = vec4(uMode>.5 ? vec3(.02) : uC*mix(vec3(1.),uSun,.5), 1.);
+ gl_FragColor = vec4(uMode>.5 ? vec3(.02) : uC*mix(vec3(1.),uSun,.5), uMk);
  #use <color_out>
 }`;
-const OV_BATCH=OV.replace('uniform float uW, uLinePx;','attribute float aLine; uniform vec4 uL[LINE_N]; uniform float uLinePx; flat varying vec3 vL;').replace('void main(){ vUv = uv;','void main(){ vUv = uv; vec4 lineK = uL[int(aLine + .5)]; vL = lineK.rgb;').replace('* uW * aOutline','* lineK.a * aOutline');
-const OF_BATCH=OF.replace('uniform vec3 uC, uSun;','uniform vec3 uSun; flat varying vec3 vL;').replace('uC*mix','vL*mix').replace('uniform sampler2D uMap; ','');
+const OV_BATCH=OV.replace('uniform float uW, uLinePx;','attribute float aLine; uniform vec4 uL[LINE_N]; uniform float uLinePx; uniform float uLkMark; flat varying vec4 vL;').replace('void main(){ vUv = uv;','void main(){ vUv = uv; vec4 lineK = uL[int(aLine + .5)]; vL = vec4(lineK.rgb, lineK.a < 0. ? uLkMark : 1.); lineK.a = abs(lineK.a);').replace('* uW * aOutline','* lineK.a * aOutline');
+const OF_BATCH=OF.replace('uniform vec3 uC, uSun;','uniform vec3 uSun; flat varying vec4 vL;').replace('uC*mix','vL.rgb*mix').replace(', uMk;',';').replace('uMk)','vL.a)').replace('uniform sampler2D uMap; ','');
 function outlineMaterial(mat){
 const oc=scope().outlines;if(oc.has(mat))return oc.get(mat);const d=mat.userData;
-const m=new GX.ShaderMaterial({name:mat.name + '__outline',isEffect:false,side:GX.BackSide,vertexShader:OV,fragmentShader:OF,defines:d.alphaMap?{USE_AT:1}:{},uniforms:{uC:{value:col(d.outlineColor||PAL.line).clone()},uW:{value:d.outlineWidth??1},uMap:{value:d.alphaMap||null},uAT:{value:d.alphaTest||0},uRes:G.uRes,uLinePx:G.uLinePx,uMode:G.uMode,uSun:G.uSun}});
-if(d.tint){const c0=m.uniforms.uC.value.clone();onTint((slot)=>{if(d.tint.slots[0]===slot)lineTint(d.tint,c0,m.uniforms.uC.value);},mat);}
+const c0=col(d.outlineColor||PAL.line).clone(),w0=d.outlineWidth??1,k=d.kind==='skin'?0:d.kind==='hair'?1:-1,warm=new GX.Color('#b5705f'),skin=k===0&&d.tint?.uniforms.uKt?.value[0],out=new GX.Color();
+const m=new GX.ShaderMaterial({name:mat.name + '__outline',isEffect:false,side:GX.BackSide,vertexShader:OV,fragmentShader:OF,defines:d.alphaMap?{USE_AT:1}:{},uniforms:{uC:{get value(){const K=G.uLkLine.value;if(skin)warm.setRGB(skin.r*.52,skin.g*.28,skin.b*.22);return k||!K[2]?c0:out.copy(c0).lerp(warm,K[2]);}},uW:{get value(){return k<0?w0:w0*G.uLkLine.value[k];}},uMap:{value:d.alphaMap||null},uAT:{value:d.alphaTest||0},uRes:G.uRes,uLinePx:G.uLinePx,uMode:G.uMode,uSun:G.uSun,uMk:{get value(){return k||G.uLook.value<.5?1:G.uLkMark.value;}}}});
+if(d.tint){const c1=c0.clone();onTint((slot)=>{if(d.tint.slots[0]===slot)lineTint(d.tint,c1,c0);},mat);}
 oc.set(mat,m);return m;
 }
 function canvasTex(w,h,draw,{srgb=true,repeat=false}={}){
@@ -10917,6 +11056,7 @@ return new Promise((ok,no)=>{const id=nextJob++,q=P.reduce((a,b)=>(b.busy<a.busy
 return {weld,smoothNormals,simplify,reduce}});
 D('core/batch',()=>{'use strict';
 const GX=$R('gl/index');
+const {lookLite}=$R('core/skinlook');
 const {VERT,FRAG,G,LIGHT,outlineMaterial,OV_BATCH,OF_BATCH}=$R('core/toon');
 const {DETAIL}=$R('core/detail');
 const KINDS=['skin','cloth','metal','jade'],ROW=6,ROOM=112;
@@ -10962,6 +11102,7 @@ s=must(s,'//TINT',`vec3 tint(vec3 c){
   ${other?`a /= s; b /= s; const vec3 Y = vec3(.2126,.7152,.0722); float k = dot(c,Y)/max(dot(b,Y),1e-4); vec3 q = sqrt(a) - sqrt(b);
   return max(a*k + (c - b*k)*exp(-dot(q,q)*22.), 0.);`:'return c;'}
 }`);
+s=must(s,'//LITE',lookLite());
 s=must(s,'//FPARS',[...[...pool.decl].map(([k,d])=>(k in G||M[0].userData.head[k]?'':`uniform ${d};`)),...pool.funcs.keys()].join('\n'));
 s=must(s,'void main(){\n  vec4 tex = vec4(1.);',`void main(){\n  int iM = int(vM.x + .5), iR = iM * ${rows}; vec4 tex = vec4(1.);`);
 const uvA=(T,l)=>`texture(${T}, vec3(vUv, max(${l} - 1., 0.)))`;
@@ -10978,10 +11119,10 @@ return{info,mats:new Map(),mk,tex};
 }
 function lineMat(mats){
 const src=mats.map((m)=>outlineMaterial(m).uniforms),a=new Float32Array(mats.length*4),u0=src[0];
-const uL={get value(){src.forEach((u,i)=>{const c=u.uC.value;a[i*4]=c.r;a[i*4 + 1]=c.g;a[i*4 + 2]=c.b;a[i*4 + 3]=u.uW.value;});return a;}};
+const uL={get value(){src.forEach((u,i)=>{const c=u.uC.value;a[i*4]=c.r;a[i*4 + 1]=c.g;a[i*4 + 2]=c.b;a[i*4 + 3]=u.uW.value*(u.uMk.value<.99?-1:1);});return a;}};
 const own=mats.map((m,i)=>(outlineMaterial(m).vertexShader.includes('determinant')?i:-1)).filter((i)=>i>=0),pick=own.map((i)=>`lk == ${i}`).join(' || ');let vs=OV_BATCH.replace(/LINE_N/g,32);
 if(own.length){vs=must(vs,'* lineK.a * aOutline;','* lineK.a * aOutline; int lk = int(aLine + .5); bool own = ' + pick + ';\n#ifdef GX_SKIN\n if (own) w *= smoothstep(.12, .45, determinant(mat3(mBone)));\n#endif\n');vs=must(vs,'mv.z -= ','mv.z -= (own && abs(aOutline - .9) < .02 ? .020 : 0.) + ');}
-return new GX.ShaderMaterial({name:'batch__outline',isEffect:false,side:GX.BackSide,vertexShader:vs,fragmentShader:OF_BATCH,uniforms:{uL,uRes:u0.uRes,uLinePx:u0.uLinePx,uMode:u0.uMode,uSun:u0.uSun}});
+return new GX.ShaderMaterial({name:'batch__outline',isEffect:false,side:GX.BackSide,vertexShader:vs,fragmentShader:OF_BATCH,uniforms:{uL,uRes:u0.uRes,uLinePx:u0.uLinePx,uMode:u0.uMode,uSun:u0.uSun,uLkMark:G.uLkMark}});
 }
 const cat=(list,n,T,scale=1)=>{const out=new T(list.reduce((s,a)=>s + a.length,0));let o=0;for(const a of list){if(scale===1)out.set(a,o);else for(let i=0;i<a.length;i++){const v=a[i]*scale;out[o + i]=v<-32767?-32767:v>32767?32767:Math.round(v);}o +=a.length;}return new GX.BufferAttribute(out,n,scale !==1);};
 const bytes=(list)=>{const out=new Uint8Array(list.reduce((s,a)=>s + a.length,0));let o=0;for(const a of list)for(let i=0;i<a.length;i +=4){let s=0;for(let k=0;k<4;k++)s +=out[o + k]=Math.round(a[i + k]*255);out[o]+=255 - s;o +=4;}return new GX.BufferAttribute(out,4,true);};
@@ -17243,6 +17384,8 @@ o.face=b.face===null?{eye:'apricot',pts:{},...Object.fromEntries(FACE_KEYS.filte
 }
 return {LOAD,BODY_PARTS,OUTFITS,HAIRS,DEFAULT_LOOK,RANGE,cleanLook,mergeLook}});
 D('parts/head',()=>{'use strict';
+const {lookFace,lookEye}=$R('core/skinlook');
+const {FRINGE_GLSL}=$R('core/fringe');
 const {DETAIL}=$R('core/detail');
 const GX=$R('gl/index');
 const {onTint}=$R('custom/tint');
@@ -17523,6 +17666,7 @@ vec3 lipShape(vec2 p){ // p：mm，原點在口裂中央
   float m = (1.-smoothstep(h-.55-w, h+.12+w, e)) * smoothstep(0., .5, h);
   return vec3(m, step(0.,d), clamp(e/max(h,.4),0.,1.));
 }
+${FRINGE_GLSL}
 /** 柔化的瀏海影：在垂直於光線的平面上取一圈（約 1 公分）平均，避免生硬的色塊 */
 float softHairShadow(float s0){
   float s = 0.; vec3 X = normalize(cross(vec3(0.,1.,0.), uLightDir)), Y = cross(uLightDir, X);
@@ -17545,7 +17689,7 @@ shade:`
     base = mix(base, mix(k0*(1.-fl*vec3(.50,.22,.26)), mix(k0, vec3(.90,.47,.47)*mix(.6,1.,uKt[0].g), min(fl*2.6,.6)), fk), cool); }
   x = mix(x, fx, fk);
   float shF = shadow, fore = smoothstep(1.530,1.562,vO.y)*smoothstep(.12,.35,lh.z); // 臉中央不吃陰影貼圖，額頭保留一層淡而柔的瀏海影
-  if (fk > 0.) shF = mix(shadow, fore > .001 ? mix(1., softHairShadow(shadow), fore*.52) : 1., smoothstep(0.,.3,fk));
+  if (fk > 0.) shF = mix(shadow, fore > .001 && uLook < .5 ? mix(1., softHairShadow(shadow), fore*.52) : 1., smoothstep(0.,.3,fk));
   lit = smoothstep(uThr-uSoft, uThr+uSoft, x) * shF; shadow = shF;
   deep = max(smoothstep(uThr2-.07, uThr2+.07, x), fk*.9); x = uThr + (x-uThr)*mix(1., 2.2, fk); // 臉上的暖色交界帶收窄
   if (vFace < -.5) deep = 1.; // 頸、耳只用第一階陰影，與 torso 頸部一致
@@ -17591,6 +17735,7 @@ shade:`
   vec3 sc = uScalp*mix(1.07,.90,smoothstep(0.,.022,hs)) * (1.-.13*(1.-smoothstep(.10,.10+max(sw,.12),st))*(1.-smoothstep(.5,1.2,sw))); // 髮根：細髮絲線 + 越往瀏海深處越暗
   base = mix(base*mix(vec3(1.), vec3(.965,.885,.88), smoothstep(-.013,.001,hs)*step(-.5,vFace)*step(vFace,1.5)), sc*mix(.86,1.,lit), isS); lit = mix(lit, 1., isS); x = mix(x, 1., isS);
   if (vFace > 1.5) { x = 1.; lit = 1.; } // 口腔不受光
+${lookFace('vO','vec4(40.2, 1.469, 1.4995, 10.5)','vec3(14.4, 4.15, 5.3)')}
 }`}});
 g.attributes.position.needsUpdate=true;
 const neckFrom=base + extra.findIndex((e)=>e.neck);
@@ -17626,6 +17771,7 @@ shade:`
   lit = mix(.25, 1., fl); x = 1.;
   base = mix(base, vec3(1.), max(h1, max(h2*.85, h3*.8))); extra += vec3(.10,.09,.08)*max(h1,h2*.7);
   extra += ir*t.a*(smoothstep(.0,-.9,q.y)*(.16+.10*uFx.y+.10*uIrisK)); // 虹膜下緣透光
+${lookEye('smoothstep(-12.,-1.5,er.y-lidY)','extra = extra*.7 + (uLkKey+uLkSky*.3)*.35*h1;')}
 }`}});
 const eyeGeos=[];
 for(const s of[1,-1]){
@@ -17679,7 +17825,7 @@ for(let i=0;i<id.length - 1;i++){const[a,c]=id[i],[b,d]=id[i + 1];lo?LI.push(a,c
 }
 const lposOf=(p)=>{const a=new Float32Array(LV.length*3);LV.forEach((v,i)=>a.set(v.pos(p),i*3));return a;},L0=lposOf(REST);
 const lg=new GX.BufferGeometry();lg.setAttribute('position',new GX.BufferAttribute(L0,3));lg.setAttribute('color',new GX.BufferAttribute(new Float32Array(LV.flatMap((v)=>v.col)),3));lg.setAttribute('uv',new GX.BufferAttribute(new Float32Array(LV.flatMap((v)=>[v.lip||0,0])),2));lg.setIndex(LI);lg.computeVertexNormals();
-const lineMat=toon({name:'head_line',kind:'cloth',rim:0,lineW:0,shade:'#dcc6cc',shade2:'#dcc6cc',band:'#ffffff',recv:0,side:GX.DoubleSide,tint:'line',hook:{uniforms:{uLip:makeU.uLip,uLipK:makeU.uLipK},fpars:'uniform vec3 uLip; uniform float uLipK;',shade:'if (vUv.x > .5) base = mix(base, uLip*vec3(.42,.34,.36), step(.7,uLipK)*.85); lit = mix(.4,1.,smoothstep(-.35,.25,dot(L,uHeadF)+.15)); x = 1.;'}});
+const lineMat=toon({name:'head_line',kind:'cloth',rim:0,lineW:0,shade:'#dcc6cc',shade2:'#dcc6cc',band:'#ffffff',recv:0,side:GX.DoubleSide,tint:'line',hook:{uniforms:{uLip:makeU.uLip,uLipK:makeU.uLipK},fpars:'uniform vec3 uLip; uniform float uLipK;',shade:'if (vUv.x > .5) base = mix(base, uLip*vec3(.42,.34,.36), step(.7,uLipK)*.85); lit = mix(.4,1.,smoothstep(-.35,.25,dot(L,uHeadF)+.15)); x = 1.;' + lookEye('.35')}});
 rig.add(lg,lineMat,{skin:'head',name:'head_line',outline:false,cast:false,morphs:await morphsOf(lposOf,L0)});
 const names=['blink',...Object.keys(EXPR)],state=Object.fromEntries(names.map((n)=>[n,0]));
 let shared=null;
@@ -20364,6 +20510,8 @@ rig.add(g,m,{skin:'body',name:'mannequin'});
 }
 return {build}});
 D('parts/head_kit',()=>{'use strict';
+const {lookFace,lookEye}=$R('core/skinlook');
+const {FRINGE_GLSL}=$R('core/fringe');
 const {DETAIL}=$R('core/detail');
 const GX=$R('gl/index');
 const {onTint}=$R('custom/tint');
@@ -20564,6 +20712,7 @@ vec3 lipShape(vec2 p){
   float m = (1.-smoothstep(h-1.1-w, h+.3+w, e)) * smoothstep(0., .5, h);
   return vec3(m, step(0.,d), clamp(e/max(h,.4),0.,1.));
 }
+${FRINGE_GLSL}
 /** 柔化的瀏海影：在垂直於光線的平面上取一圈（約 1 公分）平均，避免生硬的色塊 */
 float softHairShadow(float s0){
   float s = 0.; vec3 X = normalize(cross(vec3(0.,1.,0.), uLightDir)), Y = cross(uLightDir, X);
@@ -20587,7 +20736,7 @@ shade:`
     base = mix(base, mix(k0*(1.-fl*vec3(.50,.22,.26)), mix(k0, vec3(.90,.47,.47)*mix(.6,1.,uKt[0].g), min(fl*2.6,.6)), fk), cool); }
   x = mix(x, fx, fk);
   float shF = shadow, fore = smoothstep(1.530,1.562,hp.y)*smoothstep(.12,.35,lh.z); // 臉中央不吃陰影貼圖，額頭保留一層淡而柔的瀏海影
-  if (fk > 0.) shF = mix(shadow, fore > .001 ? mix(1., softHairShadow(shadow), fore*.52) : 1., smoothstep(0.,.3,fk));
+  if (fk > 0.) shF = mix(shadow, fore > .001 && uLook < .5 ? mix(1., softHairShadow(shadow), fore*.52) : 1., smoothstep(0.,.3,fk));
   lit = smoothstep(uThr-uSoft, uThr+uSoft, x) * shF; shadow = shF;
   deep = max(smoothstep(uThr2-.07, uThr2+.07, x), fk*.9); x = uThr + (x-uThr)*mix(1., 2.2, fk);
   if (vFace < -.5) deep = 1.; // 頸、耳只用第一階陰影
@@ -20644,6 +20793,7 @@ shade:`
   vec3 sc = uScalp*mix(1.07,.90,smoothstep(0.,.022,hs)) * (1.-.13*(1.-smoothstep(.10,.10+max(sw,.12),st))*(1.-smoothstep(.5,1.2,sw)));
   sc *= mix(1., 1.45, smoothstep(1.548,1.528,hp.y)*smoothstep(.030,.018,hp.z)*smoothstep(-.012,-.004,hp.z)); base = mix(base*mix(vec3(1.), vec3(.955,.87,.86), smoothstep(-.011,.001,hs)*step(-.5,vFace)*step(vFace,1.5)), sc*mix(.86,1.,lit), isS); lit = mix(lit, 1., isS); x = mix(x, 1., isS);
   if (vFace > 1.5) { x = 1.; lit = 1.; } // 口腔不受光
+${lookFace('hp','vec4(uFeat.xyz, uSide.x)','uLipS.xyz')}
 }`}});
 g.attributes.position.needsUpdate=true;
 const neckFrom=base + extra.findIndex((e)=>e.neck);lift(g.attributes.position);
@@ -20679,6 +20829,7 @@ shade:`
   lit = mix(.25, 1., fl); x = 1.;
   base = mix(base, vec3(1.), max(h1, max(h2*.85, h3*.8))); extra += vec3(.10,.09,.08)*max(h1,h2*.7);
   extra += ir*t.a*(smoothstep(.0,-.9,q.y)*(.16+.10*uFx.y+.10*uIrisK)); // 虹膜下緣透光
+${lookEye('smoothstep(-12.,-1.5,er.y-lidY)','extra = extra*.7 + (uLkKey+uLkSky*.3)*.35*h1;')}
 }`}});
 const eyeGeos=[];
 for(const s of[1,-1]){
@@ -20737,7 +20888,7 @@ for(let i=0;i<id.length - 1;i++){const[a,c]=id[i],[b,d]=id[i + 1];lo?LI.push(a,c
 }
 const lposOf=(p)=>{const a=new Float32Array(LV.length*3);LV.forEach((v,i)=>a.set(v.pos(p),i*3));return a;},L0=lposOf(REST);
 const lg=new GX.BufferGeometry();lg.setAttribute('position',new GX.BufferAttribute(L0,3));lg.setAttribute('color',new GX.BufferAttribute(new Float32Array(LV.flatMap((v)=>v.col)),3));lg.setAttribute('uv',new GX.BufferAttribute(new Float32Array(LV.flatMap((v)=>[v.lip||0,0])),2));lg.setIndex(LI);lg.computeVertexNormals();lift(lg.attributes.position);
-const lineMat=toon({name:'head_line',kind:'cloth',rim:0,lineW:0,shade:'#dcc6cc',shade2:'#dcc6cc',band:'#ffffff',recv:0,side:GX.DoubleSide,tint:'line',hook:{uniforms:{uLip:makeU.uLip,uLipK:makeU.uLipK},fpars:'uniform vec3 uLip; uniform float uLipK;',shade:'if (vUv.x > .5) base = mix(base, uLip*vec3(.42,.34,.36), step(.7,uLipK)*.85); lit = mix(.4,1.,smoothstep(-.35,.25,dot(L,uHeadF)+.15)); x = 1.;'}});
+const lineMat=toon({name:'head_line',kind:'cloth',rim:0,lineW:0,shade:'#dcc6cc',shade2:'#dcc6cc',band:'#ffffff',recv:0,side:GX.DoubleSide,tint:'line',hook:{uniforms:{uLip:makeU.uLip,uLipK:makeU.uLipK},fpars:'uniform vec3 uLip; uniform float uLipK;',shade:'if (vUv.x > .5) base = mix(base, uLip*vec3(.42,.34,.36), step(.7,uLipK)*.85); lit = mix(.4,1.,smoothstep(-.35,.25,dot(L,uHeadF)+.15)); x = 1.;' + lookEye('.35')}});
 rig.add(lg,lineMat,{skin:SP.age>2?(p,i)=>(LV[i].nk?anat.bodyWeights(p):[['head',1]]):'head',name:'head_line',outline:false,cast:false,morphs:await morphsOf(lposOf,L0)});
 const names=['blink','shy',...Object.keys(EXPR)],state=Object.fromEntries(names.map((n)=>[n,0]));
 let shared=null;
@@ -21739,6 +21890,7 @@ const {EYES,FACES,MOUTHS}=$R('custom/faces');
 const {makeWarp,HANDLES}=$R('custom/shape');
 const {formOf}=$R('forms/index');
 const {handlesOf}=$R('custom/form_shape');
+const {bakeFringe}=$R('core/fringe');
 const {setColor,SLOTS,makeScope,inScope,scope,useScope}=$R('custom/tint');
 
 const PARTS=[...BODY_PARTS,...HAIRS.yunfeng.parts,...OUTFITS.shuangyue.parts];
@@ -21783,7 +21935,7 @@ let clock=G.uTime.value,tail=null;
 async function change(patch,{live=false,onProgress:op}={}){
 patch=named(cleanLook(patch,form));if(form&&patch.face){delete patch.face.type;delete patch.face.brows;}const next=mergeLook(cur,patch),swap=next.hair !==cur.hair||next.outfit !==cur.outfit;if(swap){await ensure(next,op);if('colors' in patch){cur.colors=next.colors;applyColors();}await fairy.beforeShow?.(object);}
 const body='body' in patch,face='face' in patch;Object.assign(cur,next);if('colors' in patch||swap)applyColors();
-const was=slots0;if(swap){applyHairline();inS(()=>rig.setActive(slots0=slots()));for(const s of was)if(!slots0.includes(s)){rig.release(s,sc);built.delete(s);}}if(body||face||swap)reshape({faceOnly:!body&&!swap,morphs:!live});if(body||swap)rebuild();fairy.onLook?.(cur);return fairy;
+const was=slots0;if(swap){applyHairline();inS(()=>rig.setActive(slots0=slots()));for(const s of was)if(!slots0.includes(s)){rig.release(s,sc);built.delete(s);}bakeFringe(rig,slots0[0],sc.head.uLkFringe.value);}if(body||face||swap)reshape({faceOnly:!body&&!swap,morphs:!live});if(body||swap)rebuild();fairy.onLook?.(cur);return fairy;
 }
 const fairy={
 object,rig,api,G,form,handles:H,get stats(){return rig.stats();},physics,look:cur,
@@ -21800,7 +21952,7 @@ dispose(){object.removeFromParent();const kill=(m)=>{for(const u of Object.value
 handlePos(h,side,out){const a=[0,0,0];if(form)h=H[Object.keys(HANDLES).find((k)=>HANDLES[k]===h)]||h;rig.warp.head(h.at[0]*side,h.at[1]+ HY,h.at[2],a);return out.set(...a).sub(rig.rest.head).applyMatrix4(rig.map.head.matrixWorld);},
 update(dt,env={}){dt=Number.isFinite(dt)?Math.min(Math.max(dt,0),1 / 15):0;env=tidy(env);clock +=dt;G.uTime.value=Math.max(G.uTime.value,clock);anim.update(dt,env);object.updateWorldMatrix(true,true);if(fairy.physics)springs.update(dt,env);updateHeadUniforms(rig,sc.head);rig.runUpdaters(dt,env);},
 };
-inS(()=>rig.setActive(slots()));applyColors();reshape();rebuild();anim=new Animator(rig,api,springs);fairy.anim=anim;
+inS(()=>rig.setActive(slots()));bakeFringe(rig,slots0[0],sc.head.uLkFringe.value);applyColors();reshape();rebuild();anim=new Animator(rig,api,springs);fairy.anim=anim;
 return fairy;
 }
 const isLight=(hex)=>{if(!hex)return true;const c=new GX.Color(hex);return c.r*.3 + c.g*.59 + c.b*.11>0.55;};
@@ -29780,11 +29932,13 @@ void main(){vec2 uv=vNdc*.5+.5;
  if(xOn.x>.5&&z<420.){
   vec2 a=jb(xAO,fp,2.,z,true,w4).xy;
   // water, mist and spell light were drawn over the opaque scene the occlusion was measured in
-  float ch=xI.w>.5?length(raw-pSan(textureLod(xOp,u,0.).rgb)):0.;a*=1.-smoothstep(.05,.30,ch);
+  vec4 op=textureLod(xOp,u,0.);float ch=xI.w>.5?length(raw-pSan(op.rgb)):0.;a*=1.-smoothstep(.05,.30,ch);
+  // alpha .97 = skin that carries its own occlusion (docs/modules/skinlook.md): half-resolution darkening shows as grey patches on a face, so it is weaker and warm, and there is no contact shadow
+  bool skin=xI.w>.5&&op.a>.955&&op.a<.985;if(skin)a*=vec2(.45,0.);
   vec3 am=pLin(uAmb)*1.15+.004,bn=c/(dot(c,LUM)+.02)*.22;
   if(xOn.y>.5){ivec2 b=ivec2(floor((fp-.5)*.5)),mx=textureSize(xBn,0)-1;vec3 g=vec3(0.);for(int i=0;i<4;i++)g+=texelFetch(xBn,clamp(b+ivec2(i&1,i>>1),ivec2(0),mx),0).rgb*w4[i];
    bn=min(pLin(g)/am,vec3(1.7))*.62;}
-  c*=max(1.-a.x*(1.-bn)-a.y,0.);
+  c*=max(1.-a.x*(1.-bn)*(skin?vec3(.68,1.04,1.10):vec3(1.))-a.y,0.);
  }
 #endif
  c*=vEx;
@@ -40725,6 +40879,9 @@ vec3 hostLight(vec3 c,vec3 wp){if(wp.y<hk_uClipY)discard;
 const lin=x=>x<=.04045?x / 12.92:Math.pow((x + .055)/ 1.055,2.4),CS0=new Float32Array(64),Z4=[0,0,0,0],sunV=[0,0,0],shV=[0,0,0],smTex=[0,0],LMP=[0,0,0];
 const showV=[1,0,1];let tsm=null,sdt=null,showK=1;
 const WARM=[1.0,1,1.0],COOL=[1.02,1,.97],WARMS=[1.05,1,.93],lum=c=>c[0]*.3 + c[1]*.59 + c[2]*.11;
+let oldSkin=false;XX.skinLook=k=>{if(k)oldSkin=k==='old';return oldSkin?'old':'new';};
+const LINE_NEW=[.35,.55,.75],LINE_OLD=[1,1,0];
+function skinFeed(sun,amb,night,mark,k){const G=LY.G,q=XX.SKIN.light(sun,amb,night,k||(BX?.97:1));G.uLkMark.value=mark;G.uLook.value=oldSkin?0:1;G.uLkLine.value=oldSkin?LINE_OLD:LINE_NEW;G.uLkKey.value.setRGB(...q.key);G.uLkSky.value.setRGB(...q.sky);G.uLkGnd.value.setRGB(...q.gnd);}
 let BX=null;
 function feed(o,late){
 const s=(n,v)=>{U['hk_' + n].value=v;},G=LY.G,W=BX||P,am=BX&&BX.amb||L.amb;
@@ -40734,7 +40891,7 @@ s('uTSM',tsm);s('uSceneD',sdt);s('uLate',late?1:0);{const wy=late?waterH(W.x,W.z
 showV[0]=o?1:showK;showV[1]=P.y +(HERO.lift||0);showV[2]=HERO.height*1.12;if(BX){showV[0]=BX.k;showV[1]=BX.y;showV[2]=-1;}s('uShow',showV);s('uNear',o||BX||HERO.near==null?1:HERO.near);s('uL',L.dir);s('uHor',L.hor);s('uZen',L.zen);s('uHorSun',L.horSun);s('uSunDir',L.sunDir);s('uNight',L.night);s('uFogD',o?0:.0021*S.aer*(L.fogK==null?1:L.fogK));
 s('uXA',o?Z4:L.xa);s('uXAMist',L.mist);s('uCS',L.cs||CS0);s('uCS0',o||!L.cs0?Z4:L.cs0);s('uCam',S.cam.pos);s('uClipY',o?-1e9:CLIPY);s('uTime',time);
 const lt=o||HERO.light;
-if(lt){G.uLightDir.value.set(...lt.dir).normalize();G.uSun.value.setRGB(...(lt.sun||[1,1,1]).map(lin));G.uShadeTint.value.setRGB(...(lt.shade||[.9,.9,.94]).map(lin));G.uSkinSun.value.copy(G.uSun.value);G.uSkinShade.value.copy(G.uShadeTint.value);G.uHairShade.value.copy(G.uShadeTint.value);G.uRimPower.value=.4;G.uRim.value.setRGB(.95,.98,1);}
+if(lt){G.uLightDir.value.set(...lt.dir).normalize();G.uSun.value.setRGB(...(lt.sun||[1,1,1]).map(lin));G.uShadeTint.value.setRGB(...(lt.shade||[.9,.9,.94]).map(lin));G.uSkinSun.value.copy(G.uSun.value);G.uSkinShade.value.copy(G.uShadeTint.value);G.uHairShade.value.copy(G.uShadeTint.value);G.uRimPower.value=.4;G.uRim.value.setRGB(.95,.98,1);skinFeed(lt.sun||[1,1,1],lt.shade||[.9,.9,.94],0,o||HERO.studio||!SF.ct?1:.97,1.05);}
 else{
 for(let i=0;i<3;i++){sunV[i]=am[i]*.42 + L.sun[i]*.8;shV[i]=am[i]*CFG.shadeK;}
 const a=lum(sunV),b=lum(shV),ka=Math.max(1,CFG.face / Math.max(a,.02))*Math.min(1,CFG.sunMax / Math.max(a,.02)),kb=Math.max(1,CFG.shade / Math.max(b,.02));
@@ -40745,6 +40902,7 @@ G.uSun.value.setRGB(...sunV.map(lin));G.uShadeTint.value.setRGB(...shV.map(lin))
 const ls=Math.max(lum(sunV),.02),lh=Math.max(lum(shV),.02),Ls=Math.max(ls,CFG.skin),Lh=Math.max(lh,Ls*CFG.skinShade),Lr=Math.max(lh,ls*CFG.hairShade),tone=(c,l,L1,k,w)=>c.setRGB(lin((v=>v +(w[0]- v)*k)(c0(0,l))*L1),lin((v=>v +(w[1]- v)*k)(c0(1,l))*L1),lin((v=>v +(w[2]- v)*k)(c0(2,l))*L1));let src=sunV;const c0=(i,l)=>src[i]/ l;
 const kN=BX?1 - .12*(L.night||0):1,kF=BX?CFG.folkSkin*kN:1,kS=BX?CFG.folkShade*kN:1;tone(G.uSkinSun.value,ls,Ls*kF,.4,WARM);src=shV;tone(G.uSkinShade.value,lh,Lh*kS,.7,WARM);tone(G.uHairShade.value,lh,Lr,.5,COOL);
 G.uLightDir.value.set(L.dir[0],L.dir[1],L.dir[2]).normalize();G.uRimPower.value=.55*(1 - .45*(L.night||0));
+skinFeed(sunV,am,L.night||0,SF.ct?.97:1);
 const c=S.cam.pos,px=(SF.h||900)*(XX.lensK||1)/(1.109*Math.max(.5,Math.hypot(c[0]- W.x,c[1]- W.y - 1,c[2]- W.z))),n=clamp((px - 60)/ 160,0,1),rk=CFG.rim*(CFG.rimFar +(1 - CFG.rimFar)*n*n*(3 - 2*n));G.uRim.value.setRGB(lin(sunV[0])*rk,lin(sunV[1])*rk,lin(sunV[2])*rk);
 }
 }

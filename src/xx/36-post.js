@@ -293,11 +293,13 @@ void main(){vec2 uv=vNdc*.5+.5;
  if(xOn.x>.5&&z<420.){
   vec2 a=jb(xAO,fp,2.,z,true,w4).xy;
   // water, mist and spell light were drawn over the opaque scene the occlusion was measured in
-  float ch=xI.w>.5?length(raw-pSan(textureLod(xOp,u,0.).rgb)):0.;a*=1.-smoothstep(.05,.30,ch);
+  vec4 op=textureLod(xOp,u,0.);float ch=xI.w>.5?length(raw-pSan(op.rgb)):0.;a*=1.-smoothstep(.05,.30,ch);
+  // alpha .97 = skin that carries its own occlusion (docs/modules/skinlook.md): half-resolution darkening shows as grey patches on a face, so it is weaker and warm, and there is no contact shadow
+  bool skin=xI.w>.5&&op.a>.955&&op.a<.985;if(skin)a*=vec2(.45,0.);
   vec3 am=pLin(uAmb)*1.15+.004,bn=c/(dot(c,LUM)+.02)*.22;
   if(xOn.y>.5){ivec2 b=ivec2(floor((fp-.5)*.5)),mx=textureSize(xBn,0)-1;vec3 g=vec3(0.);for(int i=0;i<4;i++)g+=texelFetch(xBn,clamp(b+ivec2(i&1,i>>1),ivec2(0),mx),0).rgb*w4[i];
    bn=min(pLin(g)/am,vec3(1.7))*.62;}
-  c*=max(1.-a.x*(1.-bn)-a.y,0.);
+  c*=max(1.-a.x*(1.-bn)*(skin?vec3(.68,1.04,1.10):vec3(1.))-a.y,0.);
  }
 #endif
  c*=vEx;
