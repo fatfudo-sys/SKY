@@ -2376,7 +2376,7 @@ function realmC1(RLx) {
   h += brkCard(RLx, tm);
   h += immCard(RLx, ti, joined);
   if (ti) { const f = RLx.state().focus; h += '<div class="sh-fc"><div class="h">主修<small>擊殺所得修為如何分配</small></div>' + [['m', '武道為主', '武 100%'], ['mix', '仙武同修', '武 50%／仙 50%'], ['i', '仙道為主', '仙 100%']].map(o => '<label><input type="radio" name="xhFocus" data-a="focus" value="' + o[0] + '"' + (f === o[0] ? ' checked' : '') + '> ' + o[1] + '<small>（每殺：' + o[2] + '）</small></label>').join('') + '<div class="pt" style="font-size:11px;opacity:.8">打坐吐納、吸納靈石只增仙道；鎮上差事只增武道。</div>' +
-    (RLx.absorbStones ? '<button type="button" class="xh-btn" data-a="absorb">吸納靈石 20 → 修為</button>' : '') + '</div>'; }
+    (RLx.absorbStones ? '<button type="button" class="xh-btn" data-a="absorb"' + (XX.today && !XX.today.left('absorb') ? ' disabled>今日吸納已滿・午夜重計' : '>吸納靈石 ' + RLx.absorbPrice() + ' → 修為' + (XX.today ? '（剩 ' + XX.today.left('absorb') + ' 次）' : '')) + '</button>' : '') + '</div>'; }
   return h;
 }
 // 2 Hz while the sheet is open (§8.2): rebuild column 1 only when its html changed (bar %, 調息 countdown, nearby 妖物 …)

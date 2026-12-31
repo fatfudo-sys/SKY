@@ -1027,7 +1027,7 @@ once by `XX.hero.dnaToLook(dna)`; `XX.hero.fixLook(l)` sanitises any look. `XX.h
 
 ### realms STEP 5 addendum (仙道: T4–T7, 靈氣, flight on 靈力; spec `docs/modules/realms.md` §6, §11 STEP 5, §15 STEP 5)
 
-- **XX.realm (62)** adds: `absorbStones()` → `{ok, msg}` (20 靈石 → `E(P_eff)·0.8` immortal 修為, ≥ 2 s apart, needs 煉氣+);
+- **XX.realm (62)** adds: `absorbStones()` → `{ok, msg}` (`absorbPrice()` = 2 × (2 + 0.7P) 靈石 → `E(P_eff)·0.8` immortal 修為, ten a day, ≥ 2 s apart, needs 煉氣+; `docs/modules/today.md`);
   `nichong()` (seconds of 靈氣逆衝 left), `washCd()` (洗靈池 cooldown), `nearPool()`, `pool` / `spring` (`{x, z, r}` of 洗靈池 and 靈泉),
   `lingRate()` (靈氣 修為/s while meditating here), `lingConc()` (spot concentration: 洗靈池 2, 寒潭/鎮妖塔 1.5, sect 1.2, town .5, else 1),
   `rootInfo()` (`{pts, mult, name}` from `XX.hero.rootGrade()`), `physique()` (fate 體質 bonus, cap 10), `jyNames`.

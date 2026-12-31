@@ -245,14 +245,16 @@ function upgradeBoat() {                  // 地圖上的「我的飛舟」：�
   const b = ownBoat(); if (!b) return false; closeMap(); b.openPanel('view'); return true;
 }
 
+// 時刻一律用 XX.today.now()（不會倒退）。採收每處三十分鐘；讀到比三十分鐘還久的舊值，當作剛採過
+const nowMs = () => (XX.today ? XX.today.now() : Date.now()), HARVEST_MS = 18e5;
+function harvestLeft(nid) { const t = +S2.harvestCd[nid] || 0, d = t - nowMs(); if (d > HARVEST_MS) { S2.harvestCd[nid] = nowMs() + HARVEST_MS; return HARVEST_MS; } return Math.max(0, d); }
 function harvestNode(nid) {
   const n = NODES[nid || S2.curNode]; if (!n || !n.res.length) { toast('此處無可採收之資源。'); return false; }
-  const now = Date.now(), cd = S2.harvestCd[n.id] || 0;
-  if (now < cd) { toast('資源尚未再生，請稍候 ' + Math.ceil((cd - now) / 1000) + ' 秒。'); return false; }
+  const Q = XX.qzForage, wait = harvestLeft(n.id); if (!Q || !Q.at(n.id, 'harv')) { toast('要親自走到「' + n.name + '」的採收處才能動手。'); return false; }
+  if (wait > 0) { toast('資源尚未再生，還要 ' + XX.today.span(wait) + '。'); return false; }
   const wg = XX.worldGather;
   const q = wg && wg.rollQuality ? wg.rollQuality() : null;
-  const cdMs = wg && wg.cdTime ? wg.cdTime(90000) : 90000;
-  S2.harvestCd[n.id] = now + cdMs;
+  S2.harvestCd[n.id] = nowMs() + HARVEST_MS;
   const got = [];
   if (n.res.indexOf('stone_mine') >= 0) {
     const ape = S2.activeBeast === 'beast_rock_ape' || S2.guards[n.id] === 'beast_rock_ape' ? 1.25 : 1;
@@ -308,7 +310,6 @@ function annexNode(nid) {
   if (oldOwner) addRep(oldOwner, -35);
   S2.threat = clamp(S2.threat + 35, 0, 100);
   if (n.tp && S2.arrays.indexOf(n.id) < 0) S2.arrays.push(n.id);
-  S2.lastYieldT = Date.now();
   save();
   applyAuraToRealm();
   XX.emit('ch2Annex', n.id, oldOwner, S2.annexed.length);
@@ -318,29 +319,40 @@ function annexNode(nid) {
   return true;
 }
 
-function raidNode(nid) {
-  const n = NODES[nid || S2.curNode]; if (!n || !n.owner) return false;
-  const st = n.tier === 'upstream' ? 280 : n.tier === 'midstream' ? 160 : 90;
+// 掠奪：到庫房前打退守衛（99-zy-qz-forage.js）才有；每處一天一次，一天三次（98-today.js）
+const raidStones = nid => ({ upstream: 280, midstream: 160 })[(NODES[nid] || {}).tier] || 90;
+function raidNode(nid) { return XX.qzForage ? XX.qzForage.raid(nid || S2.curNode) : false; }
+function raidPay(nid) {
+  const n = NODES[nid]; if (!n || !n.owner || !XX.today || !XX.today.use('raid', nid)) return false;
+  const st = raidStones(nid);
   try { C.addStones ? C.addStones(st) : (XX.player.stones += st); } catch (e) { /* */ }
   if (n.drops && n.drops.length) give(n.drops[0], 1, XX.stars ? XX.stars.treasure(n.tier === 'upstream' ? 2 : 1) : 0);
   addRep(n.owner, -35);
   S2.threat = clamp(S2.threat + 20, 0, 100);
   save();
-  toast('掠奪「' + n.name + '」成功：靈石 +' + st + '（敵意升高，反撲值 ' + S2.threat + '）');
+  toast('掠奪「' + n.name + '」成功：靈石 +' + st + '（敵意升高，反撲值 ' + S2.threat + '）・今日還可掠奪 ' + XX.today.left('raid') + ' 次');
   renderMap();
   return true;
 }
 
-function collectAnnexYield() {
+// 靈脈：每處每小時 40 靈石，最多存八小時，要自己收。S2.veins = { 地點: 從何時算起 }
+const VEIN = { rate: 40, hours: 8 };
+function veinTick() {
   if (!S2.annexed.length) return;
-  const now = Date.now();
-  if (!S2.lastYieldT) { S2.lastYieldT = now; return; }
-  if (now - S2.lastYieldT < 120000) return;
-  S2.lastYieldT = now;
-  const st = S2.annexed.length * 40;
-  try { C.addStones ? C.addStones(st) : (XX.player.stones += st); } catch (e) { /* */ }
-  save();
-  toast('【靈脈歲產】已吞併 ' + S2.annexed.length + ' 處資源點自動上繳靈石 +' + st);
+  if (!S2.veins || typeof S2.veins !== 'object') {      // 第一次用新算法：照舊算法已經到期的一筆先付清，再開始計時
+    S2.veins = {}; const now = Date.now();
+    if (S2.lastYieldT > 0 && now - S2.lastYieldT >= 120000) { const st = S2.annexed.length * 40; try { C.addStones(st); } catch (e) { /* */ } toast('【靈脈歲產】' + S2.annexed.length + ' 處靈脈上繳靈石 +' + st + '。往後按時辰累積，到輿圖或任務錄「今日」收取。'); }
+    S2.lastYieldT = now;
+  }
+  let d = false; for (const id of S2.annexed) if (!(S2.veins[id] > 0) || S2.veins[id] > nowMs()) { S2.veins[id] = nowMs(); d = true; } if (d) save();
+  const full = S2.annexed.every(id => veinOf(id) >= VEIN.rate * VEIN.hours); if (full && !VEIN.told) toast('靈脈已存滿 ' + VEIN.hours + ' 小時，該去收了（輿圖或任務錄「今日」）。'); VEIN.told = full;
+}
+const veinOf = id => { const t = S2.veins && S2.veins[id]; return t > 0 ? Math.floor(Math.min(VEIN.hours, Math.max(0, nowMs() - t) / 36e5) * VEIN.rate) : 0; };
+const veins = () => S2.annexed.filter(id => NODES[id]).map(id => ({ id, name: NODES[id].name, st: veinOf(id), max: VEIN.rate * VEIN.hours }));
+function collectVeins() {
+  const now = nowMs(); let sum = 0; for (const q of veins()) if (q.st > 0) { sum += q.st; S2.veins[q.id] = Math.max(S2.veins[q.id], now - VEIN.hours * 36e5) + q.st / VEIN.rate * 36e5; }
+  if (!sum) { toast('靈脈還沒積出靈石。'); return 0; }
+  try { C.addStones(sum); } catch (e) { /* */ } VEIN.told = false; save(); toast('收取靈脈：靈石 +' + sum); renderMap(); return sum;
 }
 
 // =====================================================================================================
@@ -362,7 +374,7 @@ function ensureMapDOM() {
 #qzSide h3{margin:0;font-size:17px;color:#2b2419;border-bottom:1px solid rgba(140,122,91,.3);padding-bottom:6px}
 .qz-tag{display:inline-block;padding:2px 7px;border-radius:9px;font-size:11px;color:#fff;margin-right:4px}
 .qz-btn{width:100%;padding:7px 10px;border-radius:8px;border:1px solid #8c7a5b;background:#fff8eb;color:#2b2419;font-family:inherit;font-size:12.5px;cursor:pointer;font-weight:700}
-.qz-btn:hover{background:#f2d98a}.qz-btn.pri{background:#2d5a54;color:#fff;border-color:#1e3f3b}.qz-btn.pri:hover{background:#3a736b}.qz-btn.bad{background:#a6382d;color:#fff;border-color:#7d261e}
+.qz-btn:hover{background:#f2d98a}.qz-btn.pri{background:#2d5a54;color:#fff;border-color:#1e3f3b}.qz-btn.pri:hover{background:#3a736b}#qzMap .qz-btn.bad{background:#a6382d;color:#fff!important;border-color:#7d261e}#qzMap .qz-btn[disabled]{opacity:.6;cursor:default}
 .qz-kv{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dashed rgba(140,122,91,.22)}
 .qz-close{cursor:pointer;padding:2px 10px;border:1px solid #8c7a5b;border-radius:6px;background:#fff8eb;font-size:12px}`;
   document.head.appendChild(st);
@@ -452,7 +464,7 @@ function renderMap() {
   const rel = s ? getRelation(s.id) : 'neutral';
   const isAn = S2.annexed.indexOf(n.id) >= 0;
   const isCur = S2.curNode === n.id;
-  const side = MAP_EL.querySelector('#qzSide');
+  const side = MAP_EL.querySelector('#qzSide'), hw = harvestLeft(n.id), rw = XX.today ? XX.today.why('raid', n.id) : '', vs = veins().reduce((a, q) => a + q.st, 0);
   side.innerHTML =
     '<h3>' + n.name + '</h3>' +
     '<div><span class="qz-tag" style="background:' + (isAn ? '#3f8d78' : relColor(rel)) + '">' + (isAn ? '已吞併' : s ? relLabel(rel) : n.by ? '友好' : '無主') + '</span>' +
@@ -468,16 +480,19 @@ function renderMap() {
       '<button class="qz-btn pri" id="qzFly">' + (ownBoat() ? '乘飛舟前往' : '搭宗門渡船') + '</button>' +
       (n.tp && S2.arrays.indexOf(n.id) >= 0 ? '<button class="qz-btn" id="qzTp">傳送陣瞬移（' + TP_COST[n.tier] + ' 靈石）</button>' : '')) +
     (n.tp && isCur && S2.arrays.indexOf(n.id) < 0 && !hostileAt(n) ? '<button class="qz-btn" id="qzAct">點亮傳送陣眼（耗 1 定位靈石）</button>' : '') +
-    (n.res.length ? '<button class="qz-btn" id="qzHarv">採收資源</button>' : '') +
-    (n.annex && !isAn && rel === 'hostile' ? '<button class="qz-btn bad" id="qzRaid">掠奪資源</button><button class="qz-btn bad" id="qzAnnex">破陣奪脈吞併（耗奪脈陣旗）</button>' : '') +
+    (n.res.length ? '<button class="qz-btn" id="qzHarv"' + (isCur && !hw ? '>前往採收處' : ' disabled>' + (hw ? '採收：還要 ' + XX.today.span(hw) : '採收：到了當地才行')) + '</button>' : '') +
+    (n.annex && !isAn && rel === 'hostile' ? '' + '<button class="qz-btn bad" id="qzRaid"' + (isCur && !rw ? '>前往掠奪・守衛三人（今日剩 ' + XX.today.left('raid') + ' 次）' : ' disabled>' + (rw ? '掠奪：今日已滿，午夜重計' : '掠奪：到了當地才行')) + '</button><button class="qz-btn bad" id="qzAnnex">破陣奪脈吞併（耗奪脈陣旗）</button>' : '') +
+    (S2.annexed.length ? '<button class="qz-btn" id="qzVein"' + (vs ? '' : ' disabled') + '>收取靈脈（' + vs + ' 靈石）</button>' : '') +
     (ownBoat() ? '<button class="qz-btn" id="qzBoat">我的飛舟</button>' : '') +
     '</div>';
   const bind = (id, fn) => { const el = side.querySelector('#' + id); if (el) el.onclick = fn; };
   bind('qzFly', () => travel(n.id, 'boat'));
   bind('qzTp', () => travel(n.id, 'teleport'));
   bind('qzAct', () => activateArray(n.id));
-  bind('qzHarv', () => harvestNode(n.id));
-  bind('qzRaid', () => raidNode(n.id));
+  const to = kind => { closeMap(); setTimeout(() => XX.qzForage.go(n.id, kind), 60); };
+  bind('qzHarv', () => to('harv'));
+  bind('qzRaid', () => to('raid'));
+  bind('qzVein', collectVeins);
   bind('qzAnnex', () => annexNode(n.id));
   bind('qzBoat', upgradeBoat);
 }
@@ -519,7 +534,7 @@ XX.reg('tick', function ch2WorldTick(dt) {
   if ((slowT -= dt) > 0) return; slowT = 1.0;
   initProps();
   applyAuraToRealm();
-  collectAnnexYield();
+  veinTick();
 }, 'ch2WorldTick');
 
 XX.onReady(function ch2WorldInit() {
@@ -531,5 +546,5 @@ XX.ch2World = {
   PROVINCES, SECTS, NODES, BEASTS, BOATS, TP_COST, POS_TP, POS_BOAT,
   save, load, getRep, getRelation, addRep, feedbackBonus, effectiveAura, applyAuraToRealm,
   getSectCMF, applySectCMF, hasExitPass, travel, activateArray, upgradeBoat,
-  harvestNode, tameBeast, annexNode, raidNode, openMap, closeMap, toggleMap, redraw: () => { if (MAP_EL && MAP_EL.classList.contains('open')) drawInkMap(); }
+  harvestNode, harvestLeft, tameBeast, annexNode, raidNode, raidPay, raidStones, VEIN, veins, collectVeins, openMap, closeMap, toggleMap, redraw: () => { if (MAP_EL && MAP_EL.classList.contains('open')) drawInkMap(); }
 };

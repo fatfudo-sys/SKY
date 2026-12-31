@@ -148,11 +148,12 @@ const FURN = {
     ['鐵胚暗紅，錘下只有悶響，不見火星。', 0, 1], ['通體橙黃，火星四濺，正是最軟的時候。', 1, 2], ['劍脊微微偏了一分。', 2, 1], ['刃口發白，邊緣像要滴下來。', 3, 2], ['紋路已成，餘溫尚在，再打便要傷了筋骨。', 4, 2],
     ['夾層沒有熔在一起，敲著有空聲。', 0, 1], ['雜質浮上表面，結成一層黑皮。', 1, 0], ['刃線歪歪扭扭，像條小蛇。', 2, 1], ['鐵裡的炭都快燒盡了。', 3, 4], ['鐵色由橙轉櫻桃紅，均勻得像一匹綢。', 4, 2]] }
 };
+const PRIZE = 150;      // 下注贏得的上限；每人一天賭一次（98-today.js），押注時對手拿出真本事
 function contest(n, kind) {
-  const F = FURN[kind], lv = n[kind], my = craftLv(F.k), M = money(n), k = 'k' + n.id + kind, hot = cdLeft(k), bet = n.bet || [50, 150];
-  const go = (st, item) => { if (st && M.have() < st) return contest(n, kind); if (st) M.add(-st); cool(k, 10); const ord = F.s.map((_, i) => i).sort(() => rnd() - .5).slice(0, 3); return round(n, kind, { st, item, ord, i: 0, me: 0, log: '' }); };
-  return D(n, (n[kind + 'Say'] || '「三回合，看火候。誰的好，大家聞得出來。」') + '\n\n對手：' + F.t + ' ' + lv + ' 級　你：' + F.t + ' ' + my + ' 級\n看清爐裡的景象，選對手法。等級高的人底子厚，但火候可以補。' + (hot ? '\n（' + mins(hot) + ' 分鐘後可再比）' : ''),
-    [{ label: '純切磋', pri: true, disabled: !!hot, reason: '爐子還燙著', act: () => go(0) }].concat(bet.map(b => ({ label: '賭 ' + b + ' ' + M.u, note: '勝得 ' + b * 2, disabled: !!hot || M.have() < b, reason: hot ? '爐子還燙著' : M.u + '不足', act: () => go(b) })), n.ante ? [{ label: '賭' + iname(n.ante), note: '押 100 ' + M.u, disabled: !!hot || M.have() < 100 || used('ka' + n.id) > 0, reason: used('ka' + n.id) ? '今日已輸給你了' : hot ? '爐子還燙著' : M.u + '不足', act: () => go(100, n.ante) }] : [], [back(n), bye]));
+  const F = FURN[kind], lv = n[kind], my = craftLv(F.k), M = money(n), k = 'k' + n.id + kind, hot = cdLeft(k), bet = [...new Set((n.bet || [40, 75]).map(b => Math.min(b, PRIZE / 2)))], TD = XX.today, no = TD ? TD.why('bet', n.name) : '';
+  const go = (st, item) => { if (st && M.have() < st) return contest(n, kind); if (st) { if (TD && !TD.use('bet', n.name)) return contest(n, kind); M.add(-st); } cool(k, 10); const ord = F.s.map((_, i) => i).sort(() => rnd() - .5).slice(0, 3); return round(n, kind, { st, item, ord, i: 0, me: 0, log: '' }); };
+  return D(n, (n[kind + 'Say'] || '「三回合，看火候。誰的好，大家聞得出來。」') + '\n\n對手：' + F.t + ' ' + lv + ' 級　你：' + F.t + ' ' + my + ' 級\n看清爐裡的景象，選對手法。等級高的人底子厚，但火候可以補。下注時對手會拿出真本事，每人一天只賭一次。' + (hot ? '\n（' + mins(hot) + ' 分鐘後可再比）' : ''),
+    [{ label: '純切磋', pri: true, disabled: !!hot, reason: '爐子還燙著', act: () => go(0) }].concat(bet.map(b => ({ label: '賭 ' + b + ' ' + M.u, note: '勝得 ' + b * 2, disabled: !!hot || !!no || M.have() < b, reason: no ? '今日已賭過，午夜重計' : hot ? '爐子還燙著' : M.u + '不足', act: () => go(b) })), n.ante ? [{ label: '賭' + iname(n.ante), note: '押 100 ' + M.u, disabled: !!hot || !!no || M.have() < 100, reason: no ? '今日已賭過，午夜重計' : hot ? '爐子還燙著' : M.u + '不足', act: () => go(100, n.ante) }] : [], [back(n), bye]));
 }
 function round(n, kind, R) {
   const F = FURN[kind];
@@ -162,9 +163,9 @@ function round(n, kind, R) {
 }
 const QN = s => s >= 80 ? '極品' : s >= 66 ? '上品' : s >= 50 ? '中品' : '下品';
 function verdict(n, kind, R) {
-  const F = FURN[kind], lv = n[kind], M = money(n), me = Math.round(R.me + 12 + clamp((craftLv(F.k) - lv) * 1.5, -12, 20) + rnd() * 4), he = Math.round(44 + lv * .9 + rnd() * 16), win = me >= he, o = [];
+  const F = FURN[kind], lv = n[kind], M = money(n), me = Math.round(R.me + 12 + clamp((craftLv(F.k) - lv) * 1.5, -12, R.st ? 4 : 20) + rnd() * 4), he = Math.round(R.st ? 64 + rnd() * 24 : 44 + lv * .9 + rnd() * 16), win = me >= he, o = [];
   try { const x = XX.craft.addXp(F.k, win ? 18 + lv * 2 : 8 + lv); o.push(F.t + '熟練度 +' + ((x && x.gain) || 0)); } catch (e) { /* craft */ }
-  if (win) { if (R.st) { M.add(R.st * 2); o.push(R.st * 2 + ' ' + M.u); } if (R.item) { TL.give(R.item, 1); use('ka' + n.id); o.push(iname(R.item)); } if (!used('kw' + n.id)) { use('kw' + n.id); TL.give(F.it, 1); o.push(iname(F.it)); } if (!SV.w[n.id + kind]) { const pg = kind === 'dan' ? 'dan_page' : 'qi_page'; TL.give(pg, 2); o.push(iname(pg) + ' ×2（心得抄本）'); } SV.w[n.id + kind] = (SV.w[n.id + kind] | 0) + 1; save(); }
+  if (win) { if (R.st) { M.add(R.st * 2); o.push(R.st * 2 + ' ' + M.u); } if (R.item) { TL.give(R.item, 1); o.push(iname(R.item)); } if (!used('kw' + n.id)) { use('kw' + n.id); TL.give(F.it, 1); o.push(iname(F.it)); } if (!SV.w[n.id + kind]) { const pg = kind === 'dan' ? 'dan_page' : 'qi_page'; TL.give(pg, 2); o.push(iname(pg) + ' ×2（心得抄本）'); } SV.w[n.id + kind] = (SV.w[n.id + kind] | 0) + 1; save(); }
   G.addBond(n.name, win ? 3 : 2); XX.emit('peopleContest', n.name, kind, win);
   return D(n, R.log + '\n\n你：' + QN(me) + '（' + me + '）　' + n.name + '：' + QN(he) + '（' + he + '）\n' + (win ? (n.conYl || '「……這一爐，是你的好。我服。」') : (n.conWin || '「火候這東西，急不來。再來。」')) + '\n\n獲得：' + o.join('、') + (R.st && !win ? '\n失去彩頭 ' + R.st + ' ' + M.u : ''), [back(n), bye]);
 }
@@ -173,13 +174,13 @@ function verdict(n, kind, R) {
 const RID = [['千條線，萬條線，掉進河裡看不見。', ['雨', '柳', '魚線'], 0], ['有面無口，有腳無手，聽人說話，陪人喝酒。', ['桌子', '啞巴', '酒壺'], 0], ['生在山裡，死在鍋裡，藏在瓶裡，活在杯裡。', ['茶葉', '菌子', '人參'], 0], ['一口吃掉牛尾巴。（打一字）', ['告', '午', '生'], 0], ['小小一間房，只有一扇窗，唱歌又演戲，天天換花樣。', ['走馬燈', '戲台', '鳥籠'], 0],
   ['看著像座山，走近不是山，刮風它會走，下雨它先到。', ['雲', '船', '樹'], 0], ['越洗越髒，不洗能喝。', ['水', '茶碗', '抹布'], 0], ['兩人土上坐。（打一字）', ['坐', '丘', '從'], 0], ['有頭無頸，有眼無眉，無腳能走，有翅難飛。', ['魚', '蛇', '蟬'], 0], ['獨木造高樓，沒瓦沒磚頭，人在水下走，水在人上流。', ['傘', '橋', '水車'], 0], ['身穿綠衣裳，肚裡水汪汪，生的兒子多，個個黑臉膛。', ['西瓜', '蓮蓬', '青蛙'], 0], ['日落香殘，洗去凡心一點。（打一字）', ['禿', '秋', '香'], 0]];
 function game(n, note) {
-  const M = money(n), b = n.cash ? 5 : 15, left = 5 - used('m' + n.id), pay = v => { M.add(v); };
+  const M = money(n), b = n.cash ? 5 : 15, prize = n.cash ? 10 : 15, TD = XX.today, left = 5 - used('m' + n.id), pay = v => { M.add(v); };
   const end = (t, win) => { use('m' + n.id); if (win) G.addBond(n.name, 1); return game(n, t + (win > 0 ? '\n贏得 ' + b * win + ' ' + M.u : win < 0 ? '\n輸了 ' + b + ' ' + M.u : '')); };
   const lock = { disabled: left < 1 || M.have() < b, reason: left < 1 ? '今日玩夠了' : M.u + '不足' };
   let ch, t;
   if (n.game === 'rps') { t = '「剪刀、石頭、布！一把 ' + b + ' ' + M.u + '，不許賴皮。」'; ch = ['石頭', '剪刀', '布'].map((l, i) => Object.assign({ label: '出' + l, act: () => { const h = (rnd() * 3) | 0, r = (h - i + 3) % 3; if (r === 1) pay(b); else if (r === 2) pay(-b); return end('你出' + l + '，' + n.name + '出' + ['石頭', '剪刀', '布'][h] + '。', r === 1 ? 1 : r === 2 ? -1 : 0); } }, lock)); }
   else if (n.game === 'pot') { t = '「投壺。站近穩，站遠贏得多。一支箭 ' + b + ' ' + M.u + '。」'; ch = [['三步外', .72, 1], ['七步外', .42, 2], ['背身投', .2, 5]].map(([l, p, w]) => Object.assign({ label: l, note: '中者得 ' + b * w, act: () => { const ok = rnd() < p + Math.min(.1, bond(n) * .001); pay(ok ? b * w : -b); return end(ok ? '「咚」一聲，正中壺心！' : '箭擦著壺口，落在地上。', ok ? w : -1); } }, lock)); }
-  else { const q = RID[(rnd() * RID.length) | 0], o = [0, 1, 2].sort(() => rnd() - .5); t = '「猜中了，' + b * 2 + ' ' + M.u + '；猜錯了，陪我再坐一會兒。」\n\n謎面：' + q[0]; ch = o.map(i => ({ label: q[1][i], disabled: left < 1, reason: '今日猜夠了', act: () => { const ok = i === q[2]; if (ok) pay(b * 2); return end(ok ? '「對了！」' : '「不對，是『' + q[1][q[2]] + '』。」', ok ? 2 : 0); } })); }
+  else { const q = RID[(rnd() * RID.length) | 0], o = [0, 1, 2].sort(() => rnd() - .5); const paid = TD && TD.left('riddle', n.name) < 1; t = (paid ? '「彩金今天給過你了，再猜就是玩。猜錯了，陪我再坐一會兒。」' : '「今天頭一回猜中，' + prize + ' ' + M.u + '；猜錯了，陪我再坐一會兒。」') + '\n\n謎面：' + q[0]; ch = o.map(i => ({ label: q[1][i], disabled: left < 1, reason: '今日猜夠了', act: () => { const ok = i === q[2]; const g = ok && (!TD || TD.use('riddle', n.name)); if (g) pay(prize); if (ok) G.addBond(n.name, 1); return end(ok ? '「對了！」' + (g ? '\n贏得 ' + prize + ' ' + M.u : '\n今日彩金已領，交情又深了一點') : '「不對，是『' + q[1][q[2]] + '』。」', 0); } })); }
   return D(n, (note ? note + '\n\n' : '') + t, ch.concat([back(n), bye]), '今日還可玩 ' + Math.max(0, left) + ' 次・身上 ' + M.have() + ' ' + M.u);
 }
 

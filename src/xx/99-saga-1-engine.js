@@ -806,7 +806,7 @@ function tags() {
 // =====================================================================================================
 let JE = null, tab = 'main';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const TABS = [['main', '主線'], ['on', '進行中'], ['open', '可接'], ['bond', '同門'], ['folk', '人物'], ['done', '已成']], TAGSRC = [];
+const TABS = [['main', '主線'], ['today', '今日'], ['on', '進行中'], ['open', '可接'], ['bond', '同門'], ['folk', '人物'], ['done', '已成']], TAGSRC = [];
 function sect(q, extra, btn) { return '<section><h4><span>' + esc(q.name) + '</span>' + (btn || '') + '</h4><p>' + extra + '</p></section>'; }
 const VIEW = {
   main() {
@@ -829,6 +829,7 @@ const VIEW = {
     return h || '<p>眼下沒有人需要幫忙。推進主線後會有新的委託。</p>';
   },
   bond() { const z = Z(); return Object.keys(PERK).map(n => { const v = z.bond[n] | 0; return sect({ name: n + '　' + bondName(v) }, '<em>' + esc(lookOf(n).title + '・情誼 ' + v + '/100') + (v >= 45 ? '・共鳴加成 ×' + (v >= 75 ? 2 : 1) : '（45 起有共鳴加成）') + '</em><div class="bar"><i style="width:' + v + '%"></i></div>'); }).join(''); },
+  today() { return XX.today ? XX.today.view(sect, esc) : ''; },
   folk() { return XX.people ? XX.people.journal(sect, esc) : ''; },
   done() { const z = Z(), L_ = SIDE.filter(q => z.done[q.id]); return '<p>支線 ' + L_.length + '/' + SIDE.length + '</p>' + L_.map(q => sect(q, '<em>' + esc(q.line) + '</em>')).join('') + (XX.fuben ? XX.fuben.journal(sect, esc) : ''); }
 };
@@ -842,6 +843,7 @@ function openJ(t) {
       if (b.dataset.t) { tab = b.dataset.t; renderJ(); return; }
       if (a === 'close') { closeJ(); return; }
       if (a === 'walk') { closeJ(); XX.hud.go('go'); return; }
+      if (a && a.indexOf('td-') === 0 && XX.today) { if (XX.today.click(a, i)) closeJ(); else renderJ(); return; }
       if (a && a.indexOf('ppl') === 0 && XX.people) { if (XX.people.click(a, i)) closeJ(); else renderJ(); return; }
       if (a === 'track') { setTrack(i || null); if (XX.qzCity) XX.qzCity.state().track = null; save(); }
       else if (a === 'drop') { if (b.dataset.sure) abandon(i); else { b.dataset.sure = 1; b.textContent = '確定放棄？'; return; } }
