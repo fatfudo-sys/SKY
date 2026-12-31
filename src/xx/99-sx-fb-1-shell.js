@@ -56,8 +56,10 @@ function barrier(s, loops, pillars) {
   for (const [px, pz, r, H] of pillars || []) for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832, c = (i + 1) / 10 * 6.2832, x0 = s.x + px + Math.cos(a) * r, z0 = s.z + pz + Math.sin(a) * r, x1 = s.x + px + Math.cos(c) * r, z1 = s.z + pz + Math.sin(c) * r, y0 = s.y - 1, y1 = s.y + H, nx = Math.cos((a + c) / 2), nz = Math.sin((a + c) / 2); v(x0, y0, z0, nx, nz); v(x1, y0, z1, nx, nz); v(x1, y1, z1, nx, nz); v(x0, y0, z0, nx, nz); v(x1, y1, z1, nx, nz); v(x0, y1, z0, nx, nz); }
   const g = SOL.addSoupG(new Float32Array(D), 6, null, 'river:' + s.i, true); let r; while (!(r = g.next()).done); s.river = r.value || null; if (s.river) s.river.nocam = true;
 }
+// 別的露天殼也用同一道擋與同一種柵：barrier(格位, [{ p: [{ x, z 世界座標, h 世界地高, nx, nz }] }], pillars)；殼的名字放進 openAir
+const OPEN = MD.shell.openAir = new Set(['river']); MD.shell.barrier = barrier;
 // 關著的水柵：樁子只有三公尺多，二段跳加衝刺翻得過去（翻過去回不來）。關著的時候多立一道看不見的高牆，一開就拿掉
-function gateWalls() { const s = MD.live, F = MD.run && MD.run.F; if (!F || !s || !s.fl || !s.fl.shell || s.fl.shell.kind !== 'river') return; const W = s.gateWalls || (s.gateWalls = new Map());
+function gateWalls() { const s = MD.live, F = MD.run && MD.run.F; if (!F || !s || !s.fl || !s.fl.shell || !OPEN.has(s.fl.shell.kind)) return; const W = s.gateWalls || (s.gateWalls = new Map());
   for (const d of F.doors || []) { const shut = !MD.doorOpen(d.id), have = W.get(d.id); if (shut === !!have) continue; if (!shut) { SOL.removeSet(have); W.delete(d.id); continue; }
     const yaw = d.yaw || 0, hw = (d.w || 5) / 2 + .8, ux = Math.cos(yaw) * hw, uz = -Math.sin(yaw) * hw, x = s.x + d.x, z = s.z + d.z, y0 = s.y + s.o.h(d.x, d.z) - 2, y1 = y0 + 11, nx = Math.sin(yaw), nz = Math.cos(yaw), D = [];
     const v = (a, y, b) => D.push(a, y, b, nx, 0, nz); v(x - ux, y0, z - uz); v(x + ux, y0, z + uz); v(x + ux, y1, z + uz); v(x - ux, y0, z - uz); v(x + ux, y1, z + uz); v(x - ux, y1, z - uz);

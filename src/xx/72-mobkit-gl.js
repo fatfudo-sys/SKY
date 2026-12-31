@@ -215,7 +215,7 @@ void main(){
 #endif
  *pulse;}
  if(fC.w>0.){vec4 ic=dt(vP*2.7);lin=mix(lin,dec(xmLight(vec3(.72,.86,.95),normalize(N+(vec3(ic.b,ic.r,ic.g)-.5)*.5),V,vW,.12,0.,ao,sh))*1.15,fC.w*(.35+.4*ic.b));lin+=vec3(.25,.42,.55)*fre*fC.w;}
- lin=mix(lin,vec3(1.35,1.12,.92),fA.z*(.30+.55*fre));lin+=mix(vec3(.75,.5,1.),aur,.5)*ed*2.2;
+ lin=mix(lin,vec3(1.35,1.12,.92),fA.z*(.30+.55*fre));lin+=mix(vec3(.75,.5,1.),aur,fD.r>1.3?1.:.5)*ed*2.2;
  vec3 col=fog(enc(lin),vW);
 #ifdef GHOST
  float ga=clamp((vX.w>0.?vX.w:.55)*(.35+.65*pow(1.-min(abs(dot(N,V)),1.),1.3)),0.,1.)*(1.-fA.w*.5);if(fMode==15||fMode==14||fMode==16)ga=.62*(1.-vU.y*.55);o=vec4(col*ga,ga);
@@ -277,10 +277,10 @@ KIT.add = function (e, A, f) {
 function band(was, q, B) { let i = 0; while (i < B.length && q >= B[i]) i++; if (was == null || i === was || i > was + 1 || i < was - 1) return i; return i > was ? (q > B[was] * 1.08 ? i : was) : q < B[i] / 1.08 ? i : was; }
 const LB = [6.5, 26], MB = [3], SB1 = [4, 9], SH1 = [8, 5, 0], SB2 = [4, 6.5, 10, 18], SH2 = [20, 10, 5, 3, 0];
 const hashK = k => { let h = 7; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 9973; return h + 1; };
-const FB = 600e3;      // shell triangles per frame (high); nearest creatures first
+const FB = 600e3;      // shell triangles per frame (high); nearest creatures first. KIT.furK (0..1, unset = 1): a crowded place asks for fewer
 KIT.end = function () {
   // shell budget by distance (selection by repeated minimum: n is small)
-  let left = G.q > 2 ? FB * 4 : G.q > 1 ? FB : FB * .4; for (let i = 0; i < nE; i++) EN[i].dn = false; for (let k = 0; k < nE; k++) { let b = -1; for (let i = 0; i < nE; i++) if (!EN[i].dn && (b < 0 || EN[i].d < EN[b].d)) b = i; const n = EN[b]; n.dn = true; if (!n.sh) continue; const t = n.M.lods[n.sm].fur[1] / 3; if (n.sh * t > left) { if (n.sm === 0) n.sm = 1; const u = n.M.lods[n.sm].fur[1] / 3; n.sh = min(n.sh, Math.floor(left / u)); if (n.sh < 4) n.sh = 0; left -= n.sh * u; } else left -= n.sh * t; n.ord += n.sh * 2 + n.sm; }
+  let left = G.q > 2 ? FB * 4 : G.q > 1 ? FB * (KIT.furK || 1) : FB * .4; for (let i = 0; i < nE; i++) EN[i].dn = false; for (let k = 0; k < nE; k++) { let b = -1; for (let i = 0; i < nE; i++) if (!EN[i].dn && (b < 0 || EN[i].d < EN[b].d)) b = i; const n = EN[b]; n.dn = true; if (!n.sh) continue; const t = n.M.lods[n.sm].fur[1] / 3; if (n.sh * t > left) { if (n.sm === 0) n.sm = 1; const u = n.M.lods[n.sm].fur[1] / 3; n.sh = min(n.sh, Math.floor(left / u)); if (n.sh < 4) n.sh = 0; left -= n.sh * u; } else left -= n.sh * t; n.ord += n.sh * 2 + n.sm; }
   for (let i = 0; i < nE; i++) EN[i].ord += EN[i].sh ? 0 : 0;
   ORD.length = nE; for (let i = 0; i < nE; i++) { let j = i; const n = EN[i]; while (j > 0 && ORD[j - 1].ord > n.ord) { ORD[j] = ORD[j - 1]; j--; } ORD[j] = n; }
   nB = 0; let cr = 0; for (let i = 0; i < nE; i++) { const n = ORD[i], I = n.I; I[0] = n.row + n.gk; IB.set(I, i * NF); let b = nB ? BA[nB - 1] : null; if (!b || b.M !== n.M || b.key !== n.key || b.lod !== n.lod || b.sh !== n.sh || b.sm !== n.sm || b.main !== n.main) { b = BA[nB++]; b.M = n.M; b.key = n.key; b.lod = n.lod; b.sh = n.sh; b.sm = n.sm; b.main = n.main; b.first = i; b.n = 0; b.x0 = b.z0 = 1e9; b.x1 = b.z1 = -1e9; } b.n++; const r = (n.e.h || 1) * 1.6; b.x0 = min(b.x0, n.e.x - r); b.x1 = max(b.x1, n.e.x + r); b.z0 = min(b.z0, n.e.z - r); b.z1 = max(b.z1, n.e.z + r); if (n.main) cr++; }

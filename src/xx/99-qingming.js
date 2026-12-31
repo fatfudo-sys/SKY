@@ -711,7 +711,8 @@ function tileSplit(a){const T=64,tiles=new Map();const nt=a.length/30;
   return{data:out,tiles:list,rq}}
 const ROBES=[[0.90,0.88,0.82],[0.86,0.84,0.78],[0.62,0.66,0.70],[0.70,0.58,0.42],[0.55,0.45,0.35],[0.58,0.64,0.54],[0.40,0.44,0.50],[0.80,0.74,0.62],[0.70,0.40,0.32]];
 function personKind(){const r=rnd();return r<0.55?'p0':r<0.85?'p1':'p2';}
-function addWalker(P,s,o={}){AG.push({m:o.m||personKind(),P,s,dir:o.dir??(rnd()<0.5?1:-1),spd:o.spd??R(0.8,1.5),lat:o.lat??R(-2.4,2.4),col:o.col||pick(ROBES),yo:o.yo||0,ch:o.ch});}
+// wk：主要路上走動的路人（99-qz-0c 的 cfg.walk 決定留幾成）；跟著驢隊、轎、駱駝走的（自帶 spd）與林間小路上的不算
+function addWalker(P,s,o={}){AG.push({wk:o.spd==null&&(P===ROAD_MAIN||P===ROAD_BRIDGE||P===ROAD_BACK||P===ROAD_X1||P===ROAD_X2||P===ROAD_X3||P===ROAD_ZN||P===ROAD_Z70)?1:0,m:o.m||personKind(),P,s,dir:o.dir??(rnd()<0.5?1:-1),spd:o.spd??R(0.8,1.5),lat:o.lat??R(-2.4,2.4),col:o.col||pick(ROBES),yo:o.yo||0,ch:o.ch});}
 function addStand(x,z,yaw,o={}){AG.push({m:o.m||personKind(),x,z,y:o.y??heightAt(x,z),yaw,spd:0,col:o.col||pick(ROBES),ch:o.ch});}
 function buildAgents(){
   const sOf=(P,x,z)=>distPath(P,x,z)[1];

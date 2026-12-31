@@ -562,9 +562,9 @@ ${(()=>{const G=xwGroups()[0];return G?`float xwTown(vec2 p){vec2 q=min(p-vec2($
 const N=512,CELL=2,HALF=512,RN=1024,RHW=1.75;
 const QUALITY={
   low:  {s:.20, R:[10,22,42,70],  seg:[4,3,2,2],bw:.08, dpr:.75,label:'Low'},
-  med:  {s:.13, R:[14,30,58,100], seg:[5,4,3,2],bw:.063,dpr:1,  label:'Medium'},
-  high: {s:.10, R:[18,40,75,130], seg:[6,4,3,2],bw:.055,dpr:1.25,label:'High'},
-  ultra:{s:.075,R:[22,48,90,235], seg:[7,5,3,2],bw:.048,dpr:1.5,label:'Ultra'}
+  med:  {s:.237,R:[14,30,58,100], seg:[5,4,3,2],bw:.095,dpr:1,  label:'Medium'},
+  high: {s:.183,R:[18,40,75,130], seg:[6,4,3,2],bw:.083,dpr:1.25,label:'High'},
+  ultra:{s:.137,R:[22,48,90,235], seg:[7,5,3,2],bw:.072,dpr:1.5,label:'Ultra'}
 };
 let qName='med',Q=QUALITY.med;
 // [XX ultra] 極 chosen by hand (never by 自動): nothing lowers the picture at run time. The one question every module asks is XX.ultra() (docs/modules/perf.md, 極：解鎖).
@@ -2918,6 +2918,7 @@ function rimPoints(out,rnd){
       for(let b=0;b<9;b++){const back=rnd()*1.3,side=(rnd()-.5)*.9,qx=px+gx*back-gz*side,qz=pz+gz*back+gx*side;
         const edge=1-sstep(.1,1.3,back);
         out.push(qx,hBase(qx,qz),qz,rnd(),-gx*.25,1,-gz*.25,.20+.28*rnd(),-gx,-gz,edge*(.6+.4*S.g4F),-1)}}}}
+const CAPK=.3;   // the share of the cap blades drawn above Low (each chunk is sorted, so it is its first part)
 function buildCapGrass(){if(!gl||!ROCK.meshes)return;let sd=97531;const rnd=()=>{sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296};
   const list=[],nv=ROCK.meshes.length;
   let nRockOnly=-1;
@@ -2928,10 +2929,10 @@ function buildCapGrass(){if(!gl||!ROCK.meshes)return;let sd=97531;const rnd=()=>
   const all=new Float32Array(list.length+CAPG.rim.length);all.set(list,0);all.set(CAPG.rim,list.length);
   const n=all.length/12,CH=16,map=new Map();
   for(let q=0;q<n;q++){const key=Math.floor(all[q*12]/CH)+','+Math.floor(all[q*12+2]/CH)+','+(q<CAPG.rockN&&isCliffBlade(q)?1:0);(map.get(key)||map.set(key,[]).get(key)).push(q)}
-  const data=new Float32Array(all.length),chunks=[];let o=0;
-  for(const[key,L]of map){const[i,j,c]=key.split(',').map(Number);let y0=1e9,y1=-1e9;
+  const data=new Float32Array(all.length),chunks=[],ck=q=>{const v=all[q*12+3]*7.31;return v-Math.floor(v)};let o=0;   // ck: the shader's own culling number
+  for(const[key,L]of map){const[i,j,c]=key.split(',').map(Number);L.sort((a,b)=>ck(a)-ck(b));let few=0;while(few<L.length&&ck(L[few])<=CAPK)few++;let y0=1e9,y1=-1e9;
     for(const q of L){data.set(all.subarray(q*12,q*12+12),o*12);y0=Math.min(y0,all[q*12+1]);y1=Math.max(y1,all[q*12+1]);o++}
-    chunks.push({x0:i*CH,z0:j*CH,x1:(i+1)*CH,z1:(j+1)*CH,y0:y0-1,y1:y1+1.5,start:o-L.length,count:L.length,clad:c===1})}
+    chunks.push({x0:i*CH,z0:j*CH,x1:(i+1)*CH,z1:(j+1)*CH,y0:y0-1,y1:y1+1.5,start:o-L.length,count:L.length,few,clad:c===1})}
   CAPG.n=n;CAPG.chunks=chunks;
   if(!CAPG.vao){CAPG.vao=gl.createVertexArray();CAPG.buf=gl.createBuffer()}
   gl.bindVertexArray(CAPG.vao);gl.bindBuffer(gl.ARRAY_BUFFER,CAPG.buf);gl.bufferData(gl.ARRAY_BUFFER,data.byteLength?data:new Float32Array(12),gl.STATIC_DRAW);
@@ -2940,14 +2941,14 @@ let _cliffBladeEnd=0;
 function isCliffBlade(q){return q>=_cliffBladeEnd}
 function drawCapGrass(){CAPG.drawn=0;if(!S.capG||!CAPG.n||!S.facet)return;
   const R=[55,50,40,28,0][AQ.lvl];if(R<1)return;
-  const p=progs.capG;gl.useProgram(p);setCommon(p);const seg=AQ.lvl<2?4:3;
-  gl.uniform1i(p.u('uSeg'),seg);gl.uniform1f(p.u('uCapR'),R);gl.uniform1f(p.u('uCapD'),S.cgD/1.5);gl.uniform1f(p.u('uCapH'),S.cgH);gl.uniform1f(p.u('uBW'),.045);
+  const p=progs.capG;gl.useProgram(p);setCommon(p);const seg=AQ.lvl<2?4:3,all=GQ.q('grass')==='low';
+  gl.uniform1i(p.u('uSeg'),seg);gl.uniform1f(p.u('uCapR'),R);gl.uniform1f(p.u('uCapD'),S.cgD/1.5*(all?1:CAPK));gl.uniform1f(p.u('uCapH'),S.cgH);gl.uniform1f(p.u('uBW'),all?.045:.067);
   gl.bindVertexArray(CAPG.vao);gl.bindBuffer(gl.ARRAY_BUFFER,CAPG.buf);const cx=S.cam.pos[0],cz=S.cam.pos[2];
   for(const c of CAPG.chunks){if(c.clad&&!(S.g5&&S.clad))continue;
     const dx=Math.max(c.x0-cx,0,cx-c.x1),dz=Math.max(c.z0-cz,0,cz-c.z1);if(Math.hypot(dx,dz)>R)continue;
     if(!boxVisible(c.x0,c.y0,c.z0,c.x1,c.y1,c.z1))continue;
     const b=c.start*48;gl.vertexAttribPointer(0,4,gl.FLOAT,false,48,b);gl.vertexAttribPointer(1,4,gl.FLOAT,false,48,b+16);gl.vertexAttribPointer(2,4,gl.FLOAT,false,48,b+32);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,2*seg+1,c.count);stats.draws++;CAPG.drawn+=c.count}
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,2*seg+1,all?c.count:c.few);stats.draws++;CAPG.drawn+=all?c.count:c.few}
   gl.bindVertexArray(null)}
 // ===================== G5 performance profiler: A/B each feature, GPU timer (or frame time) =====================
 const PCFG=[['全部開啟',()=>{}],['關 岩壁 G5 著色',()=>{S.g5=false}],['關 立體草葉',()=>{S.capG=false}],['關 突出岩塊',()=>{S.clad=false}],

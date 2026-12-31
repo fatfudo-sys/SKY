@@ -51,7 +51,7 @@ function normBaseUrl(raw) {
 function loadCfg() {
   try {
     const raw = JSON.parse(localStorage.getItem(LS_CFG) || '{}') || {};
-    MP.url = normBaseUrl(window.XX_MP_URL || raw.url || 'https://sky.fatfudo.workers.dev');
+    MP.url = normBaseUrl(window.XX_MP_URL || 'https://sky.fatfudo.workers.dev');      // the panel does not show the address, so a stored one could never be corrected: it is not read
     MP.name = String(raw.name || (XX.player && XX.player.name) || '').trim();
     MP.room = String(raw.room || 'global').trim() || 'global';
   } catch (e) { /* storage */ }
@@ -59,7 +59,7 @@ function loadCfg() {
 
 function saveCfg() {
   try {
-    localStorage.setItem(LS_CFG, JSON.stringify({ url: MP.url, name: MP.name, room: MP.room }));
+    localStorage.setItem(LS_CFG, JSON.stringify({ name: MP.name, room: MP.room }));
   } catch (e) { /* storage */ }
 }
 
@@ -544,7 +544,7 @@ const connect = o => panelConnect(Object.assign({ name: MP.name, room: MP.room, 
 
 async function changePassword(old, next) {
   if (!MP.token) return { ok: false, message: '請先登入。' };
-  if (MP.gm) return { ok: false, message: 'GM 密碼請在 Cloudflare 的 GM_PASSWORD 更改。' };
+  if (MP.gm) return { ok: false, message: 'GM 密碼不能在遊戲裡更改。' };
   if ([...String(next).normalize('NFC')].length !== 4) return { ok: false, message: '新密碼必須剛好 4 個字元。' };
   try { const d = await api('/api/password', { name: MP.id, token: MP.token, old: String(old || ''), next: String(next) }); if (d.ok) MP.defaultPw = false; return d; }
   catch (e) { return { ok: false, message: '無法連線至伺服器。' }; }
@@ -657,7 +657,6 @@ function ensurePanel() {
   panelEl.innerHTML =
     '<div class="mp-hdr"><b>官方 MMOG 連線（道號即 ID）</b><span><button class="mp-btn" id="xxMpSocial" style="padding:2px 8px">社交</button> <button class="mp-btn" id="xxMpClose" style="padding:2px 8px">×</button></span></div>' +
     '<div class="mp-bd">' +
-      '<input id="xxMpUrl" placeholder="Worker 網址 (https://yunmeng-mp.xxx.workers.dev)">' +
       '<div class="mp-row"><input id="xxMpName" placeholder="唯一道號 / ID (2~16字)"><input id="xxMpRoom" placeholder="頻道" style="max-width:96px"></div>' +
       '<input id="xxMpPw" type="password" autocomplete="off" maxlength="8" placeholder="密碼 4 字（未設定過：0000；同一道號重連可留空）">' +
       '<div class="mp-row">' +
@@ -677,7 +676,6 @@ function ensurePanel() {
   panelEl.querySelector('#xxMpConn').addEventListener('click', () => {
     panelConnect({
       password: panelEl.querySelector('#xxMpPw').value,
-      url: panelEl.querySelector('#xxMpUrl').value,
       name: panelEl.querySelector('#xxMpName').value,
       room: panelEl.querySelector('#xxMpRoom').value
     });
@@ -714,8 +712,7 @@ function renderChat() {
 function renderPanel() {
   const el = ensurePanel();
   if (!el) return;
-  const u = el.querySelector('#xxMpUrl'), n = el.querySelector('#xxMpName'), r = el.querySelector('#xxMpRoom');
-  if (document.activeElement !== u) u.value = MP.url;
+  const n = el.querySelector('#xxMpName'), r = el.querySelector('#xxMpRoom');
   if (document.activeElement !== n) n.value = MP.name;
   if (document.activeElement !== r) r.value = MP.room;
   el.querySelector('#xxMpPwRow').style.display = MP.session && !MP.gm ? 'flex' : 'none';
