@@ -118,7 +118,7 @@ Sf surf(float sh){
   Mt a=mt(IRON,1.9,rn);float rust=smoothstep(.45,.7,dt(vP*2.7).b*.6+rn*.35+(1.-f)*.18);vec3 c=mix(vA.rgb*a.k*(.75+.5*rn),vec3(.30,.17,.11)*(.7+.6*a.h),rust*.34);
   float cd=max(1.-smoothstep(.05,.075+w,abs(abs(x)-.16)),0.)*smoothstep(.60,.64,f)*(1.-smoothstep(.93,.97,f));s.alb=mix(vA.rgb*.12,c,pl);s.alb=mix(s.alb,vB.rgb*(.7+.5*dt(vP*20.).b),cd);s.alb=mix(vA.rgb*.72,s.alb,fd);
   vec3 sl=(Bw*sign(x)*step(b.y,b.x)+Tw*sign(f-.5)*step(b.x,b.y))*rim*1.1+Tw*(-.30)+Bw*(rn-.5)*.12;s.N=bmp(N0,sl*fd+a.s*.7);s.metal=.85*pl*(1.-rust)*(1.-cd);s.rough=mix(.95,mix(.36+.3*rn,.88,rust),pl*(1.-cd));s.ao*=mix(.8,mix(.35,mix(.62,1.,smoothstep(1.,.55,f)),pl),fd);s.em+=dec(inner())*gw*(1.-pl)*2.;}
- else if(m==54){vec4 d=dt(vP*9.),e=dt(vP*2.3);s.alb=mix(vA.rgb,vB.rgb,vB.a)*(.93+.14*e.b);s.alb*=mix(vec3(1.),vec3(1.05,.95,.93),smoothstep(.45,.7,d.b));s.N=bmp(N0,nz(vP,26.,.0011)*fdt(.006));s.rough=clamp(vM.w+(d.b-.5)*.18,.08,.9);s.trans=s.alb*vX.x*vec3(.42,.16,.10);s.coat=vM.w<.3?.9:.10;s.coatR=vM.w<.3?.06:.38;s.em+=dec(vA.rgb)*vM.z*(1.3+.5*gkOf())*(.8+.4*d.b);}      // ---- skin, eyes, lips: colour from the paint, ramp t = second colour
+ else if(m==54){vec4 d=dt(vP*9.),e=dt(vP*2.3);s.alb=mix(vA.rgb,vB.rgb,vB.a)*(.93+.14*e.b);s.alb*=mix(vec3(1.),vec3(1.015,.985,.98),smoothstep(.45,.7,d.b));s.N=bmp(N0,nz(vP,26.,.0003)*fdt(.006));s.rough=clamp(vM.w+(d.b-.5)*.05,.08,.9);s.trans=s.alb*vX.x*vec3(.26,.14,.10);s.coat=vM.w<.3?.9:.10;s.coatR=vM.w<.3?.06:.38;s.em+=dec(vA.rgb)*vM.z*(1.3+.5*gkOf())*(.8+.4*d.b);}      // ---- skin, eyes, lips: colour from the paint, ramp t = second colour
  else if(m==55){                                                   // ---- [modi] pool water that has taken the shape of cloth (血相): u, v in metres (u around, v down the fall), t = 1 at the hem. Long smooth folds only, no blotches: light runs UP them; the hem breaks into drops
   float T=uTime,t=vB.a;vec2 u=vX.yz;float sd=fA.y*9.,w1=(vnoise(vec2(u.x*1.1+sd,u.y*.5-T*.10))-.5)*.5;vec2 k1=vec2(3.4,.20),k2=vec2(8.5,.34),o1=vec2(sd,T*.12),o2=vec2(sd+4.,T*.24);float ux=u.x+w1*.35,e=.03;
   float f0=vnoise(vec2(ux,u.y)*k1+o1)*.7+vnoise(vec2(ux,u.y)*k2+o2)*.3,f1=vnoise(vec2(ux+e,u.y)*k1+o1)*.7+vnoise(vec2(ux+e,u.y)*k2+o2)*.3;
@@ -132,20 +132,21 @@ Sf surf(float sh){
  else if(m==50){Mt a=mt(LACQUER,2.,0.);vec4 d=dt(vP*3.3+.4);float wr=smoothstep(.45,.62,vB.a+(d.b-.5)*.8);s.alb=mix(vA.rgb*(.7+.3*a.k),vB.rgb*(.6+.6*d.b),wr);s.N=bmp(N0,a.s*.8);s.rough=mix(.36,.8,wr);s.ao*=a.ao;s.coat=.35*(1.-wr);s.coatR=.18;}
  return s;}
 #ifndef GHOST
+${XX.npcFace.GLSL}
 void main(){
  if(vW.y<uClipY)discard;float ed=0.;if(fA.w>0.){float n=dt(vP*2.1/max(1.,mkU.y)+fA.y).b*.7+dt(vP*6.3/max(1.,mkU.y)).r*.3,t=fA.w*1.12-.06;if(n<t)discard;ed=1.-smoothstep(t,t+.045,n);}
  V=normalize(uCam-vW);N0=normalize(vN);R0=normalize(vR+1e-6);int m=int(fG.w);bool thinM=(m>=39&&m<=42)||m==45||m==46||m==55;if(thinM&&dot(N0,V)<0.){N0=-N0;R0=-R0;}
  Tr=vC-R0*dot(vC,R0)+vec3(1e-4,2e-4,0.);Tr=normalize(Tr-R0*dot(Tr,R0));Br=cross(R0,Tr);Tw=vT-N0*dot(vT,N0)+vec3(1e-4,2e-4,0.);Tw=normalize(Tw-N0*dot(Tw,N0));Bw=cross(N0,Tw);gPx=length(fwidth(vP))*.7;
- float sh=treeSh1(vW,thinM&&dot(N0,uL)<0.?-N0:N0);Sf s=surf(sh);if(s.al<.04)discard;
+ bool skin=m==54&&mkU.w>.5&&vM.z<.002;float sh=treeSh1(skin?nfAt(vW):vW,thinM&&dot(N0,uL)<0.?-N0:N0);Sf s=surf(sh);if(s.al<(mkU.w>.5?.5:.04))discard;
  vec3 alb=s.alb*(.93+.14*fract(fA.y*7.13));vec3 tc=fB.rgb/max(dot(fB.rgb,vec3(.33)),.2);float lum=dot(alb,vec3(.3,.55,.15));alb=lum+(alb-lum)*fC.x;alb*=mix(vec3(1.),tc,max(fB.w,0.)*.34);float fz=frOf();if(fz>0.)alb=mix(alb,vec3(.62,.78,.88),fz*.75);
- vec3 lin=s.trans.r+s.trans.g+s.trans.b>.001?dec(xmLightT(alb,s.N,V,vW,s.rough,s.ao,sh,s.trans)):dec(xmLight(alb,s.N,V,vW,s.rough,s.metal,s.ao,sh));
- if(s.coat>0.)lin+=dec(xmLight(vec3(0.),normalize(mix(s.N,N0,m==43?.35:.5)),V,vW,s.coatR,0.,s.ao,sh))*s.coat;lin+=s.em;
+ vec3 lin=skin?dec(nfLamp(nfSkin(alb,s.N,V,vR.z,sh,s.ao),vW,s.N)):s.trans.r+s.trans.g+s.trans.b>.001?dec(xmLightT(alb,s.N,V,vW,s.rough,s.ao,sh,s.trans)):dec(xmLight(alb,s.N,V,vW,s.rough,s.metal,s.ao,sh));
+ if(s.coat>0.&&!skin)lin+=dec(xmLight(vec3(0.),normalize(mix(s.N,N0,m==43?.35:.5)),V,vW,s.coatR,0.,s.ao,sh))*s.coat;lin+=s.em;
  float fre=pow(1.-clamp(dot(N0,V),0.,1.),3.),pu=.72+.28*sin(uTime*2.6+fA.y*20.);vec3 aur=dec(fD.rgb);
  if(fC.y>.03){vec4 w4=dt(vP*1.9+fA.y),vn=dt(vP*.42+(w4.b-.5)*.10+fA.y);float vw=.05+gPx*2.2,vv=smoothstep(vw,vw*.25,vn.a)+.22*smoothstep(vw*4.,0.,vn.a);vv*=min(1.,.06/vw)*smoothstep(.44,.60,dt(vP*.55+.4+fA.y).b);lin+=aur*vv*min(fC.y,.5)*4.5*pu;}
  if(fC.z!=0.)lin+=(fC.z>0.?vec3(1.,.62,.18):vec3(.55,.28,1.))*fre*abs(fC.z)*.16*pu;
  if(fz>0.){vec4 ic=dt(vP*2.7);lin=mix(lin,dec(xmLight(vec3(.72,.86,.95),normalize(N0+(vec3(ic.b,ic.r,ic.g)-.5)*.5),V,vW,.12,0.,s.ao,sh))*1.15,fz*(.35+.4*ic.b));lin+=vec3(.25,.42,.55)*fre*fz;}
  lin=mix(lin,vec3(1.35,1.12,.92),fA.z*(.30+.55*fre));lin+=mix(vec3(.75,.5,1.),aur,fD.r>1.3?1.:.5)*ed*2.2;
- o=vec4(fog(enc(lin),vW),s.al);}
+ o=vec4(fog(enc(lin),vW),mkU.w>.5?(skin?uLkMark:1.):s.al);}
 #endif`;
 
 // ---- spirit volumes: a hull (unit sphere stretched to mkVr around mkVc) whose inside is raymarched through the 64³ detail volume ----
@@ -187,13 +188,16 @@ function build() {
 }
 function use(p) { gl.useProgram(p); setCommon(p); IO.bindTex(); }
 function uni(p, b) {
-  const M = b.M, D = M.def, V = D.variants && D.variants[b.key]; gl.uniform4f(p.u('mkU'), G.q, D.fade || 1, 1, 0);
+  const M = b.M, D = M.def, V = D.variants && D.variants[b.key]; gl.uniform4f(p.u('mkU'), G.q, D.fade || 1, 1, D.folk ? 1 : 0);      // w：活人的皮膚，和鎮上的人同一種膚光（nfSkin）
   let l = p.u('mkGr[0]') || p.u('mkGr'); if (l) { let a = M.grain; if (!a) { a = M.grain = new Float32Array(64 * 3); M.b.bones.forEach((x, i) => { const f = norm3(x.grain || x.flow || [0, 1, 0]); a[i * 3] = f[0]; a[i * 3 + 1] = f[1]; a[i * 3 + 2] = f[2]; }); } gl.uniform3fv(l, a); }
   if (l = p.u('mkGl')) { const g = V && V.glow || D.glow || [0, 0, 0, 0]; gl.uniform4f(l, g[0], g[1], g[2], g[3] == null ? 1 : g[3]); }
   if (l = p.u('mkVc')) { const v = Object.assign({}, D.vol, V && V.vol); gl.uniform3fv(l, v.c || [0, 0, 0]); gl.uniform3fv(p.u('mkVr'), v.r || [1, 1, 1]); gl.uniform4f(p.u('mkVk'), v.kind || 1, v.dens || 3, v.freq || 1, v.speed || .5); gl.uniform3fv(p.u('mkC0'), v.c0 || [1, 1, 1]); gl.uniform3fv(p.u('mkC1'), v.c1 || [1, 1, 1]); gl.uniform3fv(p.u('mkC2'), v.c2 || [1, 1, 1]); }
 }
 KIT.matDraw = function (refl) {
-  let on = false; for (let i = 0; i < IO.n; i++) { const b = IO.BA[i]; if (!b.main || !b.M.def.mats) continue; if (!on) { on = true; use(pS); } IO.ready(b); IO.inst(b, 1); uni(pS, b); IO.go(b, b.M.lods[refl ? max(1, b.lod) : b.lod].solid, b.n); }
+  // people (folk) write the picture's alpha: it carries the skin mark (36-post keeps its grey shade off faces). A mark of .97 must not thin out the samples, so alpha to coverage is off for them
+  const ms = !refl && gl.isEnabled(gl.SAMPLE_ALPHA_TO_COVERAGE); let on = false, fk = false; for (let i = 0; i < IO.n; i++) { const b = IO.BA[i]; if (!b.main || !b.M.def.mats) continue; if (!on) { on = true; use(pS); }
+    const f = !refl && !!b.M.def.folk; if (f !== fk) { fk = f; gl.colorMask(true, true, true, f); if (ms) f ? gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE) : gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); } IO.ready(b); IO.inst(b, 1); uni(pS, b); IO.go(b, b.M.lods[refl ? max(1, b.lod) : b.lod].solid, b.n); }
+  if (fk) { gl.colorMask(true, true, true, false); if (ms) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); }
 };
 KIT.matGhosts = function () {
   let on = false; for (let i = 0; i < IO.n; i++) {

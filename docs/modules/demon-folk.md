@@ -52,7 +52,7 @@ F.cast[kind]        // 身子的 model 名；F.bodies[model] = { P, style, scale
 
 ## 身子怎麼組
 
-`def(種類, 名, { P, style, scale, make })`。`P`：`sex`、`face`（99-qz-0a 的臉 m m2 m3 m4 o f f2 f3 of）、`skin`、`sh` 肩寬、`wd` 腰身、`skirt` 裙長、`long`（三節裙）、`seed`、`dual`、`shield`、`old`、`grey`、`stub`、`scar`、`mark`（1 朱印、2 發光）、`eye`、`tip`（兵器要離地的點，沿柄的公尺數）。
+`def(種類, 名, { P, style, scale, make })`。`P`：`sex`、`face`（99-qz-0a 的臉 m m2 m3 m4 o f f2 f3 of；同一類有兩三張，照 `seed` 挑，見 a0 的 `KIN`）、`fierce` 兇相 0–1（不寫就由眼的開合決定）、`skin`、`sh` 肩寬、`wd` 腰身、`skirt` 裙長、`long`（三節裙）、`seed`、`dual`、`shield`、`old`、`grey`、`stub`、`scar`、`mark`（1 朱印、2 發光）、`eye`、`tip`（兵器要離地的點，沿柄的公尺數）。
 `make` 裡先 `H.bones`，再一件一件加；每件都是 generator，用 `yield*`。
 
 - 貼在布上的東西一律走 `H.band`（面 + 路徑 + 寬度），不會穿、不會浮。
