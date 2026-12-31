@@ -11,7 +11,7 @@ const DY = { zen: [.115, .034, .046], hor: [.40, .085, .075], hs: [.62, .15, .09
 const AM = [0, 0, 0], SU = [0, 0, 0], T = [0, 0, 0];
 A.light = l => {
   A.k = 0; const e = S.cam && S.cam.pos; if (!e || !l.amb || !l.sun || !l.hor || IN && IN.active) return; const d = A.d = hyp(e[0], e[2]), f = W.phase === 'boat' ? 1 : (1 - sst(120, 300, d)) * sst(60, 110, e[1]); if (f <= 0) return;
-  const k = A.k = W.skyK * f, o = A.out * .25 * f * (1 - k), n = l.night == null ? 1 - sst(-10, -1, l.alt) : l.night;
+  const k = A.k = W.skyK * f, o = A.out * .25 * f * (1 - k), n = Math.max(l.night == null ? 1 - sst(-10, -1, l.alt) : l.night, W.phase === 'boat' ? .72 : 0);      // 船上那一段總是暗的：燈才看得見
   const to = (v, q, w) => { for (let i = 0; i < 3; i++) v[i] += (lerp(DY[q][i], NT[q][i], n) - v[i]) * w; };
   if (o > .002) { to(l.hor, 'hor', o); to(l.horSun, 'hs', o); }
   if (k < .002) return; const pal = XX.atmo && XX.atmo.palette, tier = W.q();
@@ -28,11 +28,11 @@ const DF = `in vec3 vN;in vec3 vW;out vec4 o;uniform float xK;uniform float xN1;
 float rg(vec2 q){return 1.-abs(vnoise(q)*2.-1.);}
 void main(){float sd=lz(texelFetch(uSceneD,ivec2(gl_FragCoord.xy),0).r),z=lz(gl_FragCoord.z);if(z>sd)discard;vec3 n=normalize(vN);float h=clamp(vN.y,0.,1.),t=uTime;
  float fall=smoothstep(1.02-xK*1.35,1.30-xK*1.35,h);if(fall<.004)discard;
- float a=atan(n.x,n.z)*7.639;float s=length(n.xz);vec2 p=mix(vec2(a,h*9.),n.xz*9.,smoothstep(.55,.30,s));   // 近天頂換成平面座標，紋路才不會擠成一點；一圈 48 格，接得起來
+ vec2 dir=n.xz/max(length(n.xz),1e-3),p=dir*acos(clamp(n.y,-1.,1.))*4.9;   // 以天頂為中心攤平：沒有接縫，紋路也不會在頭頂擠成一點
  vec2 w=vec2(vnoise(p*.55+t*.035),vnoise(p*.55+7.3-t*.028))*2.2;
  float v=rg(p*.62+w+vec2(0.,t*.05)),v2=rg(p*1.55-w*.8+vec2(3.1,t*.09));
  float vein=pow(v,9.)*.95+pow(v2,14.)*.34*smoothstep(.35,.9,v);
- float body=vnoise(p*vec2(.9,.22)+vec2(0.,t*.10)+w*.4);          // 往下淌的一條一條
+ float body=vnoise(dir*6.8*smoothstep(1.,.8,h)+vec2(h*1.6+t*.03,t*.05)+w*.3);          // 往下淌的一條一條
  float base=exp(-h*5.5),beat=.86+.14*sin(t*1.9)*sin(t*.63);
  vec3 dk=mix(vec3(.22,.022,.026),vec3(.085,.010,.018),h),lt=vec3(.86,.115,.060);dk*=xN1;lt*=mix(.62,1.,xN1);
  float al=(.34+.30*body+.26*base)*(.55+.45*smoothstep(.0,.05,h)*1.)*fall;

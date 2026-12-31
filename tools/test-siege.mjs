@@ -2,6 +2,7 @@
 // Automatic test of the siege machinery (docs/modules/wei.md 「圍山」): the closed scene, its sky, and every step kind of src/xx/99-sw-wei-0…9.
 //   node tools/test-siege.mjs [--file built.html] [--out DIR] [--only core,gate,catch,jobs,under,run,hush,chase,films,fight,places,hours,words,perf,reload] [--v]      exit 1 when a check fails
 // The clock is virtual and the simulation is stepped by hand. LOOK_PATIENCE=6 for a busy machine.
+// 'palette full' is left out: the page is stepped much faster than it draws, so looks never grow old enough to be evicted (see tools/test-spawn.mjs).
 // Each part takes about a minute. The steps come from the debug entry XX.wei.debug.play(kind) (99-sw-wei-a-debug.js), never from the story.
 // Parts: core (in, out in every way, and nothing left behind) · gate (the hidden step is never touched from outside) · catch · jobs (carry, count, both) · under (passage, cellar, props, bandage)
 //        run (timed, past, calm) · hush · chase · films (ferry, fleet) · fight (stand, keep, hook, fail text) · places (every coordinate) · hours · words · perf (draw calls, ten times in and out) · reload (the page itself)
@@ -52,7 +53,7 @@ const { chromium } = require('playwright');
 const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
 try {
   const page = await br.newPage({ viewport: { width: +(A.w || 640), height: +(A.h || 360) } });
-  page.on('console', m => { if (m.type() === 'error' && !/unknown step kind nobody|saga\.ext\.broken/.test(m.text()) && !/Failed to load resource|fonts\.g|net::ERR_/.test(m.text())) errs.push('console: ' + m.text().slice(0, 700)); });
+  page.on('console', m => { if (m.type() === 'error' && !/palette full|unknown step kind nobody|saga\.ext\.broken/.test(m.text()) && !/Failed to load resource|fonts\.g|net::ERR_/.test(m.text())) errs.push('console: ' + m.text().slice(0, 700)); });
   page.on('pageerror', e => errs.push('pageerror: ' + String(e.stack || e).slice(0, 600)));
   await page.addInitScript({ path: path.join(ROOT, 'tools/perf-inject.js') });
   const until = async (f, ms, m) => { const t = Date.now(); for (;;) { if (await page.evaluate(f)) return; if (Date.now() - t > ms) throw new Error(m); await sleep(300); } };

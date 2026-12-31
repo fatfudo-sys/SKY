@@ -77,7 +77,7 @@ G.kind('weiGate', {
 });
 function ask() { const pw = tryq(() => XX.realm.P(), 99); return G.pages('山門', ['門裡的天是紅的。\n你往前走，就要走到這一段打完。中途想出來，隨時可以。' + (pw < 25 ? '\n\n山上的事不小，準備好再去。' : '')], [{ label: '進去', pri: true, act: () => { setTimeout(() => W.enter(), 0); return null; } }, { label: '再等一下', leave: true, act: () => null }]); }
 
-// ---- 山上的人：都不在，只留幾個弟子。用自己的旗標（weiHide、weiAway），收回時一個都不會漏 ----
+// ---- 山上的人：都不在，只留神道兩旁與山門持兵器的弟子；來應選的、比武台邊看熱鬧的都走了。用自己的旗標（weiHide、weiAway），收回時一個都不會漏 ----
 let hid = [], cr = [];
 const KEEP = [4, 4, 8, 12, 12], up = o => o.y > LOW && hyp(o.x, o.z) < FAR, ours = f => f.sagaFig || f.mate || f.interior || f.lover || f.wei, OK = /^(saga_|wei)/;
 function crowd() {
@@ -85,7 +85,7 @@ function crowd() {
   if (!W.on) { for (const f of hid) f.weiHide = false; hid = []; for (const o of L) if (o.weiAway) o.weiAway = false; for (const [k, v] of cr) tryq(() => B.fig.set(B.crowd[k], { vis: v })); cr = []; return; }
   if (ES) for (const f of ES.figures) { const h = !ours(f) && up(f) && f.T && f.T.model === 'human'; if (h && !f.weiHide) { f.weiHide = true; hid.push(f); } else if (!h && f.weiHide) { f.weiHide = false; hid.splice(hid.indexOf(f), 1); } } hid = hid.filter(f => !f.dead || ES.figures.indexOf(f) >= 0);
   for (const o of L) o.weiAway = !OK.test(o.id || '') && !(IN && IN.active);
-  if (B && B.crowd && B.fig && !cr.length) { let n = KEEP[W.q()]; for (const k in B.crowd) { const f = B.fig.get(B.crowd[k]); if (!f || !/^(disciple|guard)/.test(k)) continue; if (n-- > 0) continue; cr.push([k, f.vis]); B.fig.set(B.crowd[k], { vis: false }); } }
+  if (B && B.crowd && B.fig && !cr.length) { let n = KEEP[W.q()]; for (const k of Object.keys(B.crowd).sort((a, b) => /^guard/.test(b) - /^guard/.test(a))) { const f = B.fig.get(B.crowd[k]); if (!f || !/^(disciple|guard|cand)/.test(k)) continue; if (/^(guard|disciple[0-5])/.test(k) && n-- > 0) continue; cr.push([k, f.vis]); B.fig.set(B.crowd[k], { vis: false }); } }
 }
 
 // ---- 倒下、存檔、傳送 ----
@@ -105,7 +105,7 @@ let done = false; XX.on('sagaDone', id => { if (W.on && id === W.id) done = true
 let B1 = null, B2 = null;
 function pill(on) {
   if (on && !B1) {
-    const s = D.createElement('style'); s.textContent = `#weiOut{position:fixed;z-index:24;display:none;align-items:center;gap:7px;min-height:44px;min-width:44px;padding:5px 14px 5px 9px;color:#f6ead0;font:400 17px/1 "Kaiti TC","STKaiti","DFKai-SB","BiauKai","KaiTi","Noto Serif TC",serif;letter-spacing:.1em;background:rgba(44,14,14,.76);border:1px solid rgba(214,110,84,.7);border-radius:23px;cursor:pointer;left:calc(14px + env(safe-area-inset-left));top:calc(238px + env(safe-area-inset-top));touch-action:manipulation}#weiOut.on{display:flex}#weiOut svg{width:24px;height:24px}#weiOut:hover{background:rgba(92,28,24,.92)}#weiOut:focus-visible{outline:2px solid #f0d790;outline-offset:2px}body:is(.xh-modal,.bt-scene,.wei-film) #weiOut{opacity:0;pointer-events:none}@media (max-height:480px){#weiOut{top:calc(150px + env(safe-area-inset-top))}}`; D.head.appendChild(s);
+    const s = D.createElement('style'); s.textContent = `#weiOut{position:fixed;z-index:24;display:none;align-items:center;gap:7px;min-height:44px;min-width:44px;padding:5px 14px 5px 9px;color:#f6ead0;font:400 17px/1 "Kaiti TC","STKaiti","DFKai-SB","BiauKai","KaiTi","Noto Serif TC",serif;letter-spacing:.1em;background:rgba(44,14,14,.76);border:1px solid rgba(214,110,84,.7);border-radius:23px;cursor:pointer;left:calc(14px + env(safe-area-inset-left));top:calc(238px + env(safe-area-inset-top));touch-action:manipulation}#weiOut.on{display:flex}#weiOut svg{width:24px;height:24px}#weiOut:hover{background:rgba(92,28,24,.92)}#weiOut:focus-visible{outline:2px solid #f0d790;outline-offset:2px}body:has(#xhHint.on) #weiOut{top:calc(150px + env(safe-area-inset-top))}body:is(.xh-modal,.bt-scene,.wei-film) #weiOut{opacity:0;pointer-events:none}@media (max-height:480px){#weiOut{top:calc(150px + env(safe-area-inset-top))}}`; D.head.appendChild(s);
     B1 = D.createElement('button'); B1.type = 'button'; B1.id = 'weiOut'; B1.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#f0c090" stroke-width="1.7" aria-hidden="true"><path d="M4 21V8q8-6 16 0v13M9 21v-8h6v8"/><path d="M2 9q10-7 20 0" /></svg><span>離開圍山</span>'; B1.addEventListener('click', e => { e.stopPropagation(); B1.blur(); W.ask(); }); for (const ev of ['pointerdown', 'mousedown', 'touchstart']) B1.addEventListener(ev, e => e.stopPropagation(), { passive: true }); D.body.appendChild(B1);
     const ls = D.querySelector('#xhPause .ls'); if (ls) { B2 = D.createElement('button'); B2.type = 'button'; B2.className = 'xh-btn wide'; B2.dataset.a = 'weiout'; B2.textContent = '離開圍山'; B2.addEventListener('click', e => { e.stopPropagation(); tryq(() => XX.ui.close()); W.ask(); }); ls.insertBefore(B2, ls.children[1] || null); }
   }

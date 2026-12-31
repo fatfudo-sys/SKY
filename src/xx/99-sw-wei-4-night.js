@@ -9,7 +9,7 @@ const G = XX.saga, I = G._int, P = S.player, D = document, hyp = Math.hypot, PI 
 // ---- 時辰 ----
 const H = { s: null, h: 0, t: 0, need: null };
 // 封山那幾回的時辰：圍山裡面照這張表；外面的步驟只在那一步的地方 120 公尺內。步驟自己寫 hour 就用它的
-const HR = { c4_5: () => 12.2, c4_6: s => (s < 2 ? 21.5 : 23), c4_7: () => 1.5, c4_8: s => (s ? null : 4.6), c4_9: () => 20.5, c4_10: s => (s < 2 ? 18.6 : 5.6), c4_13: s => (s < 2 ? 18.4 : null) }, pt = { x: 0, z: 0 };
+const HR = { c4_5: () => 12.2, c4_6: s => (s < 2 ? 21.5 : 23), c4_7: () => 1.5, c4_8: s => (s ? null : 4.6), c4_9: () => 20.5, c4_10: s => (s < 2 ? 19.2 : 4.7), c4_13: s => (s < 2 ? 18.4 : null) }, pt = { x: 0, z: 0 };
 const spotOf = st => { let p = st.at || st.npc && String(st.npc).split('@')[1] || st.path && st.path[0]; if (!p) return null; p = String(p).replace(/^=/, ''); try { const q = G.place(p); pt.x = q.x; pt.z = q.z; return pt; } catch (e) { return null; } };
 function want() {
   if (H.need != null) return H.need; const z = G.state, st8 = XX.state; if (st8 !== 'play' && st8 !== 'menu' && st8 !== 'paused') return null; const wei = XX.wei, inn = !!(wei && wei.on), id = inn ? wei.id : G.cur && G.cur(), a = id && z.on[id]; if (!a) return null;
