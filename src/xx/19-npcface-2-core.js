@@ -175,7 +175,9 @@ const SUN=[0,0,0];
 function light(p){
   const C=window.HERO&&HERO.cfg||{},a=L.amb,s=L.sun,g=XX.npcFace.gain;for(let i=0;i<3;i++)SUN[i]=a[i]*.42+s[i]*.8;const l=max(SUN[0]*.3+SUN[1]*.59+SUN[2]*.11,.02),k=max(1,(C.face||.57)/l)*min(1,(C.sunMax||.84)/l),t=k>1.01?.35:0;
   for(let i=0;i<3;i++)SUN[i]=min(1.35,SUN[i]*k+(l-SUN[i])*k*t);
-  const q=XX.SKIN.light(SUN,a,L.night||0,g);gl.uniform3fv(p.u('uLkKey'),q.key);gl.uniform3fv(p.u('uLkSky'),q.sky);gl.uniform3fv(p.u('uLkGnd'),q.gnd);const m=p.u('uLkMark');if(m)gl.uniform1f(m,SF.ct?.963:1);
+  const q=XX.SKIN.light(SUN,a,L.night||0,g);
+  if(XX.modi&&XX.modi.run&&!p.u('uLmC')){const m=max(SUN[0]*.3+SUN[1]*.59+SUN[2]*.11,.02);for(let i=0;i<3;i++){const f=.88*(1+(SUN[i]/m-1)*.8);q.sky[i]*=f;q.gnd[i]*=f;q.key[i]*=.92;}} // 副本裡的守軍（青州的人偶，不讀燈的光場）：天光偏白又很亮，火盆旁的臉會白得像粉；背光面跟著火光暖一點、收一點
+  gl.uniform3fv(p.u('uLkKey'),q.key);gl.uniform3fv(p.u('uLkSky'),q.sky);gl.uniform3fv(p.u('uLkGnd'),q.gnd);const m=p.u('uLkMark');if(m)gl.uniform1f(m,SF.ct?.963:1);
 }
 /** 五官的曲線（頭的公尺），給不用貼圖、直接用網格做五官的人偶（魔宗的人）：眼皮 up/lo(t)、眉 brow(t)→[x, y, 半寬]、唇 lip(t)→[x, 口線 y, 上唇頂, 下唇底]；t 0…1 由內而外（唇 −1…1） */
 function shape(id,o={}){
