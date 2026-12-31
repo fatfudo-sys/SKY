@@ -436,6 +436,7 @@ body.xh-ink #xhTitle .ink{display:block}
 .xh-mi:hover::after{transform:rotate(225deg) scale(1.2);background:#ecd391}
 .xh-mi.first{font-size:25px}
 #xhTitle .q{display:flex;align-items:center;gap:12px;padding:10px 0 0 34px;font:600 15px/1 ${SERIF};letter-spacing:.3em;color:var(--ink2)}
+#xhTitle .qq{display:contents}
 #xhTitle .ft{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));font:500 12px/1.6 ${SERIF};letter-spacing:.24em;color:rgba(255,248,232,.92);text-shadow:0 1px 3px #000;text-align:right}
 .xh-modebox{margin:0 0 8px 34px;padding:8px 10px;border-radius:8px;background:rgba(244,237,221,.84);border:1px solid rgba(110,84,40,.42);display:flex;flex-direction:column;gap:6px;max-width:296px;box-shadow:0 4px 14px rgba(0,0,0,.14)}
 .xh-modes{display:flex;gap:6px}
@@ -682,7 +683,7 @@ body.xh-ink #xhTitle .ink{display:block}
   #xhTitle .menu{left:0;right:0;bottom:9vh;align-items:center}
   #xhTitle:has(#xhMmoCfg.on) .name{font-size:clamp(28px,5vh,44px)}#xhTitle:has(#xhMmoCfg.on) .sub{display:none}
   .xh-mi{font-size:19px;padding:8px 30px;text-align:center}.xh-mi.first{font-size:22px}.xh-mi::after{left:8px}
-  #xhTitle .q{padding:10px 0 0}#xhTitle .ft{left:0;right:0;text-align:center;bottom:max(34px,env(safe-area-inset-bottom));color:var(--ink2);text-shadow:none}
+  #xhTitle .q{padding:10px 0 0}#xhTitle .qq{display:flex;gap:22px}#xhTitle .ft{left:0;right:0;text-align:center;bottom:max(34px,env(safe-area-inset-bottom));color:var(--ink2);text-shadow:none}
 }
 @media (max-height:520px){
   #xhTL{transform:scale(.8)}#xhTR{transform:scale(.72)}${NT} #xhTg{top:6px}
@@ -692,7 +693,7 @@ body.xh-ink #xhTitle .ink{display:block}
   .bk-fh{padding:4px 14px 2px}.bk-fh .n{font-size:16px}.bk-fh .d{-webkit-line-clamp:1}
   .bk-n{width:80px}.bk-n .ic{width:44px;height:44px}.bk-n .nm{font-size:11px;letter-spacing:0}
   .xh-ph{padding:8px 54px 4px 16px}
-  #xhTitle .menu{bottom:6vh}.xh-mi{font-size:17px;padding:5px 30px}.xh-mi.first{font-size:19px}
+  #xhTitle .qq{display:flex}#xhTitle .qq .q4{padding-left:20px}#xhTitle .menu{bottom:6vh}.xh-mi{font-size:17px;padding:5px 30px}.xh-mi.first{font-size:19px}
 }
 @media (max-height:520px){${NT} #xhTg{top:6px!important}${NT} #xhBoss{top:4px!important;width:min(420px,calc(100vw - 420px))}${NT} #xhBoss.on~#xhTg{top:64px!important}}
 #xhMid:has(#xhRealm.on) #xhBanner{opacity:0!important}
@@ -1642,8 +1643,8 @@ function closeModal(keepState) {
 }
 mEl.addEventListener('click', guard(e => { if (M.cur === 'talk' && e.isTrusted && tkMash()) return; closeModal(); }, 'backdrop'));
 function openOver(name) { closeOver(); const p = M.panels[name]; if (!p) return; M.over = name; try { p.open && p.open(); } catch (e) { XX.logErr('hud.over', e); } p.el.classList.add('on'); oEl.classList.add('on'); }
-function closeOver() { if (!M.over) return; M.panels[M.over].el.classList.remove('on'); M.over = null; oEl.classList.remove('on'); }
-oEl.addEventListener('click', guard(closeOver, 'over'));
+function closeOver() { if (!M.over) return; const p = M.panels[M.over]; p.el.classList.remove('on'); M.over = null; oEl.classList.remove('on'); try { p.close && p.close(); } catch (e) { XX.logErr('hud.over', e); } }
+oEl.addEventListener('click', guard(() => { const p = M.panels[M.over]; if (p && p.hold && p.hold()) return; closeOver(); }, 'over'));      // hold: a stray click does not close it
 let confirmCb = null;
 const cfEl = panel('xhConfirm', '<div class="msg"></div><div class="bt"><button type="button" class="xh-btn pri" data-a="y"></button><button type="button" class="xh-btn" data-a="n">再想想</button></div>', oEl);
 M.panels.confirm = { el: cfEl };
@@ -1719,7 +1720,20 @@ function mkSeg(parent, items, get, set) {
   const o = { sync() { const c = get(); for (const [b, v] of bs2) b.classList.toggle('on', v === c); } }; segs.push(o); o.sync(); return el;
 }
 function syncSegs() { for (const s of segs) s.sync(); D.body.classList.toggle('xh-ultra', isUltra()); }
-function setQ(v) { try { applyQ(v); SET.quality = v; saveSet(); updQInfo(); ultraNote(); } catch (e) { XX.logErr('hud.quality', e); } }
+function setQ(v) { try { applyQ(v); SET.quality = v; if (SET.fpsT !== undefined) { delete SET.fpsT; applyFpsT(); } saveSet(); updQInfo(); ultraNote(); } catch (e) { XX.logErr('hud.quality', e); } }
+// 一鍵測效能（80-p-perfpick.js）：六個畫面設定一次讀、一次寫。沒有的鍵就是預設值，寫回去時也不留
+const GFK = ['quality', 'fsr', 'rscale', 'gq', 'dynRes', 'fpsT'];
+function applyFpsT() { try { if (XX.setFrameTarget) XX.setFrameTarget(SET.fpsT || null); } catch (e) { XX.logErr('hud.fpsT', e); } }
+const gfx = {
+  keys: GFK,
+  get() { const o = {}; for (const k of GFK) if (SET[k] !== undefined) o[k] = k === 'gq' ? Object.assign({}, SET.gq) : SET[k]; return o; },
+  put(o) {
+    for (const k of GFK) if (o[k] === undefined) delete SET[k]; else SET[k] = k === 'gq' ? Object.assign({}, o.gq) : o[k];
+    const q = SET.quality || null; if (q === 'auto') applyQ('auto'); else { XX.qualityAuto = false; if (engQ() !== (q || bootQ)) XX.setQuality(q || bootQ); }
+    for (const g of GQ.KEYS) GQ.set(g, SET.gq && SET.gq[g] || null);
+    applyFpsT(); applyRScale(SET.rscale); applyF(SET.fsr); applyDynRes(SET.dynRes !== false); saveSet(); updQInfo(); syncSegs();
+  }
+};
 // 「極」：選了就說一次（標題、暫停選單、或帶著舊設定進遊戲時），之後不再提
 function ultraNote() {
   if (!isUltra() || SET.ultraNote) return; SET.ultraNote = 1; saveSet();
@@ -1766,7 +1780,7 @@ const tEl = h('div', null, '<div class="ink"></div><div class="veil"></div><div 
         '<label id="xhMmoCopyRow"><input type="checkbox" id="xhMmoCopy" checked> 新道號：以單機存檔入服</label>' +
       '</div>' +
     '</div>' +
-    '<button type="button" class="xh-mi" data-a="cont">繼續修行</button><button type="button" class="xh-mi" data-a="new">開始修行</button><button type="button" class="xh-mi" data-a="help">操作說明</button><div class="q"><span>畫質</span></div><div class="q q2"><span>升頻</span></div><div class="q q3"><span>全屏</span></div><div class="q q4"><span>水墨</span></div></div>' +
+    '<button type="button" class="xh-mi" data-a="cont">繼續修行</button><button type="button" class="xh-mi" data-a="new">開始修行</button><button type="button" class="xh-mi" data-a="help">操作說明</button><div class="q"><span>畫質</span></div><div class="q q2"><span>升頻</span></div><div class="qq"><div class="q q3"><span>全屏</span></div><div class="q q4"><span>水墨</span></div></div></div>' +
   '<div class="ft">雲夢仙途・試煉卷</div>', D.body);
 tEl.id = 'xhTitle'; shield(tEl);
 const mmoNameEl = $('#xhMmoName', tEl), mmoRoomEl = $('#xhMmoRoom', tEl), mmoCopyEl = $('#xhMmoCopy', tEl), mmoCfgEl = $('#xhMmoCfg', tEl), mmoCopyRowEl = $('#xhMmoCopyRow', tEl), mmoPwEl = $('#xhMmoPw', tEl), mmoMsgEl = $('#xhMmoMsg', tEl);
@@ -1915,6 +1929,7 @@ function runPlan() {
   if ((XX.save.mode === 'mmog') !== (p.mode === 'mmog')) return;
   const go = guard(() => {
     if (XX.state !== 'title') return;
+    if (p.act === 'perf') { if (XX.perfPick) XX.perfPick.open('start', p.w); return; }      // 重新測試：回到剛載入的標題畫面再測
     if (p.mode === 'mmog' && !(XX.mp && XX.mp.resume && XX.mp.resume(p.sess))) return;
     syncTitleMode();
     if (p.act === 'cont') waitHero(() => doStart(false)); else if (p.opt) doStart(true, Object.assign({ noReload: true }, p.opt)); else newGame();
@@ -1952,7 +1967,7 @@ XX.tick.push(function hudTitleCam(dt, raw) {
   // plaza lanterns and the pavilion next to the spawn point.
   titleT += (raw || 0);
   const sp = (XX.world && XX.world.spawn) || {};
-  S.cam.yaw = (sp.yaw || 0) + Math.sin(titleT * TUNE.titleOrbit * 2.2) * TUNE.titleSway; S.cam.pitch = TUNE.titlePitch; S.cam.dist = TUNE.titleDist;
+  S.cam.yaw = (sp.yaw || 0) + (XX.titleStill ? 0 : Math.sin(titleT * TUNE.titleOrbit * 2.2) * TUNE.titleSway); S.cam.pitch = TUNE.titlePitch; S.cam.dist = TUNE.titleDist;
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -2579,6 +2594,7 @@ XX.onReady(function hudInit() {
   try { if (SET.quality === 'auto') XX.qualityAuto = true; if (SET.dynRes === false) applyDynRes(false); } catch (e) { XX.logErr('hud.dynRes', e); }
   try { if (SET.rscale != null && isFinite(SET.rscale) && !/swiftshader|llvmpipe|software/i.test(typeof gpuName === 'string' ? gpuName : '')) applyRScale(SET.rscale); } catch (e) { XX.logErr('hud.rscale', e); }
   try { if (SET.fsr && SET.fsr !== 'off') applyF(SET.fsr); } catch (e) { XX.logErr('hud.fsr', e); }   // applies on software GL too (the FSR path is the same)
+  applyFpsT();
   try { fpsEl.classList.toggle('on', !!SET.fps); } catch (e) { /* dom */ }
   try { if (SET.sfx === false) S.sfx = false; } catch (e) { /* engine */ }
   try { if (XX.atmo) { XX.atmo.set({film:SET.film??true,dof:SET.dof??1}); if (SET.weather) XX.atmo.weather(SET.weather,true); if (SET.todV !== 2) { if (!SET.tod || SET.tod === 'morning') SET.tod = 'flow'; SET.todV = 2; saveSet(); }   // [XX day] 'morning' was only the old default: such saves move to 自然流轉; a deliberately chosen hour stays
@@ -2684,7 +2700,7 @@ Object.assign(XX.ui, {
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && qmEl && qmEl.classList.contains('on')) { setQuickMenu(false); }
 });
-XX.hud = { noKeys, prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, questWalk: updTown, seg: mkSeg, segSync: syncSegs, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
+XX.hud = { gfx, saveSet, onSync(f) { segs.push({ sync: f }); }, over: { panel, tap: onTap, reg(name, p) { M.panels[name] = p; }, open: openOver, close: closeOver, cur: () => M.over, kai: KAI, saveNow() { try { C.save && C.save(); XX.save.flush(); } catch (e) { /* storage */ } } }, noKeys, prof: PROF, tune: TUNE, settings: SET, hints: HINTS, start: doStart, setQuickMenu, questWalk: updTown, seg: mkSeg, segSync: syncSegs, refresh() { pc.lv = -1; pc.hp = -1; pc.mp = -1; pc.exp = -1; for (const s of SL) s.id = undefined; if (M.cur === 'book') bookRefresh(); if (M.cur === 'sheet') renderSheet(); }, rebuildMap: buildMapLayer, float: { get live() { return ftLive; } } };
 // 面板裡的按鈕：先收掉面板，再做原本那一塊磚做的事
 XX.hud.stove = stove; XX.hud.atStove = atStove;
 XX.hud.qm = id => { const b = QM_BTNS[id]; if (b) b.click(); };

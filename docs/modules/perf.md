@@ -2,6 +2,8 @@
 
 Target: 60 FPS at 極 + FSR 品質 on an integrated GPU (≤ 14 ms of GPU time).
 
+一鍵測效能, device profiles and the frame rate the governor defends (`settings.fpsT`): [perfpick.md](perfpick.md).
+
 ## 效能詳情 (`src/xx/37-gpuprof.js`)
 
 Settings → 效能詳情. Every second: GPU ms, triangles and draws per pass (陰影 倒影 建築 人物 地面 物件 樹 草 天空 水 特效 後製 合計), FPS, script ms (render only), 計時外 = frame minus GPU sum (waiting for the screen, browser, HUD), the size

@@ -16,7 +16,7 @@ gl.canvas.addEventListener('webglcontextlost', () => {
   d.append(t);
   const btn = (label, act) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = 'font:inherit;min-height:44px;padding:8px 28px;color:#eef3ea;background:#2f4a42;border:1px solid rgba(220,205,160,.6);border-radius:6px;cursor:pointer'; b.onclick = act; d.append(b); return b; };
   const b = btn('重新載入', () => location.reload());
-  if ((before.length || hard) && (LOWER[q] || rows)) btn('降低畫質並重新載入', () => { try { const s = Object.assign({}, XX.save.get('settings', null)); if (LOWER[q] && !(rows && GQ.heavy() && !XX.ultra())) s.quality = LOWER[q]; delete s.gq; XX.save.set('settings', s); XX.save.flush(); } catch (e) { /* no storage */ } location.reload(); });
+  if ((before.length || hard) && (LOWER[q] || rows)) btn('降低畫質並重新載入', () => { try { const s = Object.assign({}, XX.save.get('settings', null)); if (LOWER[q] && !(rows && GQ.heavy() && !XX.ultra())) s.quality = LOWER[q]; delete s.gq; delete s.fpsT; XX.save.set('settings', s); XX.save.flush(); } catch (e) { /* no storage */ } location.reload(); });
   const i = document.createElement('div'); i.style.cssText = 'font-size:12px;opacity:.55'; i.textContent = [XX.frame ? (playing ? '遊戲中' : '標題') : '載入中', up + ' 秒', '畫質 ' + q + (rows ? ' ' + JSON.stringify(GQ.get()) : ''), '第 ' + (before.length + 1) + ' 次', GPU].join('・'); d.append(i);
   document.body.appendChild(d); try { document.exitPointerLock && document.exitPointerLock(); b.focus(); } catch (e) { /* focus is a comfort only */ }
   if (auto) setTimeout(() => location.reload(), 1500);
