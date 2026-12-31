@@ -185,10 +185,11 @@ const BOATS={big:1,bigM:1,small:1};LIFE.boats=BOATS;
 const W_P0=['clerk','youth','clerk','scholar','youth','merchant','lady','lady2','wife2','clerk','traveller','lady','girl','umbman','wife','elder','monk','lady2','youth','umblady','granny','traveller','maid','official','clerk','labour'],
   W_P1=['farmer','labour','hodman','farmer','wife','hodwife','woodman','farmer','labour','wife2'],W_P2=['porterV','porterW','porterF','porterV','barrow','porterF','barrow2','porterW'];
 function populate(AG){
-  const N=AG.length;let bp=0;const st=[];
+  const N=AG.length;let bp=0,wn=0;const st=[];
   for(let i=0;i<N;i++){
   const a=AG[i],u=h1(i*3.77+1.3),v=h1(i*5.13+8.1);if(BOATS[a.m]){crew(a,i);continue;}if(!/^p\d$/.test(a.m)){if(LIFE.beast)LIFE.beast(a,i,person);continue;}
   if(a.y===8&&!a.P||(!a.P&&a.col&&a.col[0]===.48&&a.col[1]===.3)){person('guard',{x:a.x,y:a.y,z:a.z,yaw:a.yaw});continue;}
+  if(a.wk){const n=wn++;if(floor((n+1)*CFG.walk)===floor(n*CFG.walk))continue;} // the streets keep this share of their walkers, evenly along the list
   const L=a.m==='p0'?W_P0:a.m==='p1'?W_P1:W_P2,bridge=a.P&&a.P.len<160&&a.P.pts.length===6;let key=L[floor(u*L.length)];if(bridge&&/barrow/.test(key))key='porterV';
   if(a.P){
   const b={P:a.P,s:a.s,dir:a.dir,spd:a.spd,lat:a.lat},me=person(key,b);
@@ -213,7 +214,7 @@ function crew(b,i){
 // =====================================================================================================
 // 5. 每幀：移動、避讓、挑選精度、寫入資料
 // =====================================================================================================
-const CFG=LIFE.cfg={on:true,far:{low:120,med:190,high:280,ultra:480},farU:{low:60,med:90,high:110,ultra:170},L:{low:[0,8,24],med:[6,18,48],high:[7,20,56],ultra:[42,100,210]},U:{low:[0,7,22],med:[5,16,42],high:[6,18,46],ultra:[26,60,110]}};
+const CFG=LIFE.cfg={on:true,walk:.4,far:{low:120,med:190,high:280,ultra:480},farU:{low:60,med:90,high:110,ultra:170},L:{low:[0,8,24],med:[6,18,48],high:[7,20,56],ultra:[42,100,210]},U:{low:[0,7,22],med:[5,16,42],high:[6,18,46],ultra:[26,60,110]}};
 LIFE.stats={agents:0,drawn:0,tris:0,draws:0,js:0,buildMs:0};
 const QMG=XX.qingming,QM=QMG.QM,OX=QMG.O.x,OY=QMG.O.y,OZ=QMG.O.z,QG=3.0,hL=(x,z)=>QMG.h(x,z);
 const tmp=[0,0,0,0];
