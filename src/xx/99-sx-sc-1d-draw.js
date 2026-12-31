@@ -7,7 +7,7 @@ const { sst, clamp } = KIT.math, max = Math.max, min = Math.min, sin = Math.sin,
 // 畫質：各級細度最多幾隻、多遠以內；影子到多遠；塵幾格
 const Q = { low: { n: [0, 1, 7], d: [0, 13, 34], sh: 0, dust: 170, gap: 2.6 }, med: { n: [1, 6, 40], d: [5, 18, 46], sh: 26, dust: 340, gap: 1.7 }, high: { n: [1, 9, 54], d: [6, 24, 62], sh: 40, dust: 600, gap: 1.15 }, ultra: { n: [4, 28, 130], d: [11, 32, 80], sh: 52, dust: 760, gap: .9 } };
 const qn = () => typeof qName === 'string' && Q[qName] ? qName : 'high', NI = 16, NF = 12;
-T.q = Q;
+T.q = Q; T.loom = .6;      // 從牆上看：遠處的獸畫大一點（只有畫，判定不變），跑近了縮回原來的大小；遠遠一片才壓得過來
 
 const SKIN = `layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aJ;layout(location=3) in vec4 aW;layout(location=4) in vec2 aU;layout(location=5) in vec4 aT;layout(location=8) in vec4 aM;layout(location=9) in vec4 aX;
 layout(location=10) in vec4 iA;layout(location=11) in vec4 iB;layout(location=12) in vec4 iC;layout(location=13) in vec4 iD;
@@ -145,7 +145,7 @@ function prepare(refl) {
   G.vis = vis; for (let l = 0; l < 3; l++) { let a = 0, d = 0; const lim = q.n[0] * (l > -1) + (l > 0 ? q.n[1] : 0) + (l > 1 ? q.n[2] : 0); const m = q.d[l] * 4; for (; d < m; d++) { a += BIN[d]; if (a > lim) break; } d *= .25; cut[l] = d < cut[l] ? d : cut[l] + (d - cut[l]) * .35; }
   for (let i = 0; i < n; i++) { if (LD[i] === 9) continue; const d = DS[i], l = refl ? 3 : d < cut[0] ? 0 : d < cut[1] ? 1 : d < cut[2] ? 2 : 3; LD[i] = l; cnt[A.kind[i] * 4 + l]++; }
   let a = 0; for (let j = 0; j < 16; j++) { fst[j] = a; a += cnt[j]; } const put = Array.from(fst);
-  for (let i = 0; i < n; i++) { if (LD[i] === 9) continue; let o = put[A.kind[i] * 4 + LD[i]]++ * NI; write(IN, o, i, X, Y, Z); }
+  for (let i = 0; i < n; i++) { if (LD[i] === 9) continue; let o = put[A.kind[i] * 4 + LD[i]]++ * NI; write(IN, o, i, X, Y, Z); if (!H.flat) IN[o + 6] *= 1 + T.loom * sst(38, 92, DS[i]); }
   gl.bindBuffer(gl.ARRAY_BUFFER, iBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, IN, 0, a * NI); gl.bindBuffer(gl.ARRAY_BUFFER, null); G.nI = a; return okF = a > 0;
 }
 const write = (D, o, i, X, Y, Z) => { D[o] = A.x[i] + X; D[o + 1] = A.y[i] + Y; D[o + 2] = A.z[i] + Z; D[o + 3] = A.yaw[i]; D[o + 4] = A.nx[i]; D[o + 5] = A.nz[i]; D[o + 6] = A.size[i]; D[o + 7] = A.seed[i]; D[o + 8] = A.fA[i]; D[o + 9] = A.fB[i]; const b = A.xb[i]; D[o + 10] = b > 0 ? b * b * (3 - 2 * b) : 0; D[o + 11] = A.vr[i]; D[o + 12] = A.fade[i]; D[o + 13] = A.powder[i]; D[o + 14] = glow(i); D[o + 15] = A.wild[i]; };

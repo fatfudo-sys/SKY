@@ -60,7 +60,7 @@ const feed = q => { if (!H.gl || !H.gl.ready(q._k)) return; const K = KK[q._k]; 
 const pend = dt => { for (let j = H.pend.length - 1; j >= 0; j--) { const q = H.pend[j]; if (!q._on) { feed(q); if (!q._on) continue; } q._t += dt; while (q._t > q._gap && q._left > 0) { q._t -= q._gap; q._dz = rnd() * 3; if (!add(q, KK[q._k], q._k)) { q._t = 0; break; } q._left--; } if (q._left <= 0) H.pend.splice(j, 1); } };
 
 H.start = function (o) {
-  o = o || {}; clear(); open = !!o.open; GZ = o.gz == null ? -14 : o.gz; H.mf = o.mid || (o.ground || o.half ? null : SC.mid) || null; H.floor = null; rnd = seedR(o.seed == null ? 7919 : o.seed * 7919 + 13); H.gf = o.ground || null; H.hf = o.half || null; ground(); time = 0; frz = frzT = 0; H.live = true; if (H.gl) H.gl.start(); return H;
+  o = o || {}; clear(); open = H.flat = !!o.open; GZ = o.gz == null ? -14 : o.gz; H.mf = o.mid || (o.ground || o.half ? null : SC.mid) || null; H.floor = null; rnd = seedR(o.seed == null ? 7919 : o.seed * 7919 + 13); H.gf = o.ground || null; H.hf = o.half || null; ground(); time = 0; frz = frzT = 0; H.live = true; if (H.gl) H.gl.start(); return H;
 };
 const clear = () => { H.live = false; H.n = 0; H.pend.length = 0; H.zones.length = 0; frz = frzT = 0; if (H.gl) H.gl.stop(); };
 H.stop = function () { clear(); H.obs.length = 0; T.boost = 1; T.red = 0; };      // 收乾淨：鼓的加速、紅眼都不留到下一趟

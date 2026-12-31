@@ -50,11 +50,11 @@ function shoot(q, t, o) {
 }
 B.fire = () => { if (B.cur < 0 || B.reload > 0 || U.veiled()) return false; const q = Q[B.cur]; let t = B.T; if (B.dev !== 'mouse') { const i = near(q, B.yaw, B.dist, T.assist, T.assistD); if (i != null) { const l = lead(i, flyT(t.d) * .8), x = l[0] - q.x, z = l[1] - q.z; t = TG(q, Math.atan2(x, z), clamp(hyp(x, z) + 1.5, T.near, T.far), {}); } } shoot(q, t, { me: 1 }); B.reload = T.reload; B.clicked = 0; B.shots++; U.sfx.loose(q.x, q.z, 1); U.shake(.10); return true; };
 B.blast = () => { if (B.cur < 0 || B.big > 0 || U.veiled()) return false; const q = Q[B.cur]; shoot(q, B.T, { me: 1, big: 1 }); B.big = T.cd * (B.cdK || 1); B.bigT = B.big; B.reload = Math.max(B.reload, .45); U.sfx.heavy(q.x, q.z); U.shake(.22); return true; };
-const clouds = B.clouds = [], more = () => 1 + .6 * ((SC.waves && SC.waves.mass || 1) - 1);      // 獸多，一箭也就掃倒得多
+const clouds = B.clouds = [], more = () => SC.waves && SC.waves.mass || 1, wide = () => 1 + .32 * (more() - 1);      // 獸多，一箭也就掃倒得多、掃得寬一點：不然畫質高的門守不住
 function land(s) {
   const [x, y, z] = s.b, a = s.a;
-  if (s.big) { U.sfx.smoke(); U.shake(.12); const n = H.hitDisc(x, z, 2.2, { power: .9, max: Math.round(6 * more()) }) + H.scare(x, z, T.bigR, T.bigT); if (s.me) { B.hits += n; B.last = { n, x, z, big: 1 }; } clouds.push({ x, z, t: 0, e: 0 }); for (let i = 0; i < 16; i++) { const g = i / 16 * PI * 2, r = 1 + rnd() * 2; U.puff(x + sin(g) * r, y + .5 + rnd() * .8, z + cos(g) * r, sin(g) * (4 + rnd() * 2.5), 1.4 + rnd() * 2, cos(g) * (4 + rnd() * 2.5), .9, 4.2 + rnd() * 1.4, 2.6 + rnd() * 1.4, .95, 1, i & 1); } XX.emit('scHit', n, 'big', !!s.me); return; }
-  const n = s.miss ? 0 : H.hitLine(a[0], a[1], a[2], x, y + .2, z, T.r, Math.round((s.me ? T.max : T.crewMax) * more()), s.me ? 1 : .8); if (s.me) { B.hits += n; B.last = { n, x, z }; if (n) U.sfx.hit(.5 + Math.min(1, n * .2)); } else B.sold += n;
+  if (s.big) { U.sfx.smoke(); U.shake(.12); const n = H.hitDisc(x, z, 2.2 * wide(), { power: .9, max: Math.round(6 * more()) }) + H.scare(x, z, T.bigR * wide(), T.bigT); if (s.me) { B.hits += n; B.last = { n, x, z, big: 1 }; } clouds.push({ x, z, t: 0, e: 0 }); for (let i = 0; i < 16; i++) { const g = i / 16 * PI * 2, r = 1 + rnd() * 2; U.puff(x + sin(g) * r, y + .5 + rnd() * .8, z + cos(g) * r, sin(g) * (4 + rnd() * 2.5), 1.4 + rnd() * 2, cos(g) * (4 + rnd() * 2.5), .9, 4.2 + rnd() * 1.4, 2.6 + rnd() * 1.4, .95, 1, i & 1); } XX.emit('scHit', n, 'big', !!s.me); return; }
+  const n = s.miss ? 0 : H.hitLine(a[0], a[1], a[2], x, y + .2, z, T.r * wide(), Math.round((s.me ? T.max : T.crewMax) * more()), s.me ? 1 : .8); if (s.me) { B.hits += n; B.last = { n, x, z }; if (n) U.sfx.hit(.5 + Math.min(1, n * .2)); } else B.sold += n;
   for (let i = 0; i < 6; i++) U.puff(x + (rnd() - .5) * .8, y + .15, z + (rnd() - .5) * .8, (rnd() - .5) * 2 + sin(s.q.yaw) * 1.4, .5 + rnd(), (rnd() - .5) * 2 + cos(s.q.yaw) * 1.4, .3, 1.6, 1.0 + rnd() * .4, .5, 0); if (s.me) XX.emit('scHit', n, 'bolt', true);
 }
 function flyTick(dt) {
@@ -101,7 +101,7 @@ function camTick(q, dt) {
   const up = q ? 1 : 0; if (!XX.cam) return; if (!up && film.k <= 0) { if (XX.cam.film === film) XX.cam.film = null; return; } film.k = clamp(film.k + (up ? dt / .42 : -dt / .30), 0, 1); if (!q) { film.fov = CM.fov * film.k; return; }
   enterT += dt; const first = enterT < .05, L = MD.live, a = pivot(q), m = B.dev === 'mouse', f = CM.f = first ? .5 : damp(CM.f, m ? .42 : .86, 2, dt); CM.yaw = first ? B.yaw : damp(CM.yaw, q.b.yaw + (B.yaw - q.b.yaw) * f, m ? 5 : 9, dt); CM.d = first ? B.dist : damp(CM.d, Math.exp(lerp(Math.log(54), Math.log(B.dist), f)), 4, dt);
   const s = sin(CM.yaw), c = cos(CM.yaw), d = CM.d, bk = 4.7 - q.kick * .22, h = lerp(4.3, 3.3, sst(30, 62, d)), cy = a[1] + h, down = Math.atan2(cy - vy(a[0] + s * d, a[2] + c * d), d + bk) - .045, r = 30; film.pos[0] = L.x + a[0] - s * bk; film.pos[1] = L.y + cy; film.pos[2] = L.z + a[2] - c * bk; V3[0] = film.pos[0] + s * cos(down) * r; V3[1] = film.pos[1] - sin(down) * r; V3[2] = film.pos[2] + c * cos(down) * r; for (let i = 0; i < 3; i++) film.look[i] = V3[i];
-  CM.fov = innerWidth > innerHeight ? -lerp(9, 27, sst(28, 112, d)) : -lerp(0, 16, sst(28, 112, d)); film.fov = CM.fov * film.k;
+  CM.fov = innerWidth > innerHeight ? -lerp(14, 29, sst(28, 112, d)) : -lerp(0, 16, sst(28, 112, d)); film.fov = CM.fov * film.k;
 }
 // ================= 守軍那幾架：三到五秒一箭，打退一兩隻；加起來不超過兩成 =================
 function crew(dt) {
