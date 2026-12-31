@@ -101,7 +101,7 @@ let el = null, told = false, tab = 'player', info = null, rid = 0;
 const wait = new Map();
 const self = { god: false, mp: false, dmg: 0, move: 0 };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const ERR = { not_found: '查無此道號', offline: '對方不在線上', queue_full: '對方的離線指令已滿', gm_password: 'GM 密碼請在 Cloudflare 更改', invalid_name: '道號格式不正確' };
+const ERR = { not_found: '查無此道號', offline: '對方不在線上', queue_full: '對方的離線指令已滿', gm_password: 'GM 密碼不能在遊戲裡更改', invalid_name: '道號格式不正確' };
 
 function ask(op, to, more) {
   return new Promise(res => {
