@@ -204,8 +204,8 @@ const HATS={
   if(L<3)lathe(B,[0,C,-.012*hs],[[.0865*hs,.032*hs],[.092*hs,.036*hs],[.095*hs,.128*hs],[.089*hs,.128*hs]],n,b,SL.GAUZE,{rad:a=>sq(a,3.6)*(1+.2*cos(a)*cos(a)),dy:a=>(abs(((a+PI)%TAU)-PI)<.25?-.02:0)*hs,c:[1.25,1.25,1.25]});
   },
   // 頭巾：布帕裹髮，腦後打結垂角
-  jin(B,R,L,o={}){const S=scalp(R,o.face||'m'),n=[26,14,8,6][L],m=[8,5,4,3][L],b=BN.head,hs=R.hs,C=R.headC;
-  grid(B,ring(n),lin(m),true,(a,t,q)=>{const c=cos(a),el=mix(c>0?mix(.28,.58,c):mix(.28,-.12,-c),PI/2,pow(t,.9)),f=L<2?sin(a*5+t*9)*.0022*(1-t):0,d=[sin(a)*cos(el),sin(el),c*cos(el)];q.p=S(d[0],d[1],d[2],(t<.01?.002:.0125)+(o.high||0)*pow(sin(el),6)+f);q.b=[b];q.u=a*.09;q.v=t*.15;q.s=SL.CC;q.ao=.7+.3*sst(0,.2,t);});
+  jin(B,R,L,o={}){const S=scalp(R,o.face||'m'),n=[26,14,8,6][L],m=[8,5,4,3][L],b=BN.head,hs=R.hs,C=R.headC,far=[0,.010,.024,.026][L];   // far: the coarse cloth cuts its corners, so it stands a little further off or the hair comes through
+  grid(B,ring(n),lin(m),true,(a,t,q)=>{const c=cos(a),el=mix(c>0?mix(.28,.58,c):mix(.28,-.12,-c),PI/2,pow(t,.9)),f=L<2?sin(a*5+t*9)*.0022*(1-t):0,d=[sin(a)*cos(el),sin(el),c*cos(el)];q.p=S(d[0],d[1],d[2],(t<.01?.002:.0125)+far*(c>0?1-.6*c:1)+(o.high||0)*pow(sin(el),6)+f);q.b=[b];q.u=a*.09;q.v=t*.15;q.s=SL.CC;q.ao=.7+.3*sst(0,.2,t);});
   if(L<2){ell(B,[0,C+.006*hs,-.112*hs],[.020,.015,.013],b,SL.CC,8,5);for(const k of[-1,1])ribbon(B,[[k*.006,C+.004*hs,-.116*hs],[k*.026,C-.035*hs,-.128*hs],[k*.036,C-.095*hs,-.122*hs]],t=>[.012+.010*t,.004,0],b,SL.CC);}},
   // 髻上裹巾
   wrapbun(B,R,L){bun(B,R,[0,.128,-.040],[.030,.034,.030],L,{tie:false});const hs=R.hs,C=R.headC,n=[14,9,6,4][L];lathe(B,[0,C+.098*hs,-.036*hs],[[.044*hs,-.004],[.038*hs,.010],[.036*hs,.038*hs],[.026*hs,.060*hs],[.002,.066*hs]],n,BN.head,SL.CC,{rad:a=>1+.05*sin(a*4)});if(L<2)for(const k of[-1,1])ribbon(B,[[k*.012,C+.100*hs,-.074*hs],[k*.026,C+.055*hs,-.108*hs],[k*.032,C-.02*hs,-.120*hs]],t=>[.008+.006*t,0,.003],BN.head,SL.CC);},
@@ -448,7 +448,7 @@ const WEAR={
   for(const k of[1,-1]){sleeve(B,R,k,L,{r:[.062,.053,.050],to:.80,cuff:1});arm(B,R,k,L,{from:.72,hand:o.hand});}legs(B,R,L,{kind:'low',shoe:'cloth'});},
   // 軍士：戰袍、皮甲、革帶、長靴
   armor(B,R,L,o={}){const s=1,S=gown(B,R,L,{hem:R.kneeY-.02,ease:.012,flare:.24,n:8,amp:.020,seed:6,slit:1});belt(B,R,S,L,{h:.024,s:SL.SHOE,knot:false,soft:false,th:.024});
-  const n=[40,20,9,6][L],pl=(y0,y1,a0,a1,off,rows)=>grid(B,a1-a0>6?ring(n):lin(max(3,Math.round(n*(a1-a0)/TAU)),a0,a1),lin(L?(L>1?2:4):rows*2+1),a1-a0>6,(a,t,q)=>{const y=mix(y0,y1,t),st=L?0:(((t*rows)%1+1)%1)*.005;S(a,y,q);const r=hypot(q.p[0],q.p[2])||1,k=off+st;q.p=[q.p[0]*(1+k/r),y,q.p[2]*(1+k/r)];if(y>R.spine)trunk(R,q.p[0],y,q);else hang(R,a,y,q);q.u=a*.17;q.v=t*abs(y1-y0);q.s=SL.HORN;q.c=[.55,.33,.24];q.ao=L?.9:.62+.38*(((t*rows)%1+1)%1);});
+  const n=[40,20,14,7][L],pl=(y0,y1,a0,a1,off,rows)=>grid(B,a1-a0>6?ring(n):lin(max(3,Math.round(n*(a1-a0)/TAU)),a0,a1),lin(L?(L>1?3:4):rows*2+1),a1-a0>6,(a,t,q)=>{const y=mix(y0,y1,t),st=L?0:(((t*rows)%1+1)%1)*.005;S(a,y,q);const r=hypot(q.p[0],q.p[2])||1,k=off+st+[0,.002,.012,.016][L];q.p=[q.p[0]*(1+k/r),y,q.p[2]*(1+k/r)];if(y>R.spine)trunk(R,q.p[0],y,q);else hang(R,a,y,q);q.u=a*.17;q.v=t*abs(y1-y0);q.s=SL.HORN;q.c=[.55,.33,.24];q.ao=L?.9:.62+.38*(((t*rows)%1+1)%1);});
   pl(R.shY+.035,R.spine+.012,0,TAU,.014,7);pl(R.spine-.02,R.hipY-.19,.10,1.45,.020,6);pl(R.spine-.02,R.hipY-.19,-1.45,-.10,.020,6);pl(R.spine-.02,R.hipY-.15,PI-.8,PI+.8,.018,5);
   for(const k of[1,-1]){sleeve(B,R,k,L,{r:[.068,.055,.046],to:.97});if(L<3){const p=armPts(R,k);tube(B,[[p[0][0]-k*.03,p[0][1]+.035,p[0][2]],p[1]],[14,8,5][L],L?[0,.8]:[0,.25,.5,.75,.9],t=>[.083*(1-.22*sst(.2,0,t))+.004*(t*4%1),.086*(1-.22*sst(.2,0,t))],armW(k),SL.HORN,{c:[.55,.33,.24]});tube(B,p,[12,7,5][L],[.70,.72,.96,.98],t=>(t<.71||t>.97?.040:mix(.052,.043,(t-.7)*4)),armW(k),SL.SHOE,{c:[1.6,1.1,.8]});}arm(B,R,k,L,{from:.92,hand:o.hand});}
   legs(B,R,L,{kind:'pants',shoe:'boot',under:.3});},

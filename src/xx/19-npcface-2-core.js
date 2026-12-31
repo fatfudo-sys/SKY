@@ -153,15 +153,19 @@ const TONE=`
 // 凹處：烘好的 ao 裡「差不多敞開」的都算敞開；底色收一點飽和：畫面最後的調色會把中間亮度的膚色推成橘
 float nfAO(float a){return clamp(.24+.98*a,.36,1.);}
 vec3 nfTone(vec3 a){a*=a;return mix(vec3(dot(a,vec3(.30,.59,.11))),a,.78);}
+// 受光：主角的臉六成照受光門檻圖，日光只擦過臉時仍是亮的；這裡把朝前的面提一點，才不會站在一起差一大截
+float nfD(float d,float fz){return d*.68+.24*max(fz,0.);}
+// 背光與凹處收一點飽和（曬黑的多收）：最後的調色會把暗處的膚色推成橘，下顎與頸邊就多一圈橘邊
+vec3 nfCalm(vec3 c,float g,float lit,float ao){float k=max(1.-smoothstep(-.10,.60,lit),1.-ao)*mix(.42,.16,smoothstep(.42,.68,g));return mix(c,dot(c,vec3(.30,.59,.11))*vec3(1.03,1.,.97),k);}
 `;
 const GLSL_LITE=`${TONE}
 uniform vec3 uLkKey,uLkSky,uLkGnd;
-vec3 nfLite(vec3 alb,vec3 n,float fz,float sh,float ao){ao=nfAO(ao);float d=dot(n,uL)-(1.-ao)*.55;vec3 l=smoothstep(vec3(-.43,-.29,-.25),vec3(.52,.62,.64),vec3(d))*sh,oc=mix(vec3(.64,.45,.41),vec3(1.),ao);
- return sqrt(max(nfTone(alb)*(mix(uLkGnd,uLkSky,smoothstep(-.95,.95,n.y))*(.80+.24*fz+.18*n.y)*(1.16-.16*sh)*oc+uLkKey*l+uLkSky*.02),0.));}
+vec3 nfLite(vec3 alb,vec3 n,float fz,float sh,float ao){ao=nfAO(ao);float d=nfD(dot(n,uL),fz)-(1.-ao)*.55;vec3 l=smoothstep(vec3(-.43,-.29,-.25),vec3(.52,.62,.64),vec3(d))*sh,oc=mix(vec3(.64,.45,.41),vec3(1.),ao);
+ vec3 b=nfTone(alb);return sqrt(max(nfCalm(b*(mix(uLkGnd,uLkSky,smoothstep(-.95,.95,n.y))*(.80+.24*fz+.18*n.y)*(1.27-.27*sh)*oc+uLkKey*l+uLkSky*.02),b.g,d*sh,ao),0.));}
 `;
 const GLSL=`${XX.SKIN.glsl}${TONE}uniform float uLkMark;
 vec3 nfAt(vec3 P){return P+uL*.13;}
-vec3 nfSkin(vec3 alb,vec3 N,vec3 V,float fz,float sh,float ao){ao=nfAO(ao);return sqrt(max(skinLit(nfTone(alb),N,V,uL,dot(N,uL)-(1.-ao)*.55,sh,ao,0.,(.80+.24*fz+.18*N.y)*(1.16-.16*sh)),0.));}
+vec3 nfSkin(vec3 alb,vec3 N,vec3 V,float fz,float sh,float ao){ao=nfAO(ao);vec3 b=nfTone(alb);float d=nfD(dot(N,uL),fz)-(1.-ao)*.55;return sqrt(max(nfCalm(skinLit(b,N,V,uL,d,sh,ao,0.,(.80+.24*fz+.18*N.y)*(1.27-.27*sh)),b.g,d*sh,ao),0.));}
 #ifdef XM_LAMP
 vec3 nfLamp(vec3 c,vec3 P,vec3 N){if(uLmC.w<=0.)return c;vec3 D;vec3 l=uLmC.rgb*lmpE(P,N,D);float m=dot(l,vec3(.3,.5,.2))+1e-4,q=min(m*1.6,1.);return c*sqrt(mix(vec3(1.),(.8+1.2*min(.55+m,1.))*mix(vec3(1.),sqrt(min(l/m,2.2)),.45),q));}
 #endif
@@ -171,7 +175,7 @@ const SUN=[0,0,0];
 function light(p){
   const C=window.HERO&&HERO.cfg||{},a=L.amb,s=L.sun,g=XX.npcFace.gain;for(let i=0;i<3;i++)SUN[i]=a[i]*.42+s[i]*.8;const l=max(SUN[0]*.3+SUN[1]*.59+SUN[2]*.11,.02),k=max(1,(C.face||.57)/l)*min(1,(C.sunMax||.84)/l),t=k>1.01?.35:0;
   for(let i=0;i<3;i++)SUN[i]=min(1.35,SUN[i]*k+(l-SUN[i])*k*t);
-  const q=XX.SKIN.light(SUN,a,L.night||0,g);gl.uniform3fv(p.u('uLkKey'),q.key);gl.uniform3fv(p.u('uLkSky'),q.sky);gl.uniform3fv(p.u('uLkGnd'),q.gnd);const m=p.u('uLkMark');if(m)gl.uniform1f(m,SF.ct?.97:1);
+  const q=XX.SKIN.light(SUN,a,L.night||0,g);gl.uniform3fv(p.u('uLkKey'),q.key);gl.uniform3fv(p.u('uLkSky'),q.sky);gl.uniform3fv(p.u('uLkGnd'),q.gnd);const m=p.u('uLkMark');if(m)gl.uniform1f(m,SF.ct?.963:1);
 }
 /** 五官的曲線（頭的公尺），給不用貼圖、直接用網格做五官的人偶（魔宗的人）：眼皮 up/lo(t)、眉 brow(t)→[x, y, 半寬]、唇 lip(t)→[x, 口線 y, 上唇頂, 下唇底]；t 0…1 由內而外（唇 −1…1） */
 function shape(id,o={}){

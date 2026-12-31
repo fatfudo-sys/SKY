@@ -979,7 +979,7 @@ LK['柳三刀'] = { body: 'm', H: 1.78, girth: .95, face: 'M2s', iris: '#8A5A30'
     layers: [{ slot: 'outer', hem: 'calf', rHem: .24, split: 1, amp: .016, pat: 'patch' }] },
   col: { skin: '#E2B896', hair: '#1E1814', outer: '#B08A48', inner: '#4A3626', under: '#C8B48A', trim: '#6E5432', sash: '#7A2A1E', dark: '#3A2C20', wood: '#CDB27A', accent: '#B0302A' },
   gear: { weapon: 'dao', sheath: 'hip', sheathSlot: 9 } };
-LK['靜音'] = { body: 'f', H: 1.62, face: 'F1', iris: '#5A5A60', blob: .6,
+LK['靜音'] = { body: 'f', H: 1.62, face: 'F1', iris: '#85828C', blob: .6,
   hair: { style: 'veiled', orn: ['veilHat'] },
   robe: LONG({ cuff: .16, lobe: .3, silk: ['inner', 'under'], ribbon: .3,
     layers: [{ slot: 'inner', hem: 'ankle', rHem: .22, amp: .008 }, { slot: 'outer', hem: 'ankle', open: .3, back: .04, rHem: .27, amp: .022, pat: 'hem' }] }),
@@ -1149,7 +1149,7 @@ const MODEL = { cloth: 0, skin: 1, hair: 2, silk: 3, metal: 4, gauze: 5, emis: 6
 function palette(d, S, out, o) {
   const c = d.col || {}, R = d.robe || {}, silk = R.silk || [];
   const set = (i, h, m) => { const v = hex(h); out[o + i * 4] = v[0]; out[o + i * 4 + 1] = v[1]; out[o + i * 4 + 2] = v[2]; out[o + i * 4 + 3] = m; };
-  set(0, c.skin || (S.b.fem ? '#F6DACB' : '#EBC6AE'), MODEL.skin); { const k = .06 + .18 * sst(.45, .75, lum([out[o], out[o + 1], out[o + 2]])); for (let i = 0; i < 3; i++) out[o + i] += (1 - out[o + i]) * k; } set(1, c.hair || '#1C1418', MODEL.hair);      // 膚色是照舊的光挑的：換成柔光後提亮一點，深淺的差別還在
+  set(0, c.skin || (S.b.fem ? '#F6DACB' : '#EBC6AE'), MODEL.skin); { const k = .13 + .15 * sst(.45, .75, lum([out[o], out[o + 1], out[o + 2]])); for (let i = 0; i < 3; i++) out[o + i] += (1 - out[o + i]) * k; } set(1, c.hair || '#1C1418', MODEL.hair);      // 膚色是照舊的光挑的：換成柔光後提亮一點，深淺的差別還在
   { const h = hex(c.hair || '#1C1418'), l = (h[0] + h[1] + h[2]) / 3; if (l < .16) { const k = .7 * (1 - l / .16) + .25; for (let i = 0; i < 3; i++) out[o + 4 + i] = lerp(h[i], [.165, .141, .22][i], k); } }   // fix F11: blue-black, never pure black
   set(2, c.outer || '#8A8A8A', silk.indexOf('outer') >= 0 ? MODEL.silk : MODEL.cloth); set(3, c.inner || '#B0B0B0', silk.indexOf('inner') >= 0 ? MODEL.silk : MODEL.cloth);
   set(4, c.under || '#F4F0EC', silk.indexOf('under') >= 0 ? MODEL.silk : MODEL.cloth); set(5, c.trim || '#605060', R.trimModel || MODEL.cloth); set(6, c.sash || '#6A5A70', MODEL.cloth);

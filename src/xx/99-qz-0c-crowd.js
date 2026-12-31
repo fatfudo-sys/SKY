@@ -112,7 +112,14 @@ function*setup(){
   for(let i=0;i<FACE_ID.length;i++){let D;if(i!==6){const[id,v]=FACE_ID[i].split(':');D=facePaint(id,+v);}else{D=new Uint8Array(TS*TS*4);yield*creasePix(D);}bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);if(i!==6)gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);if(i!==6)gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,TS,TS,1,gl.RGBA,gl.UNSIGNED_BYTE,D);else gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,TS,TS,1,gl.RGBA,gl.UNSIGNED_BYTE,D);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.activeTexture(gl.TEXTURE0);yield;}
   bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D_ARRAY,an.TEXTURE_MAX_ANISOTROPY_EXT,XX.aniso(4));gl.activeTexture(gl.TEXTURE0);
 }
+// The full program takes the kind of matter from one corner of a triangle; the short one (09-lite) blends it, so where skin meets cloth it showed steps of skin colour. Such a triangle gets its own corners, all of one kind: both programs then draw the same
+function oneKind(m){
+  const I=m.idx,U=new Uint8Array(m.buf),S=[],X=new Map(),sk=s=>s===SL.SKIN||s===SL.FACE;
+  for(let i=0;i<I.length;i+=3){const s=U[I[i+2]*32+15];for(let k=0;k<2;k++){const v=I[i+k],t=U[v*32+15];if(t===s||sk(t)===sk(s))continue;const id=v+s*65536;let n=X.get(id);if(n==null){n=m.n+S.length;S.push([v,s]);X.set(id,n);}I[i+k]=n;}}
+  if(!S.length||m.n+S.length>65535)return m;const B=new Uint8Array((m.n+S.length)*32);B.set(U.subarray(0,m.n*32));S.forEach(([v,s],i)=>{const o=(m.n+i)*32;B.set(U.subarray(v*32,v*32+32),o);B[o+15]=s;});return{buf:B.buffer,n:m.n+S.length,idx:I};
+}
 function upload(key,L,m){ // m = {buf, n, idx}
+  m=oneKind(m);
   // [perf] Direct3D reads flat values from the first vertex: the same triangles, started one corner earlier, keep the colours of GL's last-vertex rule and need no geometry shader
   if(pvExt)for(let i=0,I=m.idx;i<I.length;i+=3){const c=I[i+2];I[i+2]=I[i+1];I[i+1]=I[i];I[i]=c;}
   const vao=gl.createVertexArray();gl.bindVertexArray(vao);const vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,m.buf,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(m.idx),gl.STATIC_DRAW);
@@ -152,7 +159,7 @@ const DYE=LIFE.DYE={
   wife:{a:hx('77706a 5d6c7c 86705a 6c7a66 94705f a1957f'),b:hx('4c5560 6b5a4a 57604f 7a6f62'),c:hx('9a9280 44566b 6b4038 7d7a6c')},
   kid:{a:hx('a84a3c b98a45 5f7f6a 58739a c0a88a'),b:hx('5d6470 8a5a48 6f7a5a 7a6c58'),c:hx('b8382c 3c5a6a d0b05a')}
 };
-const SKIN={fair:hx('f4d9c8 eed0bc f8e2d4'),tan:hx('e6c0a4 d9ae90 ecc9b0 dfb799'),old:hx('ebcdb9 dfbba4')},HAIRC=hx('17140f 1b1613 120f0e 211a15'),GREY=hx('8e8a84 b3afa8 6e6a66 c8c4bc');
+const SKIN={fair:hx('f9e5d8 f6dece fceadf'),tan:hx('ecccb4 e1bba0 f0d3bd e6c3a8'),old:hx('f3dccc ebcfbc')},HAIRC=hx('17140f 1b1613 120f0e 211a15'),GREY=hx('8e8a84 b3afa8 6e6a66 c8c4bc');
 const pk=(c,j=1)=>{const f=v=>clamp(Math.round(v*j),0,255);const g=(c[0]+c[1]*1.6+c[2]*.4)/3*.14;c=c.map(v=>v*.86+g);return f(c[0])*65536+f(c[1])*256+f(c[2]);};
 const A=LIFE.agents=[],UPA=LIFE.upAgents=[];let seq=0,upNow=false; // UPA: the people of the upper world (99-qz-0e)
 const FACEI={};FACE_ID.forEach((f,i)=>FACEI[f]=i);
