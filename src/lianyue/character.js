@@ -11,6 +11,7 @@ import { EYES, FACES, MOUTHS } from './custom/faces.js';
 import { makeWarp, HANDLES } from './custom/shape.js';
 import { formOf } from './forms/index.js';
 import { handlesOf } from './custom/form_shape.js';
+import { bakeFringe } from './core/fringe.js';
 import { setColor, SLOTS, makeScope, inScope, scope, useScope } from './custom/tint.js';
 
 export { OUTFITS, HAIRS, DEFAULT_LOOK, G, GX };
@@ -67,7 +68,7 @@ export async function createFairy({ onProgress, onPause, physics = true, look } 
   async function change(patch, { live = false, onProgress: op } = {}) {
       patch = named(cleanLook(patch, form)); if (form && patch.face) { delete patch.face.type; delete patch.face.brows; } /* 臉型與眉眼在建立時就定了，和 form 一樣 */ const next = mergeLook(cur, patch), swap = next.hair !== cur.hair || next.outfit !== cur.outfit; if (swap) { await ensure(next, op); if ('colors' in patch) { cur.colors = next.colors; applyColors(); } await fairy.beforeShow?.(object); } // 宿主可以在露面前先把新衣送上顯示卡（object 底下隱藏的網格）
       const body = 'body' in patch, face = 'face' in patch; Object.assign(cur, next); if ('colors' in patch || swap) applyColors();
-      const was = slots0; if (swap) { applyHairline(); inS(() => rig.setActive(slots0 = slots())); for (const s of was) if (!slots0.includes(s)) { rig.release(s, sc); built.delete(s); } } if (body || face || swap) reshape({ faceOnly: !body && !swap, morphs: !live }); if (body || swap) rebuild(); fairy.onLook?.(cur); return fairy;
+      const was = slots0; if (swap) { applyHairline(); inS(() => rig.setActive(slots0 = slots())); for (const s of was) if (!slots0.includes(s)) { rig.release(s, sc); built.delete(s); } bakeFringe(rig, slots0[0], sc.head.uLkFringe.value); } if (body || face || swap) reshape({ faceOnly: !body && !swap, morphs: !live }); if (body || swap) rebuild(); fairy.onLook?.(cur); return fairy;
   }
   const fairy = {
     object, rig, api, G, form, handles: H, get stats() { return rig.stats(); }, physics, look: cur,
@@ -92,7 +93,7 @@ export async function createFairy({ onProgress, onPause, physics = true, look } 
     handlePos(h, side, out) { const a = [0, 0, 0]; if (form) h = H[Object.keys(HANDLES).find((k) => HANDLES[k] === h)] || h; rig.warp.head(h.at[0] * side, h.at[1] + HY, h.at[2], a); return out.set(...a).sub(rig.rest.head).applyMatrix4(rig.map.head.matrixWorld); },
     update(dt, env = {}) { dt = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 1 / 15) : 0; env = tidy(env); clock += dt; G.uTime.value = Math.max(G.uTime.value, clock); anim.update(dt, env); object.updateWorldMatrix(true, true); if (fairy.physics) springs.update(dt, env); updateHeadUniforms(rig, sc.head); rig.runUpdaters(dt, env); },
   };
-  inS(() => rig.setActive(slots())); applyColors(); reshape(); rebuild(); anim = new Animator(rig, api, springs); fairy.anim = anim;
+  inS(() => rig.setActive(slots())); bakeFringe(rig, slots0[0], sc.head.uLkFringe.value); applyColors(); reshape(); rebuild(); anim = new Animator(rig, api, springs); fairy.anim = anim;
   return fairy;
 }
 /** 淺髮配原本的月銀簪會看不見，改用較深的冷銀 */
