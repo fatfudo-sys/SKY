@@ -503,7 +503,7 @@ banner 「引氣入體」 / 「天地靈氣入脈，踏上仙途・煉氣期一�
 
 - Immortal 修為 = 靈氣 absorbed: kills (focus share), **吐納** while 打坐 (`need_i(lv)/300` per s × 靈氣濃度 × root
   mult; 濃度: 洗靈池 2.0, 聽濤峰 / 寒潭 1.5, sect zones 1.2, wild 1.0, 煙雨鎮 0.5; root mult 天 1.5, 異 1.4, 地 1.25,
-  真 1.1, 雜 0.9, unknown 1.0), 吸納靈石 (panel button: 20 靈石 → `E(P_eff)·0.8` immortal 修為, ≤ 1 per 2 s),
+  真 1.1, 雜 0.9, unknown 1.0), 吸納靈石 (panel button: 2 × (2 + 0.7P) 靈石 → `E(P_eff)·0.8` immortal 修為, ≤ 1 per 2 s, ten a day; `today.md`),
   天材地寶.
 - 丹田 = the 靈力 bar (§2.4). 四肢百骸 = 凡胎洗練: hp +1.2 %/煉氣 lv, pdef +0.8 %/lv (shown as 「四肢百骸洗練 35 %」
   = lv / 40 for 煉氣).
@@ -1271,7 +1271,7 @@ Deviations (as built):
 11. **T5–T7**: the attempt consumes the required pill (and the 輔丹 when ticked) and empties 靈力 (`sp = 0`); T1–T3 still
     empty 內力. Without the required pill `can()` returns `noPill`, `why = 「丹藥未得・四味主藥在青州秘境」` and the panel shows
     chance 「—」. Failure: the same random 修為 loss on the 仙道 track + 3 min 內息紊亂.
-12. 吸納靈石: 20 靈石 → `E(P_eff)·0.8` 仙道修為, at most once per 2 s (「靈氣尚在運化，稍候再吸納。」).
+12. 吸納靈石: 2 × (2 + 0.7P) 靈石（一天十次，`today.md`）→ `E(P_eff)·0.8` 仙道修為, at most once per 2 s (「靈氣尚在運化，稍候再吸納。」).
 13. 引氣療傷: while meditating with 靈力 > 0 and hp < max, hp regenerates an extra `hpMax·medHpPct·0.5`/s for 1 靈力/s.
 14. **No change in 60-combat**: the only `sp` costs (flight drain, T5–T7 attempt, 引氣療傷) live in 50-player and 62; 60's STEP 1
     `recalc` (spMax / spRegen from 62's mods) and regen are unchanged. Skills keep spending 內力 `mp`.

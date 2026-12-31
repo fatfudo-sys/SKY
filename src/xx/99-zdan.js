@@ -117,6 +117,8 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
     if (v.cur === '文') return Math.max(1, Math.round(w[2] * f));
     return Math.max(1, Math.ceil(value(id) * (OUT[id] ? 1.25 : 1.3) * (w[3] ? RARE : 1) * f));
   }
+  /** 任何一輪、任何銘牌裡最低的買價 */
+  function lowPrice(v, id) { const w = row(v, id), f = .85 * (1 - .03 * (BADGE.length - 1)); if (!w) return 0; return Math.max(1, v.cur === '文' ? Math.round(w[2] * f) : Math.ceil(value(id) * (OUT[id] ? 1.25 : 1.3) * (w[3] ? RARE : 1) * f)); }
   const left = (v, id) => { const w = row(v, id), b = obj(SV.buy[v.id])[id] | 0; return w ? Math.max(0, w[1] - b) : 0; };
   const sellable = (v, id) => { const r = OUT[id], g = r ? gr(r) : mats[id]; if (!g || id === 'it_40' || !TL.items[id]) return false; if (v.cur === '文') return r ? g === 1 : !!v.mats.find(w => w[0] === id); return g >= 2 && g <= v.max && !COIN[id] && value(id) >= 5; };
   const SOLDMAX = 12;
@@ -153,8 +155,8 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
     const out = [], used = {};
     for (let i = 0; i < 3; i++) {
       const h = k => hash(SV.seed + '#' + SV.cyc + v.id + i + k), rest = pool.filter(q => !used[q.id]), r = rest[Math.floor(h('r') * rest.length)]; if (!r) break; used[r.id] = 1;
-      const n = 1 + Math.floor(h('n') * (gr(r) >= 4 ? 2 : 3)), w = row(v, r.out), unit = v.cur === '文' ? (w ? w[2] : 30) * .8 : value(r.out) * .84;
-      out.push({ p: r.out, n, pay: Math.max(1, Math.round(unit * n)), who: WHO[v.id][Math.floor(h('w') * 5)], d: 0 });
+      const n = 1 + Math.floor(h('n') * (gr(r) >= 4 ? 2 : 3)), w = row(v, r.out), lo = XX.prices && XX.prices.low(r.out), unit = v.cur === '文' ? Math.min((w ? w[2] : 30) * .8, lo ? lo.v - 1 : 1e9) : value(r.out) * .84;
+      out.push({ p: r.out, n, pay: Math.max(1, Math.floor(unit * n)), who: WHO[v.id][Math.floor(h('w') * 5)], d: 0 });
     }
     return out;
   }
@@ -328,7 +330,7 @@ const XX = window.XX; if (!XX || !XX.craft || !XX.townLife) return;
 
   XX.dan = {
     venues: V, badges: BADGE, grades: GN, recipes: RX, open, close, isOpen: () => on, here: () => { const v = here(); return v ? v.id : null; }, venue: here, gate: id => gate(RM[id]), whereText, value, spot, talkTo,
-    buy, sell, buyPrice: (v, id) => (roll(), buyPrice(V[v], id)), sellPrice: (v, id) => (roll(), sellPrice(V[v], id)), sellable: (v, id) => sellable(V[v], id), left: (v, id) => left(V[v], id), order, orders: v => (roll(), SV.ord[v]), commission, commInfo: (v, id) => comm(V[v], RM[id]), examWhy, startExam, answer,
+    buy, sell, buyPrice: (v, id) => (roll(), buyPrice(V[v], id)), lowPrice: (v, id) => lowPrice(V[v], id), sellPrice: (v, id) => (roll(), sellPrice(V[v], id)), sellable: (v, id) => sellable(V[v], id), left: (v, id) => left(V[v], id), order, orders: v => (roll(), SV.ord[v]), commission, commInfo: (v, id) => comm(V[v], RM[id]), examWhy, startExam, answer,
     get quiz() { return QZQ; }, get state() { return SV; }, get badge() { return SV.b; }, load, save,
     debugSet(o) { Object.assign(SV, o); roll(); save(); render(); }
   };

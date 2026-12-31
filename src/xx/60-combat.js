@@ -91,7 +91,7 @@ function loadSave() {
   if (!s || typeof s !== 'object' || !(s.lv >= 1)) return false;
   PL.lv = clamp(s.lv | 0, 1, DB.maxLevel); PL.exp = Math.max(0, +s.exp || 0); PL.statPts = Math.max(0, s.statPts | 0); PL.skillPts = Math.max(0, s.skillPts | 0); PL.stones = Math.max(0, +s.stones || 0);
   if (s.alloc) for (const k of STAT_IDS) PL.alloc[k] = Math.max(0, s.alloc[k] | 0);
-  if (s.learned && typeof s.learned === 'object') { PL.learned = {}; for (const id in s.learned) if (DB.skill(id)) PL.learned[id] = clamp(s.learned[id] | 0, 1, 5); }
+  if (s.learned && typeof s.learned === 'object') { PL.learned = {}; for (const id in s.learned) { const sk = DB.skill(id); if (sk) PL.learned[id] = clamp(s.learned[id] | 0, 1, sk.maxRank || 5); } }
   if (s.equipped) for (const slot of DB.slots) { const id = s.equipped[slot], sk = id && DB.skill(id); PL.equipped[slot] = sk && sk.slot === slot && PL.learned[id] ? id : null; }
   PL._hp = s.hp; PL._mp = s.mp;
   return true;
@@ -2311,7 +2311,7 @@ Object.assign(XX.debug, {
   dummies,
   setLevel,
   // give('sw_m_02'[, rank]) — learn + equip a skill regardless of requirements
-  give(id, rank) { const sk = DB.skill(id); if (!sk) return false; PL.learned[id] = clamp(rank || PL.learned[id] || 1, 1, 5); if (sk.slot === 'buff') endBuffsOf(PL.equipped.buff); PL.equipped[sk.slot] = id; delete CD[id]; recalc(); XX.emit('equipChanged', sk.slot, id); return true; },
+  give(id, rank) { const sk = DB.skill(id); if (!sk) return false; PL.learned[id] = clamp(rank || PL.learned[id] || 1, 1, sk.maxRank || 5); if (sk.slot === 'buff') endBuffsOf(PL.equipped.buff); PL.equipped[sk.slot] = id; delete CD[id]; recalc(); XX.emit('equipChanged', sk.slot, id); return true; },
   preset(id) { const p = DB.presets.find(x => x.id === id) || DB.presets[id | 0]; if (!p) return false; for (const k of STAT_IDS) PL.alloc[k] = 0; setLevel(p.lv); let pts = PL.statPts; const tot = STAT_IDS.reduce((s, k) => s + p.stats[k], 0) || 1;
     for (const k of STAT_IDS) { const n = Math.floor(pts * p.stats[k] / tot); PL.alloc[k] = n; PL.statPts -= n; } for (const s of DB.slots) XX.debug.give(p.equipped[s], 1); recalc(); PL.hp = PL.hpMax; PL.mp = PL.mpMax; return p.name; },
   resetCd() { for (const k in CD) delete CD[k]; PL.mp = PL.mpMax; if (PL.spMax > 0) PL.sp = PL.spMax; },

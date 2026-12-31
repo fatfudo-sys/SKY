@@ -177,13 +177,11 @@ let RT = null, RTd = -1;
 const ORDERS = { crop_veg: 6, crop_rice: 5, crop_wheat: 6, crop_yam: 4, crop_firefruit: 2, crop_peach: 2, honeysuckle: 4, mint: 4, herb: 6, tr_01: 3, tr_02: 1, tr_11: 1, spiritFish: 2 };      // 會客亭的託付：最少幾份一張；一張最多三十六靈石再加一成
 function routes() {
   const n = day(); if (RT && RTd === n) return RT; RTd = n; const out = {}, inn = {}, O = (id, v, w) => { if (v > 0 && ITEMS[id] && v > (out[id] || [0])[0]) out[id] = [v, w]; }, B = (id, v, w) => { if (v > 0 && v < (inn[id] || [1e9])[0]) inn[id] = [v, w]; };
-  const F = XX.farm, PR = TL.prices || {};
+  const F = XX.farm;
   for (const id in ITEMS) { const it = ITEMS[id]; if (it.gen || !it.sell || it.kind === 'quest') continue; O(id, it.sell * (F && F.crops && F.crops[id] ? 1.35 : 1), '鎮上'); }
-  for (const id in PR) if (ITEMS[id]) B(id, PR[id], '鎮上');
-  if (F && F.crops) for (const c of Object.values(F.crops)) if (c.seed) B(c.seed, c.seedCost, '靈田'); B('fert_spirit', 15, '靈田');
-  for (const [id, p] of [['pill_11', 30], ['pill_12', 70], ['pill_13', 70], ['pill_41', 90], ['pill_14', 260], ['q2_array_stone', 90], ['q2_beast_talisman', 80], ['yh_drill', 260], ['mt_spirit', 60], ['dan_page', 90], ['qi_page', 90], ['tr_38', 170], ['tr_23', 480]]) B(id, p * ST, '坊市');
-  const swaps = []; for (const p of tryq(() => XX.people.list, [])) { const u = p.cash || p.town ? 1 : ST; for (const s of p.shop || []) B(s[0], Math.max(1, Math.round(s[1] * .8)) * u, p.name); for (const b of p.buy || []) O(b[0], up(b[1] * 1.2) * u, p.name); for (const s of p.swap || []) swaps.push(s); }
-  const D = XX.dan; if (D && D.venues) for (const v in D.venues) { const V = D.venues[v], u = V.cur === '文' ? 1 : ST; for (const id in ITEMS) if (!ITEMS[id].gen && tryq(() => D.sellable(v, id), false)) O(id, up(D.value(id) * (isPill(id) ? .5 : .45) * 1.2 * 1.2) * u, V.full); for (const w of [].concat(V.mats || [], V.pills || [])) B(w[0], Math.max(1, Math.floor(D.value(w[0]) * 1.25 * .85 * .85)) * u, V.full); }
+  const PP = XX.prices, lo = PP.lows(); for (const id in lo) if (ITEMS[id]) B(id, lo[id].v, lo[id].who);      // 最低買價與人物的收價：98-prices.js
+  const swaps = []; for (const p of tryq(() => XX.people.list, [])) { for (const b of p.buy || []) O(b[0], PP.worth(b[0], b[1], 1.2, p.cash), p.name); for (const s of p.swap || []) swaps.push(s); }
+  const D = XX.dan; if (D && D.venues) for (const v in D.venues) { const V = D.venues[v], u = V.cur === '文' ? 1 : ST; for (const id in ITEMS) if (!ITEMS[id].gen && tryq(() => D.sellable(v, id), false)) O(id, up(D.value(id) * (isPill(id) ? .5 : .45) * 1.2 * 1.2) * u, V.full); }
   for (const id in ORDERS) if (ITEMS[id]) O(id, (36 * ST * 1.1 + (ITEMS[id].sell || 8) * 1.7 * ORDERS[id]) / ORDERS[id], '會客亭託付');
   for (let k = 0; k < 5; k++) for (const [a, n1, b, n2] of swaps) if (out[b]) O(a, out[b][0] * n2 / n1, '換物');
   return RT = { out, inn, swaps };

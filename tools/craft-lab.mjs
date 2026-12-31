@@ -2,10 +2,11 @@
 //   const { XX, setRng } = lab({ save })；setRng(seed) 讓 Math.random 可重現。
 import fs from 'node:fs';
 import vm from 'node:vm';
-const SRC = new URL('../src/xx/', import.meta.url);
+const HERE = new URL('../src/xx/', import.meta.url);
 export function rng(a) { return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const FILES = ['20-data.js', '21-gear-data.js', '84-a-variants.js', '84-gear-gen.js', '84-gear-name.js', '85-town-life.js', '92-0-craft-data.js', '92-a-stars.js', '92-b-craft-core.js', '92-c-pills.js', '92-d-forge.js', '92-e-0-fuse-data.js', '92-e-fuse.js', '93-gear-refine.js'];
 export function lab(o = {}) {
+  const SRC = o.src || HERE;      // src：換讀另一份原始碼（test-prices.mjs 用來比對改動前後）
   const hole = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'length' ? 0 : hole), apply: () => hole, construct: () => hole, set: () => true });
   const ev = {}, errs = [], store = JSON.parse(JSON.stringify(o.save || {})), npc = new Proxy({}, { get: () => ({ x: 0, z: 0, yaw: 0 }) });
   const XX = {
@@ -22,5 +23,5 @@ export function lab(o = {}) {
   if (XX.craftData && XX.townLife) for (const r of XX.craftData.RECIPES) for (const id of [r.out].concat(r.mats.map(m => m[0]))) if (!XX.townLife.items[id]) XX.townLife.items[id] = { name: id === r.out ? r.name : id, kind: /^pill_b/.test(id) ? 'use' : 'mat', sell: 30, buff: 'tea' };      // 由後面模組（丹田、秘境、青州）登記的東西
   XX.isReady = true; for (const f of ready) { try { f(); } catch (e) { errs.push('ready: ' + e.stack); } }
   const add = f => { const s = fs.readFileSync(new URL(f, SRC), 'utf8'), n0 = ready.length; try { vm.runInContext('(function(){\'use strict\';' + s + '\n})()', cx, { filename: f }); for (const q of ready.slice(n0)) q(); } catch (e) { errs.push(f + ': ' + e.stack); } };      // 之後再加一個模組（sim-shifu.mjs）
-  return { XX, store, errs, add, setRng: s => { M.random = rng(s); }, ev, run: s => vm.runInContext(s, cx) };
+  return { XX, hole, store, errs, add, setRng: s => { M.random = rng(s); }, ev, run: s => vm.runInContext(s, cx) };
 }
