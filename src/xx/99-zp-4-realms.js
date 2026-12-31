@@ -90,6 +90,7 @@ const shi = PE.add('石滿倉', '散修攤主', 'man,portly,ochre,cap,backpack',
   shop: STOCK, buy: HIDES, shopSay: '「看，隨便看。摸壞了才要錢。」',
   more(add) { add('談談價錢', () => haggle(shi), { note: hg() ? '今日已談定' : '每日一次', disabled: hg() > 0, reason: '一天只談一回' }); }
 });
+shi.listed = () => items(STOCK); shi.haggle = .8;      // 沒談價錢時的定價；最低談到八折（98-prices.js 用）
 live(shi, 'shop', () => { const k = hg() || 100; return items(STOCK).map(e => [e[0], Math.max(1, Math.round(e[1] * k / 100))]); });
 live(shi, 'buy', () => HIDES.concat(items(NEWBUY).map(e => [e[0], worth(e[0], e[1]), e[2]])));
 shi.shopDlg = () => PE.shop(shi);

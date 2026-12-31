@@ -53,7 +53,7 @@ const PRO = () => (XX.craft && XX.craft.state()) || {}, craftLv = t => ((PRO()[t
 // =====================================================================================================
 // 2. 對話
 // =====================================================================================================
-const D = (n, text, choices, why) => ({ id: 'ppl', seal: n.name[0], name: n.name, title: n.title, text, choices, why, coins: n.cash ? TL.coins() : undefined });
+const D = (n, text, choices, why, coins) => ({ id: 'ppl', seal: n.name[0], name: n.name, title: n.title, text, choices, why, coins: n.cash || coins ? TL.coins() : undefined });
 const bye = { label: '告辭', leave: true, act: () => null }, back = n => ({ label: '說別的', act: () => menu(n) });
 const say = (n, t, more) => D(n, t, (more || []).concat([back(n), bye]));
 function line(n) { const L_ = n.lines, i = (SV.met[n.name] | 0) % L_.length; SV.met[n.name] = (SV.met[n.name] | 0) + 1; save(); return typeof L_[i] === 'function' ? L_[i]() : L_[i]; }
@@ -64,7 +64,7 @@ function menu(n, first) {
   if (n.duel) add_('切磋比試', () => duelDlg(n), { note: XX.spar.DIFF[XX.spar.diffOf(n.duel[0])][0] + (n.duel[2] ? '・可下注' : ''), disabled: n.area !== 'city' && !(G.joined() || G.live()), reason: '尚未入門' });
   if (n.dan) add_('比煉丹', () => contest(n, 'dan'), { note: '煉丹 ' + n.dan + ' 級' });
   if (n.forge) add_('比煉器', () => contest(n, 'forge'), { note: '煉器 ' + n.forge + ' 級' });
-  if (n.shop || n.buy) add_('做買賣', () => shop(n), { note: M.u });
+  if (n.shop || n.buy) add_('做買賣', () => shop(n), { note: n.cash || !payCoin(n) ? M.u : n.shop || n.buy.some(b => offer(n, b[0], b[1]).u !== '文') ? '靈石、銅錢' : '銅錢' });
   if (n.swap) add_('以物易物', () => swap(n));
   if (n.heal != null) add_('請幫我療傷', () => heal(n), { note: n.heal ? Math.round(n.heal * off(n)) + ' ' + M.u : '免費', disabled: PL.hp >= PL.hpMax && PL.mp >= PL.mpMax, reason: '氣血內力皆足' });
   if (n.buff) add_(n.buff[2], () => treat(n), { note: n.buff[1] ? n.buff[1] + ' ' + M.u : '免費' });
@@ -80,11 +80,12 @@ function chat(n) { if (used('c' + n.id) < 2) { use('c' + n.id); G.addBond(n.name
 function open(name) { const n = BY[name]; if (!n) return false; XX.emit('peopleTalk', name); chat(n); try { return XX.ui.talk(menu(n, line(n))); } catch (e) { XX.logErr('people.talk', e); return false; } }
 
 // ---- 買賣與交換
+const offer = (n, id, pr) => XX.prices.offer(id, pr, 2 - off(n), n.cash), payCoin = n => (n.buy || []).some(b => offer(n, b[0], b[1]).u === '文');      // 收價照 98-prices.js 的總規則
 function shop(n) {
   const M = money(n), k = off(n), ch = [];
   for (const [id, pr] of n.shop || []) { const c = Math.max(1, Math.round(pr * k)); ch.push({ label: '買' + iname(id), note: c + ' ' + M.u + '・有 ' + has(id), disabled: M.have() < c, reason: M.u + '不足', act: () => { if (M.have() < c) return shop(n); M.add(-c); TL.give(id, 1); toast('買下' + iname(id)); return shop(n); } }); }
-  for (const [id, pr, max] of n.buy || []) { const left = (max || 10) - used('b' + n.id + id), c = Math.round(pr * (2 - k)), q = Math.min(left, has(id)); ch.push({ label: '賣' + iname(id) + (q > 1 ? ' ×' + q : ''), note: '每個 ' + c + ' ' + M.u + '・今日還收 ' + Math.max(0, left), disabled: q < 1, reason: left < 1 ? '今日收夠了' : '你沒有', act: () => { if (!TL.take(id, q)) return shop(n); M.add(c * q); use('b' + n.id + id, q); G.addBond(n.name, 1); toast('賣出' + iname(id) + ' ×' + q + '，得 ' + c * q + ' ' + M.u); return shop(n); } }); }
-  return D(n, n.shopSay || '「看看要什麼。熟人有熟人的價。」', ch.concat([back(n), bye]), '身上 ' + M.have() + ' ' + M.u);
+  for (const [id, pr, max] of n.buy || []) { const left = (max || 10) - used('b' + n.id + id), { p: c, u } = offer(n, id, pr), q = Math.min(left, has(id)); ch.push({ label: '賣' + iname(id) + (q > 1 ? ' ×' + q : ''), note: '每個 ' + c + ' ' + u + '・今日還收 ' + Math.max(0, left), disabled: q < 1, reason: left < 1 ? '今日收夠了' : '你沒有', act: () => { if (!TL.take(id, q)) return shop(n); (u === '文' ? TL.addCoins(c * q, 'people') : C.addStones(c * q)); use('b' + n.id + id, q); G.addBond(n.name, 1); toast('賣出' + iname(id) + ' ×' + q + '，得 ' + c * q + ' ' + u); return shop(n); } }); }
+  const mix = !n.cash && payCoin(n); return D(n, (n.shopSay || '「看看要什麼。熟人有熟人的價。」') + (mix ? '\n\n「山下有賣的東西，我照山下的價收，付銅錢。」' : ''), ch.concat([back(n), bye]), '身上 ' + M.have() + ' ' + M.u + (mix ? '、' + TL.coins() + ' 文' : ''), mix);
 }
 function swap(n) {
   const ch = n.swap.map((s, i) => { const k = 's' + n.id + i, lim = s[4] || 2, left = lim - used(k), ok = has(s[0]) >= s[1]; return { label: iname(s[0]) + ' ×' + s[1] + ' 換 ' + iname(s[2]) + (s[3] > 1 ? ' ×' + s[3] : ''), note: '有 ' + has(s[0]) + '・今日 ' + left + ' 次', disabled: !ok || left < 1, reason: left < 1 ? '今日換完了' : '東西不夠', act: () => { if (!TL.take(s[0], s[1])) return swap(n); TL.give(s[2], s[3]); use(k); G.addBond(n.name, 1); toast('換得' + iname(s[2]) + ' ×' + s[3]); return swap(n); } }; });
