@@ -6260,9 +6260,9 @@ function autoQuality(raw){const ms=raw*1000;AQ.gpu=gq.last;if(!PROF.run)ultSync(
   const T=AQ.target,L=AQ.ring.length,arr=[];let sum=0,miss=0;for(let k=1;k<=AQ.rn&&sum<1000;k++){const v=AQ.ring[(AQ.ri-k+L)%L];arr.push(v);sum+=v;if(v>T*1.5)miss++}
   const n=arr.length;arr.sort((a,b)=>a-b);AQ.p50=arr[n>>1];AQ.p90=arr[Math.floor(n*.9)];AQ.miss=miss/n;{const k=Math.max(1,n-Math.ceil(n*.05));let u=0;for(let i=0;i<k;i++)u+=arr[i];AQ.mean=u/k}
   if(!AQ.on){if(AQ.mode!=='fixed'&&AQ.rung)aqRung(0,'off');return}
-  const m=AQ.mean,last=AQ_RUNGS.length-1,cost=r=>AQ_RUNGS[r].cost,g=AQ.gpu,late=m>T*1.04,floor=AQ.rung>=last-1&&m>T*1.5?last:last-1;   // the light rung costs much of the picture: only when the one before it stays below 40 FPS
+  const m=AQ.mean,last=AQ_RUNGS.length-1,cost=r=>AQ_RUNGS[r].cost,g=AQ.gpu,late=m>T*1.04,T8=Math.max(T,1000/60)*1.5,floor=AQ.rung>=last-1&&m>T8?last:last-1;   // the light rung costs much of the picture: only when the one before it stays below 40 FPS (T8: a 90 or 120 Hz target does not make that stricter)
   if(AQ.probe){const pr=AQ.probe;if(AQ.t-pr.t<1.6&&m<T*1.12)return;AQ.probe=null;
-    if(AQ_RUNGS[pr.from].lite?m>T*1.5:late){AQ.fail[pr.to]=Math.min(240,Math.max(10,(AQ.fail[pr.to]||0)*2.5));aqRung(pr.from,'probe-fail');return}AQ.fail[pr.to]=(AQ.fail[pr.to]||0)*.4}
+    if(AQ_RUNGS[pr.from].lite?m>T8:late){AQ.fail[pr.to]=Math.min(240,Math.max(10,(AQ.fail[pr.to]||0)*2.5));aqRung(pr.from,'probe-fail');return}AQ.fail[pr.to]=(AQ.fail[pr.to]||0)*.4}
   if(late){AQ.stable=0;AQ.why='';
     if(g!=null&&g<T*.72){AQ.why=AQ.js>T*.8?'CPU':'螢幕';AQ.bad=0;return}
     if(AQ.t<AQ.block)return;
@@ -6460,6 +6460,8 @@ if(typeof window.XX==='object'&&window.XX){
     mean:+AQ.mean.toFixed(2),jsMs:AQ.js==null?null:+AQ.js.toFixed(2),late:AQ.why,grass:AQ.grass,lod:AQ.lod,ao:AQ.ao,vsyncHz:null,budgetMs:+AQ.target.toFixed(2),gpuMs:gq.last,probing:!!AQ.probe,override:AQ.scaleOverride}};
   const aqRescale=()=>{const sc=aqScale(AQ.rung);if(sc!==AQ.scale){AQ.scale=sc;resize()}return AQ.scale};
   XX.setRenderScale=s=>{AQ.scaleOverride=s==null||!isFinite(s)?null:clamp(Math.round(+s*20)/20,.5,1.5);   /*above 1 only counts at 極 (aqScale)*/return aqRescale()};
+  // the frame rate the governor defends (settings.fpsT, 80-p-perfpick.js); null = 60, as ever
+  XX.setFrameTarget=f=>{f=f>=24&&f<=240?+f:60;const t=1000/f;if(t!==AQ.target){AQ.target=t;aqResetWindow(1)}return f};
   XX.autoRungs=()=>AQ_RUNGS.map(r=>r.label);
 }
 addEventListener('resize',resize);
