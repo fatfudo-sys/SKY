@@ -138,7 +138,7 @@ void main(){vec3 W=vPw.xyz;vec3 n=normalize(vNt.xyz);   // no clip in the mirror
  vec2 dx=dFdx(vFu.xy),dy=dFdy(vFu.xy);float f=floor(vFu.z+.5);
  if(f>.5&&abs(vFu.z-f)<.01){vec4 t=textureGrad(qzF,vec3(vFu.x,clamp(vFu.y,.02,.733),f-1.),dx,dy)*smoothstep(.0,.05,vFu.y);alb=alb*(1.-t.a)+t.rgb;}
  bool T=vNt.w>.02,K=vNt.w<-.5;vec3 c=K?nfLite(alb,n,-2.-vNt.w,xlSh(W+uL*.13,n,true),ao):xlLit(alb,n,ao,xlSh(W,n,T),T?alb*vNt.w*(back?.6:1.):vec3(0.));
- if(uUp.y>0.)c+=alb*vec3(1.,.58,.28)*uUp.y*(.45+.55*ao)*(W.z<-199.?.20:.05);if(vPw.w>.5)c+=alb*vec3(1.4,.96,.5)*(.10+1.05*uUp.y);
+ if(uUp.y>0.)c+=alb*vec3(1.,.58,.28)*uUp.y*(.45+.55*ao)*(W.z<-199.?(K?.07:.20):.05);if(vPw.w>.5)c+=alb*vec3(1.4,.96,.5)*(.10+1.05*uUp.y);
  o=vec4(xlFog(c),1.);}`;
 
 // ---- ground of the plain -------------------------------------------------------------------------------------------------------

@@ -92,7 +92,7 @@ else if(S==${SL.PLAIN}){alb=vC.rgb;rough=.62;tr=alb*.25;}
  else if(S==${SL.FUR}||S==${SL.FEATHER}){alb=vC.rgb*vT;rough=.78;if(near>0.&&uXmQ>.5){vec3 bn=normalize(vQ);int L=S==${SL.FUR}?FUR_SHORT:FEATHER;XMat m=xmTri(L,vO,bn,S==${SL.FUR}?2.6:4.5,d);alb*=mix(vec3(1.),clamp(m.alb/XM_MEAN[L].rgb,.6,1.45),near*.5);N=normalize(N+roty(m.n-bn)*near*.55);}alb*=.90+.2*vnoise(vO.zy*5.+sd*11.);tr=alb*.18;}
  bool skin=S==${SL.SKIN}||S==${SL.FACE};vec3 sp=skin?nfAt(vW):vW;float sh=uCheap>0||d>45.?treeSh1(sp,Ng):treeSh(sp,Ng);
  vec3 c=skin?nfSkin(alb,N,V,back?-vQ.z:vQ.z,sh,ao):tr.r>.0001?xmLightT(alb,N,V,vW,rough,ao,sh,tr*(back?.6:1.)):xmLight(alb,N,V,vW,rough,metal,ao,sh);
- if(uUp.y>0.)c+=alb*vec3(1.,.58,.28)*uUp.y*(.45+.55*ao)*(vW.z<-199.?.20:.05);if(S==${SL.GLOW})c+=vC.rgb*vec3(1.05,.72,.38)*(.10+1.05*uUp.y)*(.75+.35*abs(dot(N,V)))*(.94+.06*sin(uTime*7.+sd*40.));
+ if(uUp.y>0.)c+=alb*vec3(1.,.58,.28)*uUp.y*(.45+.55*ao)*(vW.z<-199.?(skin?.07:.20):.05);if(S==${SL.GLOW})c+=vC.rgb*vec3(1.05,.72,.38)*(.10+1.05*uUp.y)*(.75+.35*abs(dot(N,V)))*(.94+.06*sin(uTime*7.+sd*40.));
  o=vec4(fog(c,vW),skin?uLkMark:1.);}`;
 LIFE.gl={VS,FS,UB,UI,UF,TS,facePaint,creasePix,FACE_ID};
 
