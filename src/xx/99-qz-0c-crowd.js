@@ -85,7 +85,7 @@ void main(){if(vW.y<uClipY)discard;if(vI.y<.999&&hash12(gl_FragCoord.xy)>vI.y)di
  }else if(S==${SL.PAPER}){float r=vU.y,a=vU.x/max(r,.004),f=1.-smoothstep(.002,.012,px);alb*=.93+.10*vnoise(vO.xz*22.);float rb=abs(fract(a*18./6.28318)-.5)*6.28318/18.*r;alb*=1.-.40*(1.-smoothstep(.0015,.0045+px,rb))*f*(uCheap>0?0.:1.);alb*=1.-.34*smoothstep(.020,.012,abs(r-.40*vI.w))-.25*smoothstep(.52,.545,r)*step(.3,sd);rough=.42;tr=alb*vec3(.95,.85,.70);
  }else if(S==${SL.ROPE}){alb=vC.rgb*vec3(.42,.34,.24);rough=.92;}
  else if(S==${SL.METAL}){alb=vC.rgb*vec3(.36,.36,.37);rough=.42;metal=.85;if(near>0.){float n=vnoise(vO.xy*60.)*.5+vnoise(vO.zy*140.)*.5;rough+=.30*n*near;alb*=1.-.35*smoothstep(.55,.8,n)*near;}}
- else if(S==${SL.HORN}){alb=vC.rgb*vec3(.62,.58,.52);rough=.44;if(vS.z>5){alb=vC.rgb;}else{vec2 q=vec2(vU.x*30.,vU.y*26.);float f=(1.-smoothstep(.25,.7,px*30.))*mid;vec2 c=fract(vec2(q.x+.5*mod(floor(q.y),2.),q.y))-.5;float e=smoothstep(.5,.36,abs(c.x))*smoothstep(.5,.30,c.y);alb*=mix(1.,.55+.6*e,f);N=normalize(N+B*(c.y)*.5*f);}}
+ else if(S==${SL.HORN}){alb=vC.rgb*vec3(.62,.58,.52);rough=.44;if(vS.z==6){alb=vC.rgb;}else{vec2 q=vec2(vU.x*30.,vU.y*26.);float f=(1.-smoothstep(.25,.7,px*30.))*mid;vec2 c=fract(vec2(q.x+.5*mod(floor(q.y),2.),q.y))-.5;float e=smoothstep(.5,.36,abs(c.x))*smoothstep(.5,.30,c.y);alb*=mix(1.,.55+.6*e,f);N=normalize(N+B*(c.y)*.5*f);}}
  else if(S==${SL.EYE}){alb=vC.rgb;rough=.10;}
  else if(S==${SL.GLOW}){alb=vC.rgb*.7;rough=.6;tr=alb*.6;float rb=abs(fract(vU.y*36.)-.5)*2.;alb*=.82+.18*smoothstep(.0,.25,rb);}
 else if(S==${SL.PLAIN}){alb=vC.rgb;rough=.62;tr=alb*.25;}

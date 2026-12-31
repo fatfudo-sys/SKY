@@ -258,7 +258,11 @@ function gown(B,R,L,o){
   x=sa*rx*(1+.035*cos(2*a)*-1);q.p=[x,y+(y<belt&&o.wave?o.wave*s*sin(a*3+sd)*pow((belt-y)/len,3):0),cz+ca*rz];q.ao=clamp(ao,.22,1);return q;
   };
   gown.surf=surf;
-  const opn=o.open?(u,y)=>{const e=o.open(y);return mix(e,TAU-e,u);}:a=>a;
+  let opn=o.open?(u,y)=>{const e=o.open(y);return mix(e,TAU-e,u);}:a=>a;
+  // coarse levels: what lies inside the lapels (skin, shirt) changes from one vertex to the next, so a whole cell of it stuck out beside the collar in steps. Each row moves the two columns at the change to either side of the line; the lapel covers it
+  if(V&&!o.open&&(L===1||L===2)&&V.vy>belt){let r=1;for(let j=1;j<up;j++)if(abs(vs[j]-V.vy)<abs(vs[r]-V.vy))r=j;vs[r]=V.vy-.001*s;const step=TAU/n,Q={},C=new Map(),cut=(a,y)=>{surf(a,y,Q);return V(Q.p[0],Q.p[2],y)!=null;};
+  const row=y=>{let c=C.get(y);if(!c)C.set(y,c=[1,-1].map(k=>{if(!cut(k*.02,y))return cut(-k*.02,y)?.02:0;let a=.02,h=PI*.6;if(cut(k*h,y))return 0;for(let i=0;i<11;i++){const m=(a+h)/2;if(cut(k*m,y))a=m;else h=m;}return a;}));return c;};
+  opn=(a,y)=>{if(y<=V.vy||y>top-1e-6)return a;const c=row(y)[a>0?0:1];if(!c)return a;const i=Math.round(abs(a)/step),m=c<.03?0:max(1,floor(c/step));return i===m&&m?sign(a)*(c-.012):i===m+1?sign(a)*(c+.012):a;};}
   grid(B,us,vs,!o.open,(a,y,q)=>{
   a=opn(a,y);surf(a,y,q);if(y>=belt)trunk(R,q.p[0],y,q);else hang(R,a,y,q);if(abs(y-belt)<1e-3){q.b=[BN.pelvis,BN.spine];const t=sst(R.pelvis,R.spine+.04*s,y);q.w=[1-t,t];}
   q.u=(o.open?a-PI:a)*.165*s;q.v=y;q.s=y<belt-1e-6&&o.low!=null?o.low:o.s==null?SL.CA:o.s;const d=L<3?sst(hem+.26*s,hem,y)*(o.dust==null?.5:o.dust):0;q.c=[1-.10*d,1-.16*d,1-.26*d];
@@ -287,7 +291,7 @@ function collar(B,R,surf,L,o={}){
   band(B,R,surf,mk(-1,P.vy-.006*s),w,o.s==null?SL.CC:o.s,L,{th:.0062*s*[1,1,1.3,2.2][L],belt,in:o.under===false?0:1,inY:P.vy-1});
   band(B,R,surf,mk(1,end),w,o.s==null?SL.CC:o.s,L,{th:.0098*s*[1,1,1.3,2.2][L],belt,in:o.under===false?0:-1,inY:P.vy});
 }
-const vcut=(R,o={})=>{const P=LAP(R,o);return(x,z,y)=>{if(z>-.02*P.s&&y>P.vy+(x>0?.045*P.s:0)&&abs(x)<max(P.x(y)+(x>0?.006:.017)*P.s,y>P.T-.032*P.s?P.x0+.006*P.s:0))return o.skin?SL.SKIN:SL.LINEN;return null;};};
+const vcut=(R,o={})=>{const P=LAP(R,o);return Object.assign((x,z,y)=>{if(z>-.02*P.s&&y>P.vy+(x>0?.045*P.s:0)&&abs(x)<max(P.x(y)+(x>0?.006:.017)*P.s,y>P.T-.032*P.s?P.x0+.006*P.s:0))return o.skin?SL.SKIN:SL.LINEN;return null;},{vy:P.vy});};
 function belt(B,R,surf,L,o={}){
   const s=R.top/1.7,y=o.y||R.spine,h=(o.h||.022)*s,th=(o.th||.010)*s*[1,1,1.2,1.9][L],n=[36,20,10,6][L],S=o.s==null?SL.CC:o.s;
   grid(B,ring(n),L<2?[-1,-.7,0,.7,1]:[-1,1],true,(a,t,q)=>{surf(a,y,q);const r=hypot(q.p[0],q.p[2])||1,k=th*(L<2&&abs(t)>.9?-.2:1)+(L<2&&o.soft!==false?sin(a*7+t*4)*.0018*s:0);q.p=[q.p[0]*(1+k/r),y+t*h+(o.dip||0)*max(0,cos(a)),q.p[2]*(1+k/r)];q.b=[BN.pelvis,BN.spine];q.w=[.5,.5];q.u=a*.15;q.v=t*h;q.s=S;q.ao=abs(t)>.9?.6:1;});

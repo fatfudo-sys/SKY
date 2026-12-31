@@ -11,7 +11,7 @@ const NC=DT.cols.length,NV=DT.nv,has=id=>Object.prototype.hasOwnProperty.call(FD
 const LC=[DT.cols.map((_,i)=>i),[0,2,4,6,8,10,12,14],[0,3,6,8,10,12,14],[0,7,10,14]],LR=[Array.from({length:NV},(_,i)=>i),[0,2,4,6,8,10,12,14,15,17,19,20,21,22,24,26],[0,2,4,7,11,15,17,20,23,26],[0,3,10,15,20,26]];
 // own: a person's own bones over the face: { jaw, chin, nose, cheek } = widths / sizes, 1 = as it is; dome: 1 = a shaven head: the baked skull leaves room for hair, so its top is lower and rounder
 const ownOf=o=>o?[o.jaw==null?1:o.jaw,o.chin==null?1:o.chin,o.nose==null?1:o.nose,o.cheek==null?0:o.cheek,o.dome?1:0]:[1,1,1,0,0];
-const G0=new Map(),SF=new Map(),keyOf=(id,o)=>{const a=ownOf(o);return id+(a[0]===1&&a[1]===1&&a[2]===1&&!a[3]&&!a[4]?'':'|'+a.map(v=>v.toFixed(3)).join());};
+const G0=new Map(),FIELDS=new Map(),keyOf=(id,o)=>{const a=ownOf(o);return id+(a[0]===1&&a[1]===1&&a[2]===1&&!a[3]&&!a[4]?'':'|'+a.map(v=>v.toFixed(3)).join());};
 function info(id){const f=FD[id],o=f.f[0],s=f.s,Y=v=>v*s/1000+f.y;return{scale:s,eyeY:f.y,eyeX:o.e[0]*s/1000,mouthY:Y(o.m[0]),mouthW:o.m[1]*s/1000,tipY:Y(o.n[0]),noseY:Y(o.n[1]),noseR:o.n[2]*s/1000,chinY:Y(o.c),browY:Y(o.b[2+1+2*Math.floor((o.b.length-2)/4)]),ear:f.r,lipC:o.lc||'#dc8f80',age:o.a||0,feat:f.f};}
 function full(id,own){
   const key=keyOf(id,own);let g=G0.get(key);if(g)return g;const f=FD[id],s=f.g;let k=0;const c=()=>CI[s[k++]],q=()=>(c()*64+c())/4095*.32-.16,Y=[],P=[],N=[],a=ownOf(own),I=info(id),nj=a[0]!==1||a[1]!==1||a[2]!==1||a[3],DY=I.browY+.012;
@@ -37,7 +37,7 @@ const DIR=new Float32Array(NA*(NB+1)*3);for(let j=0,k=0;j<=NB;j++)for(let i=0;i<
 function field(id,own){const g=fieldG(id,own);for(;;){const r=g.next();if(r.done)return r.value;}}
 // 分段做（頭一次見到的臉要 20～100 毫秒）：烘人偶的產生器先 yield* fieldG，每格只做一小段，之後 field() 直接拿到
 function*fieldG(id,own){
-  const key=keyOf(id,own);let fn=SF.get(key);if(fn)return fn;const m=mesh(id,0,own),R=new Float32Array(NA*(NB+1)),P=m.P,nu=m.nu;yield;
+  const key=keyOf(id,own);let fn=FIELDS.get(key);if(fn)return fn;const m=mesh(id,0,own),R=new Float32Array(NA*(NB+1)),P=m.P,nu=m.nu;yield;
   const tri=(A,B,C)=>{const p=[A,B,C].map(k=>[P[k][0],P[k][1]-CY,P[k][2]-CZ]);let a=p.map(q=>atan2(q[0],q[2]));const b=p.map(q=>asin(clamp(q[1]/(hypot(q[0],q[1],q[2])||1),-1,1)));if(max(...a)-min(...a)>PI)a=a.map(v=>v<0?v+TAU:v);
     let j0=floor((min(...b)+PI/2)/PI*NB),j1=Math.ceil((max(...b)+PI/2)/PI*NB),i0=floor((min(...a)+PI)/TAU*NA),i1=Math.ceil((max(...a)+PI)/TAU*NA);const cap=max(...b)>1.2||min(...b)<-1.2;if(cap){i0=0;i1=NA-1;if(b[0]>0)j1=NB;else j0=0;}
     const e1=[p[1][0]-p[0][0],p[1][1]-p[0][1],p[1][2]-p[0][2]],e2=[p[2][0]-p[0][0],p[2][1]-p[0][1],p[2][2]-p[0][2]],n=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]],h=n[0]*p[0][0]+n[1]*p[0][1]+n[2]*p[0][2],nn=n[0]*n[0]+n[1]*n[1]+n[2]*n[2];if(nn<1e-16)return;
@@ -49,7 +49,7 @@ function*fieldG(id,own){
   const K=new Float32Array(R.length);for(let j=0;j<=NB;j++)for(let i=0;i<NA;i++){const b=j/NB*PI-PI/2,r=R[j*NA+i],du=(R[j*NA+(i+1)%NA]-R[j*NA+(i+NA-1)%NA])/(2*TAU/NA)/max(.2,cos(b)),dv=(R[min(NB,j+1)*NA+i]-R[max(0,j-1)*NA+i])/(2*PI/NB);K[j*NA+i]=1/sqrt(1+(du*du+dv*dv)/(r*r));}
   fn=(x,y,z)=>{y-=CY;z-=CZ;const r=hypot(x,y,z);if(r<1e-6)return-.07;const u=(atan2(x,z)+PI)/TAU*NA,v=(asin(clamp(y/r,-1,1))/PI+.5)*NB,i=floor(u),j=min(NB-1,floor(v)),f=u-i,g=v-j,a=j*NA+i%NA,b=j*NA+(i+1)%NA,w=A=>(A[a]*(1-f)+A[b]*f)*(1-g)+(A[a+NA]*(1-f)+A[b+NA]*f)*g;return(r-w(R))*w(K);};
   fn.r=(x,y,z)=>{const u=(atan2(x,z)+PI)/TAU*NA,v=(asin(clamp(y,-1,1))/PI+.5)*NB,i=floor(u),j=min(NB-1,floor(v)),f=u-i,g=v-j,a=j*NA+i%NA,b=j*NA+(i+1)%NA;return(R[a]*(1-f)+R[b]*f)*(1-g)+(R[a+NA]*(1-f)+R[b+NA]*f)*g;}; // 單位方向上，臉皮離頭心多遠
-  SF.set(key,fn);return fn;
+  FIELDS.set(key,fn);return fn;
 }
 
 // =====================================================================================================

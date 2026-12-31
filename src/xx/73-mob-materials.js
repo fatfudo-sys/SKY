@@ -137,7 +137,7 @@ void main(){
  if(vW.y<uClipY)discard;float ed=0.;if(fA.w>0.){float n=dt(vP*2.1/max(1.,mkU.y)+fA.y).b*.7+dt(vP*6.3/max(1.,mkU.y)).r*.3,t=fA.w*1.12-.06;if(n<t)discard;ed=1.-smoothstep(t,t+.045,n);}
  V=normalize(uCam-vW);N0=normalize(vN);R0=normalize(vR+1e-6);int m=int(fG.w);bool thinM=(m>=39&&m<=42)||m==45||m==46||m==55;if(thinM&&dot(N0,V)<0.){N0=-N0;R0=-R0;}
  Tr=vC-R0*dot(vC,R0)+vec3(1e-4,2e-4,0.);Tr=normalize(Tr-R0*dot(Tr,R0));Br=cross(R0,Tr);Tw=vT-N0*dot(vT,N0)+vec3(1e-4,2e-4,0.);Tw=normalize(Tw-N0*dot(Tw,N0));Bw=cross(N0,Tw);gPx=length(fwidth(vP))*.7;
- bool skin=m==54&&mkU.w>.5&&vM.z<.002;float sh=treeSh1(skin?nfAt(vW):vW,thinM&&dot(N0,uL)<0.?-N0:N0);Sf s=surf(sh);if(s.al<.04)discard;
+ bool skin=m==54&&mkU.w>.5&&vM.z<.002;float sh=treeSh1(skin?nfAt(vW):vW,thinM&&dot(N0,uL)<0.?-N0:N0);Sf s=surf(sh);if(s.al<(mkU.w>.5?.5:.04))discard;
  vec3 alb=s.alb*(.93+.14*fract(fA.y*7.13));vec3 tc=fB.rgb/max(dot(fB.rgb,vec3(.33)),.2);float lum=dot(alb,vec3(.3,.55,.15));alb=lum+(alb-lum)*fC.x;alb*=mix(vec3(1.),tc,max(fB.w,0.)*.34);float fz=frOf();if(fz>0.)alb=mix(alb,vec3(.62,.78,.88),fz*.75);
  vec3 lin=skin?dec(nfLamp(nfSkin(alb,s.N,V,vR.z,sh,s.ao),vW,s.N)):s.trans.r+s.trans.g+s.trans.b>.001?dec(xmLightT(alb,s.N,V,vW,s.rough,s.ao,sh,s.trans)):dec(xmLight(alb,s.N,V,vW,s.rough,s.metal,s.ao,sh));
  if(s.coat>0.&&!skin)lin+=dec(xmLight(vec3(0.),normalize(mix(s.N,N0,m==43?.35:.5)),V,vW,s.coatR,0.,s.ao,sh))*s.coat;lin+=s.em;
@@ -146,7 +146,7 @@ void main(){
  if(fC.z!=0.)lin+=(fC.z>0.?vec3(1.,.62,.18):vec3(.55,.28,1.))*fre*abs(fC.z)*.16*pu;
  if(fz>0.){vec4 ic=dt(vP*2.7);lin=mix(lin,dec(xmLight(vec3(.72,.86,.95),normalize(N0+(vec3(ic.b,ic.r,ic.g)-.5)*.5),V,vW,.12,0.,s.ao,sh))*1.15,fz*(.35+.4*ic.b));lin+=vec3(.25,.42,.55)*fre*fz;}
  lin=mix(lin,vec3(1.35,1.12,.92),fA.z*(.30+.55*fre));lin+=mix(vec3(.75,.5,1.),aur,fD.r>1.3?1.:.5)*ed*2.2;
- o=vec4(fog(enc(lin),vW),skin&&s.al>.99?uLkMark:s.al);}
+ o=vec4(fog(enc(lin),vW),mkU.w>.5?(skin?uLkMark:1.):s.al);}
 #endif`;
 
 // ---- spirit volumes: a hull (unit sphere stretched to mkVr around mkVc) whose inside is raymarched through the 64³ detail volume ----
@@ -194,7 +194,10 @@ function uni(p, b) {
   if (l = p.u('mkVc')) { const v = Object.assign({}, D.vol, V && V.vol); gl.uniform3fv(l, v.c || [0, 0, 0]); gl.uniform3fv(p.u('mkVr'), v.r || [1, 1, 1]); gl.uniform4f(p.u('mkVk'), v.kind || 1, v.dens || 3, v.freq || 1, v.speed || .5); gl.uniform3fv(p.u('mkC0'), v.c0 || [1, 1, 1]); gl.uniform3fv(p.u('mkC1'), v.c1 || [1, 1, 1]); gl.uniform3fv(p.u('mkC2'), v.c2 || [1, 1, 1]); }
 }
 KIT.matDraw = function (refl) {
-  let on = false; for (let i = 0; i < IO.n; i++) { const b = IO.BA[i]; if (!b.main || !b.M.def.mats) continue; if (!on) { on = true; use(pS); } IO.ready(b); IO.inst(b, 1); uni(pS, b); IO.go(b, b.M.lods[refl ? max(1, b.lod) : b.lod].solid, b.n); }
+  // people (folk) write the picture's alpha: it carries the skin mark (36-post keeps its grey shade off faces). A mark of .97 must not thin out the samples, so alpha to coverage is off for them
+  const ms = !refl && gl.isEnabled(gl.SAMPLE_ALPHA_TO_COVERAGE); let on = false, fk = false; for (let i = 0; i < IO.n; i++) { const b = IO.BA[i]; if (!b.main || !b.M.def.mats) continue; if (!on) { on = true; use(pS); }
+    const f = !refl && !!b.M.def.folk; if (f !== fk) { fk = f; gl.colorMask(true, true, true, f); if (ms) f ? gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE) : gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); } IO.ready(b); IO.inst(b, 1); uni(pS, b); IO.go(b, b.M.lods[refl ? max(1, b.lod) : b.lod].solid, b.n); }
+  if (fk) { gl.colorMask(true, true, true, false); if (ms) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); }
 };
 KIT.matGhosts = function () {
   let on = false; for (let i = 0; i < IO.n; i++) {
