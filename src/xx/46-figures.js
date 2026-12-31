@@ -292,7 +292,7 @@ function headPt(HS, yn, q, off, out) {
 function bHead(M, S, d, Q) {
   const HS = S.HS, f = HS.f, y0 = HS.y0;
   if (!HS.sd) { blob(M, [0, HS.cy, HS.cz], HS.RX, HS.RY, HS.RZ, Q.hd[0], Q.hd[1], W1(4), { slot: SL.skin }); return; }
-  const bald = (d.hair || {}).style === 'bald', lv = Q.small ? 0 : Q.far ? bald ? 2 : 3 : 1, G = XX.npcFace.mesh(HS.F.nf, lv, HS.F.own), nu = G.nu, nv = G.nv, base = M.P.length / 3, AK = M.AK || (M.AK = []); M.hd = { base, G, lv };
+  const bald = (d.hair || {}).style === 'bald', lv = Q.small ? 0 : Q.far ? bald ? 1 : 3 : bald ? 0 : 1, G = XX.npcFace.mesh(HS.F.nf, lv, HS.F.own), nu = G.nu, nv = G.nv, base = M.P.length / 3, AK = M.AK || (M.AK = []); M.hd = { base, G, lv };
   for (let k = 0; k < G.P.length; k++) { const p = G.P[k], n = G.N[k], y = p[1], z = p[2]; AK[base + k] = G.AO[k];
     M.vx(p[0] * f, y0 + y * f, z * f, n[0], n[1], n[2], y < -.075 && z < .05 ? [4, 3, 1 - .5 * sst(-.075, -.125, y) * sst(.05, -.02, z)] : W1(4), SL.skin, z > .004 ? .5 + p[0] / .168 : p[0] < 0 ? -4 : 5, .5 + (y + .022) / .168, 0, FL.FACE, 255, 0); }
   for (let j = 0; j < nv - 1; j++) for (let i = 0; i < nu; i++) { const a = base + j * nu + i, b = base + j * nu + (i + 1) % nu; if (j) M.tri(a, a + nu, b); if (j < nv - 2) M.tri(b, a + nu, b + nu); }
@@ -419,13 +419,14 @@ function bHair(M, S, d, Q) {
     if (full && !Q.small) {      // from a few steps away the beard is one mass with the same outline: along the jaw from cheek to cheek, down to a point
       const [len, wd, pt] = full, ni = Q.far ? 4 : 6, e0 = u => .018 * u * u + .006;
       surf(M, 3, ni, false, (j, i, o) => { const u = i / ni * 2 - 1, au = Math.abs(u), x = u * wd, y = cy + e0(u), l = len * L * (1 - pt * au * (.35 + .65 * au)), yy = [y, y - Math.min(.020, l * .5), y - l, Math.min(y - .02, I.chinY + .004)][j], xx = x * [1, 1, 1 - .45 * (kd === 'short' ? .55 : 1), .42][j], z = j === 0 ? FZ(x, y, .002) : j === 1 ? FZ(xx, Math.max(yy, I.chinY + .014), .010) : j === 2 ? Math.max(.04, FZ(xx * .8, I.chinY + .014, .004 - .010 * au)) : FZ(xx, I.chinY + .014, -.024); const p = at(xx, yy, z); o[0] = p[0]; o[1] = p[1]; o[2] = p[2]; },
-        j => ({ w: H(j === 2 ? 1 : 0), u: .5, v: j * .3 }), (j, i, p) => [(i / ni * 2 - 1) * .5, j === 3 ? -1 : 0, j === 3 ? .1 : 1], { slot: SL.hair });
+        (j, i) => ({ w: H(j === 2 ? 1 : 0), u: .3 + i / ni * wd * 2.2, v: j * .1 }), (j, i, p) => [(i / ni * 2 - 1) * .5, j === 3 ? -1 : 0, j === 3 ? .1 : 1], { slot: SL.hair });
     }
     else if (kd === 'goat') { lock(0, cy, cz, .062 * L, .013, .008, .010, 0); if (Q.small) for (const g of [-1, 1]) lock(g * .007, cy - .002, cz - .001, .046 * L, .009, .006, .009, -g * .003); }
     else if (kd === 'long') { tuft(cy + .003, cz, .20 * L, .030, .012, .018, 5); side(.024, .010, .13 * L, .015); }
     else if (kd === 'mid') { tuft(cy + .003, cz, .115 * L, .033, .012, .014, 5); side(.028, .012, .080 * L, .016); }
     else if (kd === 'short') { tuft(cy + .006, cz - .001, .058 * L, .036, .012, .008, 6); side(.030, .014, .048 * L, .017); }
-    if (Q.small) { const [len, dr] = kd === 'long' || kd === 'mid' ? [.10, .028] : kd === 'tash' ? [.07, .012] : [.05, .007], lp = I.mouthY + .0084; for (const g of [-1, 1]) { const x2 = .024 + len * .15, y2 = I.mouthY - .004 - dr, p = [[.0005, lp + .0034, .0004], [.0140, lp + .0006, .0014], [x2, y2, .0014]].map(([x, y, o]) => at(g * x, y, FZ(x, Math.max(y, I.chinY + .02), o))); const q = spline(p, 7); tube(M, q, q.map((_, i) => (.0038 * (1 - Math.pow(i / 6, 2) * .9) + .0004) * f), 5, H4, { slot: SL.hair }); } }
+    if (Q.small) { const [len, dr] = kd === 'long' || kd === 'mid' ? [.10, .028] : kd === 'tash' ? [.07, .012] : [.05, .007], lp = I.mouthY + .0084; for (const g of [-1, 1]) { const x2 = Math.min(.031, .024 + len * .15), y2 = I.mouthY - .004 - dr, p = [[.0005, lp + .0034, .0004], [.0140, lp + .0006, .0014], [x2, y2, .0014]].map(([x, y, o]) => at(g * x, y, FZ(x, Math.max(y, I.chinY + .02), o))); const q = spline(p, 7).map(v => { const y = (v[1] - HS.y0) / f; return [v[0], v[1], Math.max(v[2], FZ(v[0] / f, Math.max(y, I.chinY + .02), .0012) * f, (FZ(.014, lp, 0) - .013) * f)]; });      // 鬍梢過了嘴角就垂下來，不貼著腮往後跑（側面看會像一根白刺）
+     tube(M, q, q.map((_, i) => (.0038 * (1 - Math.pow(i / 6, 2) * .9) + .0004) * f), 5, H4, { slot: SL.hair }); } }
     else {      // the same moustache as two flat pieces
       const dr = kd === 'long' || kd === 'mid' ? .028 : kd === 'tash' ? .012 : .007, lo = Q.far ? .0035 : .002, lp = I.mouthY + .0084; for (const g of [-1, 1]) surf(M, 2, 1, false, (j, i, o) => { const x = [0, .014, .024][j], y = [lp + .0034, lp + .0006, I.mouthY - .004 - dr * .8][j] + (g > 0 ? 1 : -1) * (i ? -1 : 1) * [.0036, .0044, .0008][j]; const p = at(g * x, y, FZ(g * x, Math.max(y, I.chinY + .02), lo)); o[0] = p[0]; o[1] = p[1]; o[2] = p[2]; }, () => ({ w: H4 }), () => [0, .1, 1], { slot: SL.hair });
     }
@@ -609,13 +610,19 @@ function ringBand(M, S, Q, yn, h, o) {
   const rows = Q.small ? [[0, -.006], [0, th * .8], [1, th * .8], [1, -.004]] : Q.far ? [[0, .004], [1, .004]] : [[0, -.007], [0, th], [1, th]];
   surf(M, rows.length - 1, n, true, (j, i, p) => { const q = (i % n) / n * TAU, [e, d] = rows[j], r = R[e][i % n] + d; p[0] = Math.sin(q) * r * f; p[1] = HS.y0 + (-.012 + y0(q) + (e ? -H : H)) * f; p[2] = (.006 + Math.cos(q) * r) * f; }, () => ({ w: W1(4), hem: 255 }), (j, i, p) => [p[0], rows.length > 2 ? j ? j === 3 ? -.02 : 0 : .02 : 0, p[2]], { slot: o.slot, fl: o.fl || 0 });
 }
+// 打在腦後的結與兩條帶尾：順著後腦垂下，每一點都量過頭髮在哪裡，側面看不會離開頭。yn 是結的高度（同 headPt）
+function backTails(M, S, Q, yn, slot, knot) {
+  const HS = S.HS, f = HS.f, yb = (HS.cy + HS.RY * yn - HS.y0) / f + .012, bk = (x, y, o) => { const l = hyp(x, y, .1); return [x * f, HS.y0 + (y - .012) * f, .006 * f - ((HS.sd ? hairR(M, S, x / l, y / l, -.1 / l) : .11) * .1 / l + o) * f]; }, p0 = bk(0, yb, .003), W4 = W1(4);
+  if (knot && Q.small) blob(M, p0, .013 * f, .011 * f, .008 * f, 6, 4, W4, { slot });
+  for (const s of [1, -1]) { const p1 = bk(s * .016, yb - .035, .005), p2 = bk(s * .026, yb - .070, .006); sheet(M, [p0, p1, p2, [p2[0] + s * .008 * f, p2[1] - .050 * f, p2[2] - .004 * f]], [.86, 0, s * .5], [.006 * f, .011 * f, .012 * f, .010 * f], [s * .3, .2, -1], t => t < .7 ? W4 : [4, 17, .9], { slot, cl: t => t * .25 }); }
+}
 function bHead2(M, S, d, Q) {
   const hr = d.hair || {}, orn = hr.orn || [], k = S.kh, HS = S.HS, H4 = W1(4), st = hr.style || 'topknot';
   const top = sp(S, .995, 0, .012 * k), knot = st === 'halfUp' ? sp(S, .8, PI, .02 * k) : st === 'lowBun' ? v3.add(sp(S, -.2, PI, .035 * k), [0, .012 * k, 0]) : st === 'ponyHigh' ? v3.add(sp(S, .84, PI, -.002), [0, -.006 * k, 0]) : top;
   for (const o of orn) {
     if (o === 'crownGold' || o === 'crownSilver' || o === 'lotus') {
-      const sl = o === 'crownSilver' ? SL.silver : SL.gold, c = v3.add(knot, [0, .02 * k, 0]);
-      loft(M, [{ c: v3.add(c, [0, -.012 * k, 0]), rx: .036 * k, rz: .05 * k, w: H4 }, { c: v3.add(c, [0, .028 * k, 0]), rx: .03 * k, rz: .046 * k, w: H4 }, { c: v3.add(c, [0, .036 * k, 0]), rx: .012 * k, rz: .03 * k, w: H4 }], Q.small ? 10 : 6, { slot: sl });
+      const sl = o === 'crownSilver' ? SL.silver : SL.gold, hi = st === 'ponyHigh', T = hi ? v3.norm(v3.sub(knot, [0, HS.cy, HS.cz])) : [0, 1, 0], up = (p, h) => v3.add(p, [T[0] * h, T[1] * h, T[2] * h]), c = hi ? up(shellPt(S, .93, PI, .0, [0, 0, 0]), .010 * k) : v3.add(knot, [0, .02 * k, 0]), rz = hi ? .036 : .05, tl = hi ? { t: T } : {};      // 高馬尾的冠順著頭皮斜著戴，底邊才貼得住
+      loft(M, [Object.assign({ c: up(c, -.012 * k), rx: .036 * k, rz: rz * k, w: H4 }, tl), Object.assign({ c: up(c, .028 * k), rx: .03 * k, rz: rz * .92 * k, w: H4 }, tl), Object.assign({ c: up(c, .036 * k), rx: .012 * k, rz: rz * .6 * k, w: H4 }, tl)], Q.small ? 10 : 6, { slot: sl });
       if (o === 'lotus' && Q.small) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; sheet(M, [v3.add(c, [Math.sin(a) * .03 * k, .0, Math.cos(a) * .03 * k]), v3.add(c, [Math.sin(a) * .05 * k, .045 * k, Math.cos(a) * .05 * k])], [Math.cos(a), 0, -Math.sin(a)], [.018 * k, .006 * k], [Math.sin(a), .3, Math.cos(a)], () => H4, { slot: sl, out: 1 }); }
       if (Q.small) tube(M, [v3.add(c, [-.085 * k, .012 * k, 0]), v3.add(c, [.085 * k, .012 * k, 0])], [.0045 * k, .0045 * k], 4, H4, { slot: hr.pin === 'jade' ? SL.accent : sl });
     } else if (o === 'buyao' && Q.small) {
@@ -627,7 +634,7 @@ function bHead2(M, S, d, Q) {
       for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; blob(M, v3.add(c, [Math.cos(a) * .016 * k, Math.sin(a) * .016 * k, .004]), .013 * k, .013 * k, .006 * k, 5, 2, H4, { slot: SL.accent }); }
     } else if (o === 'headband') {
       ringBand(M, S, Q, .42, .13, { slot: SL.sash });
-      if (Q.rib) for (const s of [1, -1]) { const r = shellPt(S, .45, PI + s * .12, .01, [0, 0, 0]); sheet(M, [r, v3.add(r, [s * .03 * k, -.08 * k, -.04 * k]), v3.add(r, [s * .05 * k, -.18 * k, -.05 * k])], [1, 0, 0], [.012 * k, .011 * k, .009 * k], [0, .2, -1], t => t < .3 ? H4 : [4, 17, .4], { slot: SL.sash, cl: t => t }); }
+      if (Q.rib) backTails(M, S, Q, .29, SL.sash, 1);
     } else if (o === 'hoop' && !Q.far) {
       ringBand(M, S, Q, .38, .15, { slot: SL.steel, th: .0045 });
     } else if (o === 'ribbonLong' && Q.rib) {
@@ -650,10 +657,13 @@ function bHead2(M, S, d, Q) {
     } else if (o === 'earPen' && Q.small) {     // 耳後一支硃筆
       const a = sp(S, .16, -1.75, .012), b = sp(S, .02, -.98, .022); tube(M, [a, b], [.004 * k, .005 * k], 4, H4, { slot: SL.accent }); blob(M, b, .007 * k, .007 * k, .013 * k, 5, 3, H4, { slot: SL.accent });
     } else if (o === 'mask') {      // lower-face mask (cloth) over nose and mouth
-      const nj = Q.small ? 6 : 3, ni = Q.small ? 14 : 8, I = HS.I, f = HS.f, yT = I.eyeY - .024, yB = I.chinY + .010, R = (y, q) => { const s = Math.sin(q), c = Math.cos(q); let t = .15; for (let i = 0; i < 40; i++) { const e = HS.sd(s * t, y, c * t); if (e < .0004 || t <= 0) break; t -= e * .85; } return t; };
-      surf(M, nj, ni, false, (j, i, out) => { const v = j / nj, q = lerp(-1.5, 1.5, i / ni), sag = .010 * Math.cos(q), last = j === nj, y = lerp(yT + .008 * sst(.5, 1.5, Math.abs(q)), yB, Math.min(1, v * nj / (nj - 1))), dq = .24, r = Math.max(R(y, q), (R(y, q - dq) + R(y, q + dq)) / 2) + .0035 + .003 * Math.sin(PI * Math.min(1, v * 1.2)), m = last ? .84 : 1;      // 布繃在鼻、頰、下巴上，最後一圈收到頷下
-        out[0] = Math.sin(q) * r * m * f; out[1] = HS.y0 + (y - (last ? .016 + sag * .5 : 0)) * f; out[2] = Math.cos(q) * r * m * f; },
-        () => ({ w: H4, hem: 255 }), (j, i, p) => [p[0] - HS.cx, 0, p[2] - HS.cz + .02], { slot: SL.inner });
+      const nj = Q.small ? 7 : 3, ni = Q.small ? 14 : 8, I = HS.I, f = HS.f, yT = I.eyeY - .024, R = (y, q) => { const s = Math.sin(q), c = Math.cos(q); let t = .15; for (let i = 0; i < 40; i++) { const e = HS.sd(s * t, y, c * t); if (e < .0004 || t <= 0) break; t -= e * .85; } return Math.max(t, 0); };
+      // 下緣沿著下頷走：每個方位先量出下頷的邊在哪裡；布的每一格取附近最突出的皮膚，鼻尖、腮骨才不會穿出來
+      const QS = [], JW = []; for (let i = 0; i <= ni; i++) { const q = lerp(-1.5, 1.5, i / ni), r0 = R(I.mouthY + .02, q); let y = I.mouthY + .02; while (y > I.chinY - .006 && R(y - .004, q) > r0 * .80) y -= .004; QS.push(q); JW.push(y); }
+      const dq = 1.5 / ni, rr = (v, i) => { const q = QS[i], y0 = yT + .008 * sst(.5, 1.5, Math.abs(q)), dy = (y0 - JW[i]) / (nj - 1) / 2, y = lerp(y0, JW[i], v); let r = 0; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) r = Math.max(r, R(Math.max(y + b * dy, JW[i]), q + a * dq)); return [y, r]; };
+      surf(M, nj, ni, false, (j, i, out) => { const v = Math.min(1, j / (nj - 1)), last = j === nj, q = QS[i], [y, r0] = rr(v, i), r = (r0 + .0040 + .002 * Math.sin(PI * v)) * (last ? .80 : 1);
+        out[0] = Math.sin(q) * r * f; out[1] = HS.y0 + (y - (last ? .012 : j === nj - 1 ? .004 : 0)) * f; out[2] = Math.cos(q) * r * f; },
+        () => ({ w: H4, hem: 255 }), (j, i, p) => [p[0], 0, p[2] - HS.cz + .02], { slot: SL.inner });
     } else if (o === 'strawBack') {      // 斗笠 worn on the back on a cord: a shallow cone, apex backward (chest bone)
       const bz = torsoAt(S, S.yCh + .04, _t3)[2], c = [0, S.yCh + .07, -bz - .035], T = [0, 0, -1], n = Q.small ? 16 : Q.far ? 6 : 10;
       loft(M, [{ c, rx: .28 * k, rz: .28 * k, w: W1(2), t: T }, { c: v3.add(c, [0, 0, -.04 * k]), rx: .16 * k, rz: .16 * k, w: W1(2), t: T }, { c: v3.add(c, [0, 0, -.1 * k]), rx: .012, rz: .012, w: W1(2), t: T }].filter((r, i) => !Q.far || i !== 1), n, { slot: SL.wood });
@@ -670,7 +680,7 @@ function bHead2(M, S, d, Q) {
     } else if (o === 'wrap') {  // 方巾: a cloth cap over the knot with two short tails
       const c = sp(S, .9, 0, .0);
       blob(M, v3.add(c, [0, .005, -.01]), .068 * k, .05 * k, .075 * k, Q.small ? 10 : Q.far ? 5 : 6, Q.small ? 4 : 3, H4, { slot: SL.dark });
-      if (Q.rib) for (const s of [1, -1]) { const r = sp(S, .5, PI + s * .2, .012); sheet(M, [r, v3.add(r, [s * .015 * k, -.07 * k, -.03 * k]), v3.add(r, [s * .025 * k, -.15 * k, -.035 * k])], [1, 0, 0], [.016 * k, .014 * k, .012 * k], [0, .2, -1], t => t < .3 ? H4 : [4, 17, .5], { slot: SL.dark, cl: t => t }); }
+      if (Q.rib) backTails(M, S, Q, .72, SL.dark, 0);
     } else if ((o === 'jadePin' || o === 'pinWood') && Q.small) {
       const c = st === 'ponyHigh' ? v3.add(sp(S, .52, PI, .01), [0, .02 * k, .0]) : st === 'halfUp' ? v3.add(knot, [0, .01, .02]) : st === 'lowBun' ? knot : v3.add(top, [0, .03 * k, 0]);
       tube(M, [v3.add(c, [-.075 * k, -.005, .0]), v3.add(c, [.075 * k, .008, 0])], [.004 * k, .0035 * k], 4, H4, { slot: o === 'jadePin' ? SL.accent : SL.wood });
@@ -908,7 +918,7 @@ function bRobes(M, S, d, Q) {
   });
 }
 // d.add: small parts of one's own, [[kind, …args]…], built by FK.props (47-a-second-tier.js) with this kit
-FK.kit = { ringBand, hairR, SL, FL, PT, W1, WP, LOC, surf, loft, blob, tube, sheet, clump, clumpOn, spline, v3, sp, hp, shellPt, torsoAt, wTorso, xfInto, frame, sst, clamp, lerp, supE }; FK.props = {};
+FK.kit = { ringBand, backTails, hairR, SL, FL, PT, W1, WP, LOC, surf, loft, blob, tube, sheet, clump, clumpOn, spline, v3, sp, hp, shellPt, torsoAt, wTorso, xfInto, frame, sst, clamp, lerp, supE }; FK.props = {};
 const bAdd = (M, S, d, Q) => { for (const a of d.add || []) { const f = FK.props[a[0]]; if (f) f(M, S, d, Q, ...a.slice(1)); } };
 const PARTS = [bTorso, bHead, bHair, bHead2, bRobes, bArms, (M, S, d, Q) => bLegs(M, S, d, Q, !!(d.robe && d.robe.legs)), bSash, bPibo, bWeapon, bExtras, bAdd];
 
@@ -1260,7 +1270,8 @@ void main(){
     float ly=floor(vIris.w), ey=-(vIris.w-ly)*.125; vec2 m=vec2(vU.x-.5,vU.y-.5)*.168-vec2(0.,.022), q=vec2(m.x/${FT.sx}+.5,(${FT.y0}-m.y)/${FT.sy.toFixed(3)}), a, b;
     if(vHA.w<1.5){ b=vec2(160.,168.); a=q*b; if(vHA.w>.5&&abs(m.y-ey)<.021) a.y+=168.-(${FT.y0}-.014)*160./${FT.sx}; }
     else { b=vec2(120.,126.); a=vec2(160.,vHA.w>2.5?126.:0.)+q*b; }
-    vec2 z=vec2(${FT.W}.,${FT.H}.); vec4 t=textureGrad(xfFace,vec3(a/z,ly),gx*b/z,gy*b/z)*smoothstep(.0705,.058,abs(m.x))*smoothstep(-.113,-.106,m.y)*smoothstep(.0355,.031,m.y);
+    vec2 z=vec2(${FT.W}.,${FT.H}.); vec4 t=textureGrad(xfFace,vec3(a/z,ly),gx*b/z,gy*b/z)*smoothstep(.0705,.058,abs(m.x))*smoothstep(-.113,-.106,m.y)*smoothstep(.0355,.031,m.y); { vec3 rn=cross(dFdx(vR),dFdy(vR)); t*=smoothstep(.12,.34,abs(rn.z)/max(length(rn),1e-12)); }      // the map is laid on from the front: on the sides of the head one texel would smear into a line
+   
     alb=alb*(1.-t.a)+t.rgb;
   }
   vec3 Ng=normalize(vN); vec3 V=normalize(uCam-vW); uint tierF=(uint(vHair.w+.5)>>2)&3u;
