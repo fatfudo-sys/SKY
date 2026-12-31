@@ -44,7 +44,7 @@ function curtain(on, ms) {
 let seq = 0;
 function through(mid, instant) {      // 暗下來 → mid() → 著色器備妥 → 亮起
   const my = ++seq, ms = IN.tune.fade;
-  if (instant) { mid(); return; }
+  if (instant) { if (IN.busy) { IN.busy = false; XX.lockMove('interior', false); curtain(false, 200); } mid(); return; }      // 上一道黑幕還沒收完：它的收尾已經作廢，由這裡放開
   IN.busy = true; XX.lockMove('interior', true); curtain(true, ms);
   const end = () => { if (my !== seq) return; IN.busy = false; XX.lockMove('interior', false); curtain(false, ms * 1.35); };
   setTimeout(() => {
