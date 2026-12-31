@@ -5,7 +5,7 @@
 const XX = window.XX, KIT = XX && XX.mobKit, SC = XX && XX.shouchao, BO = SC && SC.herdBody, H = SC && SC.herd; if (!H) return;
 const { sst, clamp } = KIT.math, max = Math.max, min = Math.min, sin = Math.sin, cos = Math.cos, hyp = Math.hypot, KN = BO.kinds, KK = KN.map(k => BO.K[k]), A = H.A, DU = 25, BU = 26, PU = 27, T = H.tune, MD = () => XX.modi && XX.modi.live;
 // 畫質：各級細度最多幾隻、多遠以內；影子到多遠；塵幾格
-const Q = { low: { n: [0, 1, 7], d: [0, 13, 34], sh: 0, dust: 170, gap: 2.6 }, med: { n: [1, 6, 40], d: [5, 18, 46], sh: 26, dust: 340, gap: 1.7 }, high: { n: [1, 11, 66], d: [6, 24, 62], sh: 40, dust: 600, gap: 1.15 }, ultra: { n: [4, 28, 130], d: [11, 32, 80], sh: 52, dust: 760, gap: .9 } };
+const Q = { low: { n: [0, 1, 7], d: [0, 13, 34], sh: 0, dust: 170, gap: 2.6 }, med: { n: [1, 6, 40], d: [5, 18, 46], sh: 26, dust: 340, gap: 1.7 }, high: { n: [1, 9, 54], d: [6, 24, 62], sh: 40, dust: 600, gap: 1.15 }, ultra: { n: [4, 28, 130], d: [11, 32, 80], sh: 52, dust: 760, gap: .9 } };
 const qn = () => typeof qName === 'string' && Q[qName] ? qName : 'high', NI = 16, NF = 12;
 T.q = Q;
 

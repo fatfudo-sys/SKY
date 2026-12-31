@@ -109,7 +109,7 @@ MD.floor('shouchao', 2, { build(o) { const s = o.slot || MD.slotAt(o.x, o.z), Q 
   Q.flute = mk(o, -14, .02, 20, 1, half); Q.chest = mk(o, 16.5, 0, 43, 1.6, chest); Q.chest.yaw = -2.2; Q.cloth = mk(o, 0, -3, 0, 1, cloth);
   for (let i = 0; i < 6; i++) { const m = mk(o, 0, -4, 0, 1.4, b => { b.push(0, 0, 0, i, i * .7, 0); b.mat(M.ROCK, [.92, .82, .70], 1).aux(4); b.seed(41 + i); b.lump(0, 0, 0, .44 + .10 * (i % 3), .36, .38 + .08 * (i % 2), 9, 6, .24, KP.rng(.2 + i * .13)); b.pop(); }, false); Q.chip.push({ m, t: 9 }); }
 } });
-for (const f of [1, 2]) MD.floor('shouchao', f, { build(o) { const s = o.slot || MD.slotAt(o.x, o.z), S0 = STONES[f] = { s, rock: [], brick: [] }; for (let i = 0; i < (f === 1 ? 3 : 6); i++) { const k = f === 1 ? 'brick' : 'rock', m = mk(o, 0, -6, 0, 1.4, b => (f === 1 ? merlon(b, i) : stone(b, i, .92)), false); m.busy = null; S0[k].push(m); } } });
+for (const f of [1, 2]) MD.floor('shouchao', f, { build(o) { const s = o.slot || MD.slotAt(o.x, o.z), L = STONES.forEach((c, i) => { if (c && c.s === s) STONES[i] = null; }), S0 = STONES[f] = { s, rock: [], brick: [] }; for (let i = 0; i < (f === 1 ? 3 : 6); i++) { const k = f === 1 ? 'brick' : 'rock', m = mk(o, 0, -6, 0, 1.4, b => (f === 1 ? merlon(b, i) : stone(b, i, .92)), false); m.busy = null; S0[k].push(m); } } });
 X.live = () => X.P && MD.live && X.P.s === MD.live ? X.P : null;
 X.put = (m, x, y, z, yaw) => { const s = MD.live; if (!m || !s) return; m.x = s.x + x; m.y = s.y + y; m.z = s.z + z; if (yaw != null) m.yaw = yaw; };
 /** 還立著的石柱 → [{ x, z 世界, r, i }] */
@@ -132,5 +132,5 @@ X.hold = o => { if (W.busy && W.busy()) return false; const ok = W.hold({ x: o.x
 XX.onReady(() => { const F = XX.fight; if (!F || !F.allows) return; const f = F.allows; F.allows = o => o && X.here(2) && /^sc_/.test(o.id || '') ? o.fight !== false : f(o); }, 'shouchao:foeAllows');
 
 const MK = XX.mobKit, fur = v => { if (MK && MK.furK !== v) MK.furK = v; };      // 五六隻貼在鏡頭前時，一幀的毛少畫幾層（高畫質原本會超過八十萬面）
-XX.reg('tick', function scFoeKit(dt) { if (!X.here()) { fur(1); if (LATER.length || BANDS.length || FLY.length) { FLY.forEach(REST); LATER.length = BANDS.length = FLY.length = 0; } return; } fur(.55); bandTick(); flyTick(dt); chips(dt); peek(dt); const t = now(); for (let i = LATER.length - 1; i >= 0; i--) { const q = LATER[i]; if (q.dead) LATER.splice(i, 1); else if (t >= q.t) { LATER.splice(i, 1); try { q.fn(); } catch (e) { err('later', e); } } } });
+XX.reg('tick', function scFoeKit(dt) { if (!X.here()) { fur(1); if (LATER.length || BANDS.length || FLY.length) { FLY.forEach(REST); LATER.length = BANDS.length = FLY.length = 0; } return; } fur(X.here(1) ? .30 : .55); bandTick(); flyTick(dt); chips(dt); peek(dt); const t = now(); for (let i = LATER.length - 1; i >= 0; i--) { const q = LATER[i]; if (q.dead) LATER.splice(i, 1); else if (t >= q.t) { LATER.splice(i, 1); try { q.fn(); } catch (e) { err('later', e); } } } });
 XX.on('modiLeave', () => { FLY.forEach(REST); LATER.length = BANDS.length = FLY.length = 0; X.held = null; if (XX.cam) XX.cam.least = 0; });
