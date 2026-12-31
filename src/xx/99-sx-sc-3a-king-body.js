@@ -151,7 +151,7 @@ function kingPose(r, A, e) {
   r.rot(B.jaw, jaw - .02, 0, 0);
   // 釘：拔了的收起來，正在拔的往外滑、抖
   const done = e.scNail | 0, now = e.scPull || 0, gl = e.scGlow || 0, W = [0, 0, 0];
-  for (let i = 0; i < 3; i++) { const b = B['nail' + i], D = NAIL[i].d; if (i < done) { r.scl(b, .001, .001, .001); continue; } let u = 0; if (i === done && now > 0) { u = now * .16; const j = .004 * sin(t * 46) * now; r.mov(b, D[0] * u + j, D[1] * u, D[2] * u - j); } W[i] = i === done && gl > 0 ? .55 + .45 * sin(t * 6.5) : .34 + .10 * sin(t * 2.1 + i * 2); }
+  for (let i = 0; i < 3; i++) { const b = B['nail' + i], D = NAIL[i].d; if (i < done) { r.scl(b, .001, .001, .001); continue; } let u = 0; if (i === done && now > 0) { u = now * .16; const j = .004 * sin(t * 46) * now; r.mov(b, D[0] * u + j, D[1] * u, D[2] * u - j); } W[i] = i === done && gl > 0 ? .55 + .45 * sin(t * 6.5) : gl > 0 ? .10 : .34 + .10 * sin(t * 2.1 + i * 2); }
   KIT.glow(s, W[0], W[1], W[2]); const er = max(.001, (e.scRed == null ? 1 - done / 3 : e.scRed)) * (.94 + .06 * sin(t * 7)); r.scl(B.redL, er, er, er); r.scl(B.redR, er, er, er);
 }
 KIT.register('scKing', {
