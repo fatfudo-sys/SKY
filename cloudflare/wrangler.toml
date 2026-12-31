@@ -2,6 +2,13 @@ name = "sky"
 main = "worker.mjs"
 compatibility_date = "2026-01-01"
 
+# 遊戲網頁：部署前把根目錄的 index.html 複製進 public/，由同一個網址提供；其餘路徑（/api、/ws）才進 worker.mjs
+[build]
+command = "if [ -f copy-site.mjs ]; then node copy-site.mjs; else node cloudflare/copy-site.mjs; fi"
+
+[assets]
+directory = "./public"
+
 [durable_objects]
 bindings = [
   { name = "WORLD_ROOM", class_name = "WorldRoom" },

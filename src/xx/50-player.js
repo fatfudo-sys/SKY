@@ -562,7 +562,7 @@ function camTick(dt, raw) {
   HERO.near = P.fly ? 1 : XX.smooth(T.fadeNear, T.fadeFar, hd);
   // ---- FOV ----
   C.fovKick = Math.max(0, C.fovKick - cdt * 14);
-  C.fov = damp(C.fov, T.fov + T.fovFly * flyK + T.fovSprint * LOCO.sprint + C.fovKick + T.fovTight * AIM.tight, T.fovK, cdt);
+  C.fov = damp(C.fov, T.fov + T.fovFly * flyK + T.fovSprint * LOCO.sprint + C.fovKick + T.fovTight * AIM.tight + (fm && fm.fov || 0), T.fovK, cdt);
 }
 // [XX hero] stage camera for the character creator (docs/modules/charcreate.md §2.2): own focus / yaw / pitch / dist / FOV,
 // no 2.5 m min clamp, the normal camera collision; eased (~0.35 s). sx / sy: where the focus sits on screen (NDC offset).
