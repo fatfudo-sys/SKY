@@ -43,7 +43,7 @@ function advise(n) {
 const BLESS = 600;                                 // 秒；與青蓮道心草同一個效果（realm.flags.medMulT：打坐修煉 ×1.5）
 function gather(n) {
   const R = RLM(), d = today(); if (!R || d.juqi) return PE.menu(n);
-  const f = R.state().flags; d.juqi = 1; f.medMulT = Math.max(+f.medMulT || 0, BLESS); R.save(true); save(); G.addBond(n.name, 2);
+  const f = R.state().flags; d.juqi = 1; f.medMulT = Math.max(+f.medMulT || 0, BLESS); R.save(true); save(); G.addBond(n.name, null, 'help');
   try { XX.fx.pillar({ x: P.x, y: P.y, z: P.z, r: 1.2, taper: .6, h: 5, style: 0, element: 'water', dur: 1.4, a: .8 }); } catch (e) { /* fx */ }
   toast('聚氣：十分鐘內打坐，修為進境 ×1.5');
   return D(n, '她舀起一瓢池水，往你頭頂輕輕一傾。水沒有落下來，化成一圈薄霧，繞著你轉。\n\n「十分鐘。趕快找個地方坐下，別拿去跑步。」\n\n聚氣：十分鐘內打坐所得的內力與仙道修為 ×1.5。每日一次。');
@@ -73,7 +73,7 @@ const worth = (id, base) => { const s = TL.items[id] && TL.items[id].sell; retur
 const hg = () => today().hg | 0;                  // 今日殺價結果：價錢的百分比（0 = 還沒談）
 function haggle(n) {
   const d = today(); if (d.hg) return PE.menu(n); const b = Math.min(.15, PE.bond(n.name) * .002);
-  const end = (pc, t) => { today().hg = pc; save(); G.addBond(n.name, 1); return D(n, t + '\n\n' + (pc < 100 ? '今日在他攤上買東西，價錢打 ' + (pc % 10 ? pc : pc / 10) + ' 折。' : pc > 100 ? '今日在他攤上買東西，貴一成。明日他就忘了。' : '今日照原價。'), [{ label: '看看貨', pri: true, act: () => PE.by[n.name].shopDlg() }]); };
+  const end = (pc, t) => { today().hg = pc; save(); G.addBond(n.name, null, 'game'); return D(n, t + '\n\n' + (pc < 100 ? '今日在他攤上買東西，價錢打 ' + (pc % 10 ? pc : pc / 10) + ' 折。' : pc > 100 ? '今日在他攤上買東西，貴一成。明日他就忘了。' : '今日照原價。'), [{ label: '看看貨', pri: true, act: () => PE.by[n.name].shopDlg() }]); };
   return D(n, '石滿倉把袖子一捲，眼睛都亮了。「來，殺價！我等這句話等了一早上。先說好，一天只談一回，談定了不許反悔。」', [
     { label: '「前面那攤只賣一半。」', note: '六成把握', act: () => (Math.random() < .6 + b ? end(88, '「前面那攤？那是我表弟！」他捶了一下桌子，「……行，不能輸給他。」') : end(100, '「前面那攤賣的是石頭，道友。石頭當然便宜。」')) },
     { label: '「我天天來，算熟一點。」', note: '穩當', act: () => end(94, '「這話我愛聽。」他想了想，「不過你昨天沒來。扣一點。」') },

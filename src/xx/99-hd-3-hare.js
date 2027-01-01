@@ -65,13 +65,13 @@ XX.on('enemyKilled', e => count(e)); function count(e) {
   G.me++; HD.snd('good'); HD.kick(G.f ? HD.H.a : HD.H.sc); XX.ui.floatText(e.x, e.y + 1.25, e.z, '第 ' + G.me + ' 隻', '#ffe7a6', 1.3); XX.emit('hdHit', 'me', G.me);
 }
 function clean() { if (!G) return; const g = G; G = null; for (const e of XX.enemies.filter(e => e.hd && e.type === 'yetu')) ES.remove(e); if (g.f) { XX.route.life._int.rmFig(g.f); for (const f of ES.figures) if (f.hdhid) { f.hide = false; f.hdhid = false; } } }
-function close(n) {      // 情誼：同門那套自己的數字，幼年與成年各算各的，封頂一百
-  const b = B(); if (!b) return 0; let q = null; if (kid()) q = b.kid || (b.kid = { beat: 0, act: null, done: {}, aff: 0 }); else if (XX.romance && XX.romance.ok('bond')) q = b; if (!q) return 0; const a = +q.aff || 0; q.aff = clamp(a + n, 0, 100); try { XX.save.set('bond', b); } catch (e) { /* storage */ } return q.aff - a;
+function close(n) {      // 親密度在 53-ren.js；比打兔子算一種一起玩的事
+  return B() && (kid() || XX.romance && XX.romance.ok('bond')) ? XX.ren.act('bond', 'contest', n) : 0;
 }
 const RANK = [[14, '甲'], [9, '乙'], [4, '丙'], [-1, '丁']];
 function finish(c) {
   const g = G, pal = !!g.f, rec = HD.rec('hare'), old = rec[0], left = HD.left('hare'), res = !pal ? (g.me > old ? 'win' : 'lose') : g.me > g.you ? 'win' : g.me < g.you ? 'lose' : 'tie'; rec[0] = Math.max(old, g.me); rec[1]++; if (g.me > 0) rec[2] = +(rec[2] ? rec[2] * .55 + g.me * .45 : g.me).toFixed(2);
-  const none = g.me === 0, pay = none ? 6 : res === 'win' ? 30 : res === 'tie' ? 24 : 18; let gift = HD.reward('hare', [['coins', pay], ['hareMeat', res === 'win' && !none ? 1 : 0]]); if (pal && left > 0 && !none) { const d = close(res === 'win' ? 1 : 2); if (d > 0) gift += '　與' + name() + '的情誼 +' + d; }
+  const none = g.me === 0, pay = none ? 6 : res === 'win' ? 30 : res === 'tie' ? 24 : 18; let gift = HD.reward('hare', [['coins', pay], ['hareMeat', res === 'win' && !none ? 1 : 0]]); if (pal && left > 0 && !none) { const d = close(res === 'win' ? 1 : 2); if (d > 0) gift += '　與' + name() + '的' + XX.ren.say(d); }
   const back = c.def.back, bye = { label: back ? '回原處' : '告辭', leave: true, act: () => { if (back) hop(back.x, back.z, back.yaw, back.y); return null; } }, stay = { label: '留在草坡', act: () => null };
   const more = { label: '再比一場', pri: true, act: () => { const w = HD.no(); if (w) { XX.ui.toast(w); return null; } setTimeout(() => go(pal, back), 30); return null; } };
   return { name: '比獵兔', big: pal ? g.me + '：' + g.you : g.me, unit: pal ? '' : '隻', grade: pal ? { win: '勝', lose: '負', tie: '和' }[res] : RANK.find(q => g.me >= q[0])[1], gift, rows: [pal ? ['你・' + name(), g.me + '・' + g.you + (LEAD[g.t] ? '（先讓 ' + LEAD[g.t] + '）' : '')] : ['獵得', g.me + ' 隻'], g.bell ? ['兔身繫鈴', g.bell + ' 枚'] : null, g.me > old && old ? ['刷新自己的最多一場', '原 ' + old] : ['自己的最多一場', rec[0] + ' 隻']].filter(Boolean),

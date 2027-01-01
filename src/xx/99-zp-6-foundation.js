@@ -174,7 +174,7 @@ const pei = PE.add('裴照雪', '尋劍的女劍客', 'woman,thin,indigo,silver,
 // 4. 聞鐘：護法僧。每日一次問心：三問都從玩家真的做過的事裡來，答完得「護法印」，下一次衝關（T5–T7）成算 +4～+10
 // =====================================================================================================
 const nameOK = n => PE.of(n) || ['林岫', '蘇清荷', '方遠', '白芷', '趙小安', '雲裳', '慕容凌霄'].indexOf(n) >= 0;
-const topBond = () => { const b = (G.state && G.state.bond) || {}; let n = '', v = 9; for (const k in b) if (b[k] > v && k !== '聞鐘' && nameOK(k)) { v = b[k]; n = k; } return n; };
+const topBond = () => { const b = XX.ren.state.p; let n = '', v = 9; for (const k in b) if (b[k].a > v && k !== '聞鐘' && nameOK(k)) { v = b[k].a; n = k; } return n; };
 const onceMet = () => { const m = SV().met; for (const x of PE.list) if (x.name !== '聞鐘' && (m[x.name] | 0) >= 1 && (m[x.name] | 0) <= 2 && PE.bond(x.name) <= 2 && !(x.where && !x.where())) return x; return null; };
 const waiting = () => { try { return G.available().find(q => q.giver.indexOf('@') < 0 && SV().met[q.giver] && q.giver !== '聞鐘') || null; } catch (e) { return null; } };
 const wins = () => { let k = 0; const w = SV().w; for (const i in w) k += w[i] | 0; return k; };
@@ -224,7 +224,7 @@ function trial(n) {
   return { id: 'ppl', seal: '鐘', name: n.name, title: n.title, text: '（' + title + '）' + A.q(), why: '照實答。中途離開，今日之內可以接著答。', choices: shuffled(A.o, dayKey() + i0 * 5).map(o => ({ label: o[0], pri: true, act: () => {
     const e = today().tr; if (!e || e.done || e.i !== i0) return PE.menu(n); e.i++; e.s += o[2]; save();
     if (e.i < 3) return { id: 'ppl', seal: '鐘', name: n.name, title: n.title, text: reply(o[1]), choices: [{ label: '鐘又響了一聲', pri: true, act: () => trial(n) }] };
-    e.done = 1; save(); G.addBond(n.name, 3); return D(n, reply(o[1]) + '\n\n鐘停了。你睜開眼睛。\n\n' + verdict(e.s) + '\n\n' + grant(e.s));
+    e.done = 1; save(); G.addBond(n.name, null, 'help'); return D(n, reply(o[1]) + '\n\n鐘停了。你睜開眼睛。\n\n' + verdict(e.s) + '\n\n' + grant(e.s));
   } })).concat([bye]) };
 }
 const wen = PE.add('聞鐘', '護法僧', 'man,big,bald,ochre,robe,beads,staff', '@' + PEAK, [

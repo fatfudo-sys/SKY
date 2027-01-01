@@ -310,6 +310,7 @@
   XX.spar = {
     busy: () => myDuel(), town: TOWN, sect: SECT, sectExt: SECT_EXT, arena: AR, state: () => SV,
     start(id) { const n = ALL.find(x => x.id === id) || Object.values(SECT_EXT).concat(Object.values(AUTO)).find(x => x.id === id); if (!n) return false; if (TOWN.indexOf(n) >= 0) startTown(n); else startSect(n); return !!ST.cur; },
+    nameOf: id => (ALL.concat(Object.values(SECT_EXT), Object.values(AUTO)).find(x => x.id === id) || {}).name || '',
     dialog(id) { const n = ALL.find(x => x.id === id); if (!n) return false; if (n.kindS === 'town') townDialog(n); else sectDialog(n); return true; },
     diffOf, pOf, bout: (n, cb) => startSect(n, cb), info: n => infoText(n, 'sect'), cooling, DIFF
   };

@@ -32,7 +32,7 @@ const candOf = GR.cand = n => { if (!n) return null; if (XX.bond && n === XX.bon
 const step = v => v >= 75 ? 3 : v >= 45 ? 2 : v >= 20 ? 1 : 0;
 GR.levelOf = q => {
   const p = typeof q === 'string' ? { name: q, kind: '' } : q, n = p.name; if (!n) return 0; const id = candOf(n); let l = GR.folk(p) ? 1 : 0;
-  l = max(l, step(tryq(() => G().bond(n), 0) || 0)); if (id) { if (rom(id)) { if (XX.daolv.partner() === id) return 3; l = max(l, step(XX.daolv.aff(id))); } else { if (id === 'bond') l = max(l, step(tryq(() => { const s = XX.bond.state; return s.kid ? s.kid.aff : 0; }, 0))); l = min(l, id === 'bond' ? 3 : 2); } }      // 主角是孩子：道侶人選只是和善的大人
+  l = max(l, step(tryq(() => G().bond(n), 0) || 0)); if (id) { if (rom(id)) { if (XX.daolv.partner() === id) return 3; l = max(l, step(XX.daolv.aff(id))); } else { if (id === 'bond') l = max(l, step(XX.ren.get('bond'))); l = min(l, id === 'bond' ? 3 : 2); } }      // 主角是孩子：道侶人選只是和善的大人
   return l;
 };
 GR.loving = p => { const id = candOf(p.name); if (!rom(id)) return false; const q = XX.daolv.partner(); return q ? q === id : GR.levelOf(p) >= 3 && step(XX.daolv.aff(id)) >= 3; };      // 已有道侶：情話只有道侶說
@@ -60,7 +60,7 @@ function thing(p) {
   const n = p && p.name; if (!n) return ''; const g = G();
   if (p.kind === 'town' || p.kind === 'townUp') { const q = tryq(() => TL().quest()); if (q && !q.hidden && q.target && q.target.kind === 'npc' && q.target.id === p.o.id) return 'main'; }
   if (g && g.actives) for (const id of g.actives()) { const s = tryq(() => g.step(id)); if (s && s.npc && s.npc.split('@')[0] === n && s.k !== 'kill') return 'main'; }
-  const id = candOf(n); if (id && id !== 'bond' && rom(id)) { const c = XX.daolv.state.c[id]; if (c && (c.ev | 0) < 3 && c.aff >= ((c.ev | 0) + 1) * 20 && (!XX.daolv.cands.find(q => q.id === id).sect || joined())) return 'heart'; }
+  const id = candOf(n); if (id && id !== 'bond' && rom(id)) { if (XX.daolv.due(id)) return 'heart'; }
   if (id === 'bond') { const b = XX.bond, q = kid() ? b.state.kid || { beat: 0 } : b.state, t = b.beats[q.beat | 0]; if (t && !q.act && !(kid() && !b.pals[t.id]) && !(t.town && joined()) && tryq(() => t.when(), false)) return 'beat'; }
   if (g && g.available && tryq(() => g.available().some(q => (typeof q.giver === 'string' ? q.giver : '').split('@')[0] === n), false)) return 'side'; return '';
 }

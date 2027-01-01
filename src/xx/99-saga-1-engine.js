@@ -179,7 +179,7 @@ const early = q => q.early && !(fights(q) && mortal()) && (started() || joined()
 const offOf = ch => { let n = 0; for (const k in CH) if (+k < ch) n += CH[k].length; return n; };      // 這一章之前一共有幾回
 const idxOf = need => { const m = /^(\d)\.(\d+)$/.exec(String(need || '')); if (!m) return 0; const a = +m[1], b = +m[2]; return offOf(a) + b - 1; };   // '2.5' = 第二章第 5 回起
 const immR = () => { const r = RLM(), s = r && r.state && r.state(); return s && s.i ? s.i.r : 0; };
-const open = q => { const z = Z(); return !!(q.side && (q.early ? early(q) : started()) && !z.on[q.id] && !z.done[q.id] && (q.early || z.m >= idxOf(q.need)) && (!q.pre || z.done[q.pre]) && (!q.bond || (z.bond[q.bond[0]] | 0) >= q.bond[1]) && (!q.flag || z.fl[q.flag]) && (!q.realm || immR() >= q.realm) && (!q.when || q.when(z.fl, z))); };
+const open = q => { const z = Z(); return !!(q.side && (q.early ? early(q) : started()) && !z.on[q.id] && !z.done[q.id] && (q.early || z.m >= idxOf(q.need)) && (!q.pre || z.done[q.pre]) && (!q.bond || XX.ren.get(q.bond[0]) >= q.bond[1]) && (!q.flag || z.fl[q.flag]) && (!q.realm || immR() >= q.realm) && (!q.when || q.when(z.fl, z))); };
 const available = () => SIDE.filter(open);
 const actives = () => { const z = Z(); return Object.keys(z.on).filter(id => QI[id]); };
 const rawStep = id => { const a = Z().on[id], q = QI[id]; return a && q ? q.steps[a.s] || null : null; };      // 存檔裡真正的這一步
@@ -220,7 +220,7 @@ function apply(w) {
     if (g) o.push('修為 +' + (g | 0)); if (lost && w.st) { const s = Math.round(w.exp * 3 * lost); C.addStones(s); o.push('修為圓滿，折靈石 +' + s); }
   }
   for (const s in w.rep || {}) { W2.addRep('sect_' + s, w.rep[s]); }
-  for (const n in w.bond || {}) addBond(n, w.bond[n]);
+  for (const n in w.bond || {}) addBond(n, w.bond[n], w.er);
   for (const k in w.flag || {}) z.fl[k] = w.flag[k];
   if (w.annex) annex(w.annex);
   if (w.tier) raise(w.tier);
@@ -237,19 +237,23 @@ function raise(t) {                       // 雲夢宗升等
   tierName(); XX.emit('ch2Rank', t, s.sectId); banner('雲夢宗', t === 2 ? '晉升二等上宗' : '晉升一等大宗');
 }
 function tierName() { const y = W2.SECTS.sect_yunmeng; if (y) y.tier = Math.min(y.tier, W2.state.sectTier || 3); }
-const rwText = q => { const w = q.rw || {}, o = []; if (w.st) o.push('靈石 ×' + w.st); if (w.coin) o.push(w.coin + ' 文'); if (w.forge) o.push('煉器熟練度 +' + w.forge); if (w.exp) o.push('修為'); if (w.dan) o.push('煉丹熟練度 +' + w.dan); for (const i in w.items || {}) o.push(iname(i) + ' ×' + w.items[i]); for (const n in w.bond || {}) o.push(n + '情誼 +' + w.bond[n]); for (const s in w.rep || {}) if (w.rep[s] > 0) o.push((W2.SECTS['sect_' + s] || {}).name + '聲望'); if (w.annex) o.push('靈脈歸宗'); return o.join('、'); };
+const rwText = q => { const w = q.rw || {}, o = []; if (w.st) o.push('靈石 ×' + w.st); if (w.coin) o.push(w.coin + ' 文'); if (w.forge) o.push('煉器熟練度 +' + w.forge); if (w.exp) o.push('修為'); if (w.dan) o.push('煉丹熟練度 +' + w.dan); for (const i in w.items || {}) o.push(iname(i) + ' ×' + w.items[i]); for (const n in w.bond || {}) o.push(n + (w.er ? '的親密度' : XX.ren.say(XX.ren.scale(n, w.bond[n])))); for (const s in w.rep || {}) if (w.rep[s] > 0) o.push((W2.SECTS['sect_' + s] || {}).name + '聲望'); if (w.annex) o.push('靈脈歸宗'); return o.join('、'); };
 
-// 同門情誼 0–100：熟識 20・交心 45・生死之交 75；並帶動情緣譜（daolv）的好感
-const BT = [[75, '生死之交'], [45, '交心'], [20, '熟識'], [0, '同門']];
-const bondName = v => BT.find(b => v >= b[0])[1];
+// 親密度都在 53-ren.js。劇情給的分每人合計最多 35（照比例縮）；kind 有給的是平日一起做的事（比試、差事、閒聊……），照每日的規則算
 const PERK = { 林岫: { crit: 2, critDmg: 6 }, 蘇清荷: { hpRegen: 10, heal: 6 }, 方遠: { def: 6, dr: 1.5 }, 白芷: { statusChance: 5, dmg: 1.5 }, 趙小安: { exp: 3 }, 雲裳: { mpRegen: 10, cdr: 1.5 }, 慕容凌霄: { atk: 2.5 } };
-const DLID = { 林岫: 'lin', 蘇清荷: 'su', 方遠: 'fang', 白芷: 'bai' };
-function addBond(n, v) {
-  const z = Z(), a = z.bond[n] | 0, b = clamp(a + v, 0, 100); z.bond[n] = b;
-  if (DLID[n] && v > 0 && XX.daolv) { try { XX.daolv.addAff(DLID[n], Math.ceil(v / 2)); } catch (e) { /* daolv */ } }
-  if (bondName(a) !== bondName(b) && b > a) { toast('與' + n + '的情誼更進一步：' + bondName(b)); XX.emit('sagaBond', n, b); try { C.recalc && C.recalc(); } catch (e) { /* */ } }
+function addBond(n, v, kind) { return kind ? XX.ren.act(n, kind, v) : XX.ren.story(n, v); }
+/** 共鳴：45、75 各一層。同一人又是道侶時，同一種加成取高的；舊存檔原本就兩種相加的那位照舊（ren 的 st） */
+function bondMods() {
+  const o = {}, p = XX.daolv && XX.daolv.partner && XX.daolv.partner(), DM = p ? XX.daolv.mods() : null;
+  for (const n in PERK) { const r = XX.ren.rec(n), v = r ? r.a : 0, k = v >= 75 ? 2 : v >= 45 ? 1 : 0, mine = DM && XX.ren.idOf(n) === p && !r.st; if (k) for (const m in PERK[n]) { const x = PERK[n][m] * k; o[m] = (o[m] || 0) + (mine && DM[m] ? Math.max(0, x - DM[m]) : x); } } return o;
 }
-function bondMods() { const f = W2.state.flags, z = f && f.saga, o = {}; if (!z || !z.bond) return o; for (const n in PERK) { const v = z.bond[n] | 0, k = v >= 75 ? 2 : v >= 45 ? 1 : 0; if (k) for (const m in PERK[n]) o[m] = (o[m] || 0) + PERK[n][m] * k; } return o; }
+/** 每個人在所有劇情裡一共能拿多少：同一步的選項取最大的。隨機差事不算 */
+XX.ren.walk(() => {
+  const t = {}, ids = Object.keys(QI), isB = b => !!b && typeof b === 'object' && !Array.isArray(b), sum = (a, b) => { for (const n in b) a[n] = (a[n] || 0) + b[n]; return a; };
+  const walk = (o, d) => { const r = {}; if (!o || typeof o !== 'object' || d > 9) return r; if (Array.isArray(o)) { const L = o.map(x => walk(x, d + 1)), alt = o.length > 1 && o.every(x => Array.isArray(x) && typeof x[0] === 'string') && o.some(x => x.some(y => isB(y) && isB(y.bond))); if (!alt) { for (const x of L) sum(r, x); return r; } for (const x of L) for (const n in x) r[n] = Math.max(r[n] || 0, x[n]); return r; }
+    if (isB(o.bond)) for (const n in o.bond) if (typeof o.bond[n] === 'number' && o.bond[n] > 0) r[n] = o.bond[n]; for (const k in o) if (k !== 'bond' && typeof o[k] === 'object') sum(r, walk(o[k], d + 1)); return r; };
+  let n = 0; for (const id of ids) if (!QI[id].gen) { n++; const q = walk(QI[id], 0); for (const k in q) { const u = XX.ren.key(k); t[u] = (t[u] || 0) + q[k]; } } return { n, t };
+});
 if (Array.isArray(C.modSources)) C.modSources.push(bondMods);
 
 // 主線走到目前寫好的最後一回：[章名, 橫幅的字, 任務列與任務錄的字]
@@ -344,7 +348,7 @@ function talkTo(n) {                             // residents and people of the 
   const nm = who(n).name, m = menuFor(n), r = RES[nm];
   if (m.length === 1 && !r) return talk(m[0].act());
   const z = Z(), L0 = (r && say(r.idle)) || ['……'], i = (z['i_' + nm] | 0) % L0.length; z['i_' + nm] = i + 1;
-  return talk(dlg(nm, L0[i], m.concat([leave])));
+  return talk(Object.assign(dlg(nm, L0[i], m.concat([leave])), { res: r ? 1 : 0 }));      // res：平日閒話，不是劇情，可以送禮（99-zr-ren-3-gift.js）
 }
 // people of other modules: their own dialog gets the quest first (「先談別的」 leads back to it)
 if (XX.ui && typeof XX.ui.talk === 'function') {
@@ -548,7 +552,7 @@ function mateTick(f, dt) {
   ground();
 }
 function mateHit(f, t) {
-  const b = Z().bond[f.name] | 0, n = Math.max(1, Math.round(mobHp() * .085 * (1 + b / 100) * (.85 + rnd() * .3))), X = XX.fx;
+  const b = XX.ren.cap(f.name), n = Math.max(1, Math.round(mobHp() * .085 * (1 + b / 100) * (.85 + rnd() * .3))), X = XX.fx;
   try { if (f.rng) X.beam({ x0: f.x, y0: f.y + 1.4, z0: f.z, x1: t.x, y1: (t.y || 0) + 1, z1: t.z, w: .4, element: f.name === '白芷' ? 'poison_yin' : f.name === '蘇清荷' ? 'wood' : 'metal', dur: .3, a: 1 }); else X.arc({ x: f.x, y: f.y + 1, z: f.z, yaw: f.yaw, r: 2.3, angle: 110, element: 'metal', dur: .3, a: .9 }); } catch (e) { /* fx */ }
   try { C.damageEnemy(t, n, { element: f.rng ? 'metal' : 'physical', x: f.x, z: f.z, kb: 0, slot: 'ally' }); } catch (e) { XX.logErr('saga.mate', e); }
   if (f.name === '蘇清荷' && PL.hp < PL.hpMax * .7) { PL.hp = Math.min(PL.hpMax, PL.hp + PL.hpMax * .02); }
@@ -816,7 +820,7 @@ function tags() {
 // =====================================================================================================
 let JE = null, tab = 'main';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const TABS = [['main', '主線'], ['today', '今日'], ['on', '進行中'], ['open', '可接'], ['bond', '同門'], ['folk', '人物'], ['done', '已成']], TAGSRC = [];
+const TABS = [['main', '主線'], ['today', '今日'], ['on', '進行中'], ['open', '可接'], ['folk', '人緣冊'], ['done', '已成']], TAGSRC = [];
 function sect(q, extra, btn) { return '<section><h4><span>' + esc(q.name) + '</span>' + (btn || '') + '</h4><p>' + extra + '</p></section>'; }
 const VIEW = {
   main() {
@@ -838,7 +842,6 @@ const VIEW = {
     const c = XX.qzCity; if (c && started()) { const L_ = c.available(); if (L_.length) h += '<h3>青州城差事</h3>' + L_.map(id => sect(c.quests[id], esc((c.npcs[c.quests[id].giver] || {}).name || '懸賞榜'))).join(''); }
     return h || '<p>眼下沒有人需要幫忙。推進主線後會有新的委託。</p>';
   },
-  bond() { const z = Z(); return Object.keys(PERK).map(n => { const v = z.bond[n] | 0; return sect({ name: n + '　' + bondName(v) }, '<em>' + esc(lookOf(n).title + '・情誼 ' + v + '/100') + (v >= 45 ? '・共鳴加成 ×' + (v >= 75 ? 2 : 1) : '（45 起有共鳴加成）') + '</em><div class="bar"><i style="width:' + v + '%"></i></div>'); }).join(''); },
   today() { return XX.today ? XX.today.view(sect, esc) : ''; },
   folk() { return XX.people ? XX.people.journal(sect, esc) : ''; },
   done() { const z = Z(), L_ = SIDE.filter(q => z.done[q.id]); return '<p>支線 ' + L_.length + '/' + SIDE.length + '</p>' + L_.map(q => sect(q, '<em>' + esc(q.line) + '</em>')).join('') + (XX.fuben ? XX.fuben.journal(sect, esc) : ''); }
@@ -851,6 +854,7 @@ function openJ(t) {
     JE.addEventListener('click', e => {
       e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a, i = b.dataset.i;
       if (b.dataset.t) { tab = b.dataset.t; renderJ(); return; }
+      if (b.dataset.a === 'ren') { closeJ(); if (XX.renBook) XX.renBook.open(b.dataset.i || ''); return; }
       if (a === 'close') { closeJ(); return; }
       if (a === 'walk') { closeJ(); XX.hud.go('go'); return; }
       if (a && a.indexOf('td-') === 0 && XX.today) { if (XX.today.click(a, i)) closeJ(); else renderJ(); return; }
@@ -918,7 +922,7 @@ XX.saga = {
   kind, kinds: KIND, finish, gate: null, hooks: {}, tiered, raw: rawStep, wei: weiSave, CH4_FULL, names: CN, t: tn, dlg, pages, sayAt: talk,
   dsl, kindOf: n => KIND[n], extra: EXTRA, idxOf, blockers: BLOCK, chapters: CH, main: MAIN, sides: SIDE, quests: QI, places: PL_, res: RES, place, who, perks: PERK,
   get state() { return Z(); }, get fight() { return FIGHT; }, get run() { return RUN || xrun(); }, get nodes() { return NODES_; }, get mates() { return MATES; },
-  begin, accept, abandon, track: setTrack, advance, available, actives, step: stepOf, cur, line, target, quest: mainQuest, bond: n => Z().bond[n] | 0, addBond,
+  begin, accept, abandon, track: setTrack, advance, available, actives, step: stepOf, cur, line, target, quest: mainQuest, bond: n => XX.ren.cap(n), addBond,
   folk: FOLK, mortal, tagSrc: TAGSRC, comp: COMP, live, joined, fresh, save, setTrack, typesOf,
   companion(n, min) { if (min > 0) COMP[n] = now() + min * 60; else delete COMP[n]; DIRTY = true; },
   open: openJ, close: closeJ, talkTo, dialog: id => stepDlg(id), offer: id => offerDlg(QI[id]), apply,

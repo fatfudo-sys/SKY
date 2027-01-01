@@ -14,7 +14,7 @@ const RULE = {
   absorb: { g: 'cult', name: '吸納靈石', n: 10, full: '今日吸納已滿十次，經脈需要歇一歇。' },
   raid:   { g: 'mkt', name: '掠奪', n: 3, each: 1, full: '今日已掠奪三次，各處都加了守備。', fullEach: '這一處今日已掠奪過，庫裡空了。' },
   bet:    { g: 'mkt', name: '下注', each: 1, fullEach: '今日已賭過一次，明日再賭。' },
-  riddle: { g: 'mkt', name: '燈謎彩金', each: 1, fullEach: '今日的彩金已領，再猜只長交情。' }
+  riddle: { g: 'mkt', name: '燈謎彩金', each: 1, fullEach: '今日的彩金已領，再猜只當解悶。' }
 };
 const GROUP = [['cult', '修行'], ['job', '委託'], ['boss', '首領與副本'], ['mkt', '市集']], RESET = '午夜重新計數。';
 

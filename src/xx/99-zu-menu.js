@@ -1,11 +1,11 @@
 // 99-zu-menu.js — 收過的選單：選單只留角色、行囊、輿圖、任務、社交這幾塊，其餘從面板裡進去
-//   角色：技能書、換裝、情緣譜（點左上角的名字直接開角色）。輿圖：青州、飛舟、召舟、修練塔、洞府、回府。
+//   角色：技能書、換裝、人緣冊（點左上角的名字直接開角色）。輿圖：青州、飛舟、召舟、修練塔、洞府、回府。
 //   任務錄裡有「前往任務」（99-saga-1-engine）；社交和連線兩個面板互相切（96-social-mmo、93-multiplayer）。
 //   丹、器、合成、妖核只在爐前或自己家裡開（80-hud 的 stove）；靈田只在洞府。
 const XX = window.XX; if (!XX || !XX.hud || !XX.hud.go) return;
-const D = document, love = () => !XX.romance || XX.romance.heroOk();
+const D = document;
 const ROWS = {
-  xhSheet: [['book', '技能書'], ['equip', '換裝'], ['love', '情緣譜', love], ['hush', '收斂氣息']],
+  xhSheet: [['book', '技能書'], ['equip', '換裝'], ['love', '人緣冊'], ['hush', '收斂氣息']],
   xhMapP: [['qz', '青州大地圖'], ['boat', '飛舟'], ['callBoat', '召舟'], ['tower', '修練塔'], ['house', '洞府'], ['goHome', '回府'], ['farm', '靈田', () => !!(XX.farm && XX.farm.remote && XX.farm.remote('home'))]]
 };
 // ---- 圖示：全部用線條畫（48×48），金線、淡色填底 ----

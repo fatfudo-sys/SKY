@@ -88,7 +88,7 @@ try {
       const q = PE.list.find(x => x.game === 'riddle' && !x.cash); if (!q) return o; o.who = q.name; const g = []; const b0 = PE.bond(q.name); let tries = 0; while (tries++ < 40) { const s = TT.stones(), d = PE.round && XX.people.menu(q), c = d.choices.find(x => /猜謎/.test(x.label)); if (!c) { o.menu = d.choices.map(x => x.label); break; } const e = c.act(), ch = e.choices.filter(x => !x.disabled && x.act).slice(0, 3), hit = ch.find(x => /謎面/.test(e.text) && window.RIDDLE && RIDDLE(e.text) === x.label) || ch[0]; if (!hit || ch.length < 3) { o.end = 1; break; } const z = hit.act(); g.push([/「對了！」/.test(z.text), TT.stones() - s]); } o.g = g; o.db = PE.bond(q.name) - b0; return o;
     });
     ok(r.rows.length === 8 && r.rows.every(w => w.length && w.every(v => v <= 150)), '彩頭最多 150 ' + JSON.stringify(r.rows)); ok(/獲得/.test(r.a), '賭一次'); ok(/^no:今日/.test(r.b), '第二次不給賭 ' + r.b); ok(!/^no/.test(r.c), '切磋照舊');
-    const hit = (r.g || []).filter(q => q[0]), got = hit.filter(q => q[1] > 0); ok(r.g && r.g.length === 5, '燈謎一天猜五次 ' + JSON.stringify([r.who, r.menu, r.g])); if (hit.length) { eq(got.length, 1, '彩金一天一次'); eq(got[0][1], 15, '彩金十五'); } ok((r.g || []).every(q => q[1] >= 0), '猜錯不扣'); if (hit.length) ok(r.db >= hit.length, '交情照長 ' + r.db);
+    const hit = (r.g || []).filter(q => q[0]), got = hit.filter(q => q[1] > 0); ok(r.g && r.g.length === 5, '燈謎一天猜五次 ' + JSON.stringify([r.who, r.menu, r.g])); if (hit.length) { eq(got.length, 1, '彩金一天一次'); eq(got[0][1], 15, '彩金十五'); } ok((r.g || []).every(q => q[1] >= 0), '猜錯不扣'); if (hit.length) ok(r.db >= 1, '猜中長交情，一天算一次 ' + r.db);
   }
   if (want('duels')) {      // 比試下注：每人一天一次，贏得的（連東西折價）不超過 150；押注時等級高沒有便宜
     const r = await E(async () => {

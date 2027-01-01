@@ -124,7 +124,7 @@ function menu(g, text) {
   if (g.st === 'sit') c.push({ label: '送客', act: () => { if (V.done) V.done(g); V.leave(g.p.name); return dlg(g, BYE[g.p.name] || '「告辭。」', [{ label: '慢走', leave: true, act: () => null }]); } }); c.push({ label: '你坐，我去忙', leave: true, act: () => null }); void m; return dlg(g, text, c);
 }
 function tea(g) {
-  const m = mem(), t = TL(); if (g.tea || !t.take('qingcha', 1)) return menu(g, '「不急，不急。」'); g.tea = 1; g.sip = g.st === 'sit' ? 0 : -1; tryq(() => G().addBond(g.p.name, 3)); let s = TEA[g.p.name] || '「好茶。」';
+  const m = mem(), t = TL(); if (g.tea || !t.take('qingcha', 1)) return menu(g, '「不急，不急。」'); g.tea = 1; g.sip = g.st === 'sit' ? 0 : -1; tryq(() => G().addBond(g.p.name, null, 'tea')); let s = TEA[g.p.name] || '「好茶。」';
   if (m.gday !== day()) { m.gday = day(); s += gift(g); } H.save(); return menu(g, s);
 }
 function gift(g) { const q = pick(GIFT[g.p.name] || []); if (!q || !TL().items[q[0]]) return ''; TL().give(q[0], q[1]); return '\n' + q[2] + '\n（獲得 ' + nameOf(q[0]) + '×' + q[1] + '）'; }

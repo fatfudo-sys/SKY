@@ -169,8 +169,9 @@
   const title = () => !joined() ? (main() >= 8 ? '天梯同行・' : '') + (kid() ? '鄰家的孩子' : '青梅竹馬') : chap() >= 31 ? '天靈根・親傳弟子' : chap() >= 26 ? '天靈根・內門弟子' : '天靈根・外門弟子';
   const AFF_T = [[80, '生死相許'], [60, '情愫暗生'], [40, '心照不宣'], [20, '青梅竹馬'], [0, '總角之交']];
   const PAL_T = [[60, '摯友'], [25, '夥伴'], [0, '玩伴']];
-  const affName = () => (kid() ? PAL_T : AFF_T).find(a => Q().aff >= a[0])[1];
-  const hearts = () => { if (kid()) return ''; const n = Math.min(5, Math.floor(B.aff / 20)); return '❤'.repeat(n) + '♡'.repeat(5 - n); };
+  const affName = () => (kid() ? PAL_T : AFF_T).find(a => AFF() >= a[0])[1], AFF = () => XX.ren.get('bond');      // 親密度在 53-ren.js；B.aff、B.kid.aff 是舊帳，只留著不再寫
+  for (const k of ['bond', 'bond.k']) XX.ren.tot(k, BEATS.reduce((a, b) => a + (b.aff || 0), 20));
+  const hearts = () => { if (kid()) return ''; const n = Math.min(5, Math.floor(AFF() / 20)); return '❤'.repeat(n) + '♡'.repeat(5 - n); };
 
   // ---------------------------------------------------------------------------------------------
   // where he stands
@@ -238,7 +239,7 @@
       const r = RLM(), P0 = r ? r.P() : 1, ex = Math.round((r && r.E ? r.E(P0) : 10 * Math.pow(P0, 1.5)) * (fresh ? 4 : 1.2));
       const g = r ? r.gain(ex, joined() ? 'rival' : 'quest', r.style ? r.style() : null) : C.gainExp(ex); if (g > 0) out.push('修為 +' + g);
     } catch (e) { XX.logErr('bond.exp', e); }
-    if (fresh) { B.cd = Date.now(); addAff(1); if (Math.random() < .5) { TL.give('pill_12', 1); out.push(iname('pill_12')); } }
+    if (fresh) { B.cd = Date.now(); addAff(1, 'chat'); if (Math.random() < .5) { TL.give('pill_12', 1); out.push(iname('pill_12')); } }
     bsave(); for (const s of out) toast(s);
     const A = Q().act; if (A && BEAT(A.id).task.k === 'spar') { const t = BEAT(A.id).task; if (!t.sect || joined()) progress(1); }
     setTimeout(() => talk(dlg('「……還是你厲害。」\n{T}抹了把汗，笑得毫無陰霾：「沒關係。輸給你，我心服口服——下回再來。」', [ch('嗯', () => null, true)])), 2200);
@@ -272,7 +273,8 @@
   // ---------------------------------------------------------------------------------------------
   // beats: accept / progress / turn in
   // ---------------------------------------------------------------------------------------------
-  function addAff(n) { if (!kid() && !love()) return; const a0 = affName(), q = Q(); q.aff = Math.max(0, Math.min(100, q.aff + n)); if (affName() !== a0) toast(kid() ? '你和' + NAME() + '：' + affName() : '與' + NAME() + '的情誼：' + affName()); }
+  /** k：平日做的事；不給就是這條線的情節（合計最多 35，照比例縮） */
+  function addAff(n, k) { if (!kid() && !love()) return; const a0 = affName(); if (k) XX.ren.act('bond', k, n); else XX.ren.story('bond', n); if (affName() !== a0) toast(kid() ? '你和' + NAME() + '：' + affName() : '與' + NAME() + '的情誼：' + affName()); }
   const iname = id => { const it = TL.items && TL.items[id]; return it ? it.name : id; };
   function giveRw(rw) {
     const out = [];
@@ -312,8 +314,8 @@
     if (b.task.k === 'give') TL.take(b.task.item, b.task.n);
     const q = Q(); q.done[b.id] = 1; q.act = null; q.beat = BEATS.indexOf(b) + 1; addAff(b.aff);
     const out = giveRw(b.rw || {}); bsave();
-    XX.emit('bondBeat', b.id, q.aff);
-    return dlg(fill(OUTRO(b) || '') + '\n\n〔' + TAG() + '・' + TIT(b) + '〕完成' + (b.aff ? (kid() ? '　交情 +' : '　情誼 +') + b.aff : '') + (out.length ? '\n獲得：' + out.join('、') : '') + (extraOut || ''), [ch('……', () => home(), true)]);
+    XX.emit('bondBeat', b.id, AFF());
+    return dlg(fill(OUTRO(b) || '') + '\n\n〔' + TAG() + '・' + TIT(b) + '〕完成' + (b.aff ? '　' + XX.ren.say(XX.ren.scale('bond', b.aff)) : '') + (out.length ? '\n獲得：' + out.join('、') : '') + (extraOut || ''), [ch('……', () => home(), true)]);
   }
   function confess(kind) {
     if (!love()) return null; const b = BEAT('b12'); B.choice = kind;
@@ -350,11 +352,11 @@
       text = k ? '{T}一看見你就用力揮手，好像有事要說。' : '{T}好像有話想對你說。';
       cs.push(ch('〔' + TAG() + '〕' + TIT(b), () => beatDlg(b), true));
     } else {
-      const tier = Math.min(CHAT.length - 1, Math.floor(B.aff / 25));
+      const tier = Math.min(CHAT.length - 1, Math.floor(AFF() / 25));
       text = pick(k ? PCHAT : CHAT[tier]);
       if (!k && B.choice === 'wait') cs.push(ch('回應那天的話', () => dlg('你停下腳步。{T}像是知道你要說什麼，安靜地等著。', [ch('「我想好了。」', () => { if (!love()) return null; B.choice = 'yes'; bsave(); return dlg('{T}怔住，然後把你輕輕擁進懷裡：「……謝謝你。」\n\n〔' + NAME() + ' 已成為道侶人選之一〕', [ch('……', () => null, true)]); }, true), ch('「再等等。」', () => null)])));
     }
-    text += '\n\n修為：' + r + '（永遠高你一級）　' + (k ? '交情' : '情誼') + '：' + affName() + '（' + Q().aff + '）\n招式隨你：' + kit().filter(k => k.id === 'ml' || k.id === 'rg' || k.id === 'bf').map(k => k.n).join('、');
+    text += '\n\n修為：' + r + '（永遠高你一級）　' + '親密度：' + AFF() + '（' + affName() + '）\n招式隨你：' + kit().filter(k => k.id === 'ml' || k.id === 'rg' || k.id === 'bf').map(k => k.n).join('、');
     cs.push(ch(joined() ? (k ? '過兩招（比武台）' : '申請比試（比武台）') : k ? '過兩招' : '申請比試', () => { setTimeout(() => start(false), 60); return null; }, false, { disabled: busy(), reason: '正在比試之中' }));
     cs.push(ch('鎖血練習（不限時）', () => { setTimeout(() => start(true), 60); return null; }, false, { disabled: busy(), reason: '正在比試之中' }));
     cs.push(ch('告辭', () => null));
@@ -363,8 +365,8 @@
   function beatDlg(b) {
     if (b.id === 'b7' && !kid() && B.done.b1 === 'missed' && !B.recap) {      // 凡塵篇錯過了：以回憶補上
       B.recap = 1; addAff(15); bsave();
-      if (B.kid && B.kid.beat) return dlg('「還記得嗎？小時候一人一把木劍，說好一起當{大俠}。」{T}比了比你的肩膀，又比了比自己的，「一轉眼，我們都長這麼大了。」\n\n〔情誼 +15・兒時舊事〕', [ch('……', () => beatDlg(b), true)]);
-      return dlg('「你還記得我嗎？……我就知道你不記得。」{T}笑了笑，有點無奈。\n「七歲那年，我在你家院子裡削過一把木劍給你；你練武，我在武館外偷看；你上天梯，我背著舊劍跟在後頭。你走得太快，從來沒回頭看過。」\n「沒關係。這回，我追上來了。」\n\n〔情誼 +15・凡塵舊事〕', [ch('……', () => beatDlg(b), true)]);
+      if (B.kid && B.kid.beat) return dlg('「還記得嗎？小時候一人一把木劍，說好一起當{大俠}。」{T}比了比你的肩膀，又比了比自己的，「一轉眼，我們都長這麼大了。」\n\n〔' + XX.ren.say(XX.ren.scale('bond', 15)) + '・兒時舊事〕', [ch('……', () => beatDlg(b), true)]);
+      return dlg('「你還記得我嗎？……我就知道你不記得。」{T}笑了笑，有點無奈。\n「七歲那年，我在你家院子裡削過一把木劍給你；你練武，我在武館外偷看；你上天梯，我背著舊劍跟在後頭。你走得太快，從來沒回頭看過。」\n「沒關係。這回，我追上來了。」\n\n〔' + XX.ren.say(XX.ren.scale('bond', 15)) + '・凡塵舊事〕', [ch('……', () => beatDlg(b), true)]);
     }
     if (b.task.k === 'confess') return dlg(INTRO(b), [ch('「我也是。」', () => confess('yes'), true), ch('「給我一些時間。」', () => confess('wait')), ch('「我們永遠是最好的朋友。」', () => confess('no'))]);
     const t = b.task;
@@ -427,7 +429,7 @@
 
   // new game: a new childhood friend
   const nc = XX.debug && XX.debug.newChar;
-  if (typeof nc === 'function') XX.debug.newChar = function () { B = blank(); next = null; bsave(); NPC.key = ''; return nc.apply(this, arguments); };
+  if (typeof nc === 'function') XX.debug.newChar = function () { B = blank(); next = null; bsave(); XX.ren.reset(); NPC.key = ''; return nc.apply(this, arguments); };
 
   if (Array.isArray(XX.EVENTS) && XX.EVENTS.indexOf('bondBeat') < 0) XX.EVENTS.push('bondBeat');
   XX.bond = {
