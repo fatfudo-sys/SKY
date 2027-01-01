@@ -237,7 +237,7 @@ function raise(t) {                       // 雲夢宗升等
   tierName(); XX.emit('ch2Rank', t, s.sectId); banner('雲夢宗', t === 2 ? '晉升二等上宗' : '晉升一等大宗');
 }
 function tierName() { const y = W2.SECTS.sect_yunmeng; if (y) y.tier = Math.min(y.tier, W2.state.sectTier || 3); }
-const rwText = q => { const w = q.rw || {}, o = []; if (w.st) o.push('靈石 ×' + w.st); if (w.coin) o.push(w.coin + ' 文'); if (w.forge) o.push('煉器熟練度 +' + w.forge); if (w.exp) o.push('修為'); if (w.dan) o.push('煉丹熟練度 +' + w.dan); for (const i in w.items || {}) o.push(iname(i) + ' ×' + w.items[i]); for (const n in w.bond || {}) o.push(n + XX.ren.say(w.er ? w.bond[n] : XX.ren.scale(n, w.bond[n]))); for (const s in w.rep || {}) if (w.rep[s] > 0) o.push((W2.SECTS['sect_' + s] || {}).name + '聲望'); if (w.annex) o.push('靈脈歸宗'); return o.join('、'); };
+const rwText = q => { const w = q.rw || {}, o = []; if (w.st) o.push('靈石 ×' + w.st); if (w.coin) o.push(w.coin + ' 文'); if (w.forge) o.push('煉器熟練度 +' + w.forge); if (w.exp) o.push('修為'); if (w.dan) o.push('煉丹熟練度 +' + w.dan); for (const i in w.items || {}) o.push(iname(i) + ' ×' + w.items[i]); for (const n in w.bond || {}) o.push(n + (w.er ? '的親密度' : XX.ren.say(XX.ren.scale(n, w.bond[n])))); for (const s in w.rep || {}) if (w.rep[s] > 0) o.push((W2.SECTS['sect_' + s] || {}).name + '聲望'); if (w.annex) o.push('靈脈歸宗'); return o.join('、'); };
 
 // 親密度都在 53-ren.js。劇情給的分每人合計最多 35（照比例縮）；kind 有給的是平日一起做的事（比試、差事、閒聊……），照每日的規則算
 const PERK = { 林岫: { crit: 2, critDmg: 6 }, 蘇清荷: { hpRegen: 10, heal: 6 }, 方遠: { def: 6, dr: 1.5 }, 白芷: { statusChance: 5, dmg: 1.5 }, 趙小安: { exp: 3 }, 雲裳: { mpRegen: 10, cdr: 1.5 }, 慕容凌霄: { atk: 2.5 } };

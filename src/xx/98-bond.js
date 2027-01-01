@@ -365,8 +365,8 @@
   function beatDlg(b) {
     if (b.id === 'b7' && !kid() && B.done.b1 === 'missed' && !B.recap) {      // 凡塵篇錯過了：以回憶補上
       B.recap = 1; addAff(15); bsave();
-      if (B.kid && B.kid.beat) return dlg('「還記得嗎？小時候一人一把木劍，說好一起當{大俠}。」{T}比了比你的肩膀，又比了比自己的，「一轉眼，我們都長這麼大了。」\n\n〔情誼 +15・兒時舊事〕', [ch('……', () => beatDlg(b), true)]);
-      return dlg('「你還記得我嗎？……我就知道你不記得。」{T}笑了笑，有點無奈。\n「七歲那年，我在你家院子裡削過一把木劍給你；你練武，我在武館外偷看；你上天梯，我背著舊劍跟在後頭。你走得太快，從來沒回頭看過。」\n「沒關係。這回，我追上來了。」\n\n〔情誼 +15・凡塵舊事〕', [ch('……', () => beatDlg(b), true)]);
+      if (B.kid && B.kid.beat) return dlg('「還記得嗎？小時候一人一把木劍，說好一起當{大俠}。」{T}比了比你的肩膀，又比了比自己的，「一轉眼，我們都長這麼大了。」\n\n〔' + XX.ren.say(XX.ren.scale('bond', 15)) + '・兒時舊事〕', [ch('……', () => beatDlg(b), true)]);
+      return dlg('「你還記得我嗎？……我就知道你不記得。」{T}笑了笑，有點無奈。\n「七歲那年，我在你家院子裡削過一把木劍給你；你練武，我在武館外偷看；你上天梯，我背著舊劍跟在後頭。你走得太快，從來沒回頭看過。」\n「沒關係。這回，我追上來了。」\n\n〔' + XX.ren.say(XX.ren.scale('bond', 15)) + '・凡塵舊事〕', [ch('……', () => beatDlg(b), true)]);
     }
     if (b.task.k === 'confess') return dlg(INTRO(b), [ch('「我也是。」', () => confess('yes'), true), ch('「給我一些時間。」', () => confess('wait')), ch('「我們永遠是最好的朋友。」', () => confess('no'))]);
     const t = b.task;

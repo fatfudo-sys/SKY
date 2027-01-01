@@ -227,7 +227,7 @@ function errand(n) {
   const id = 'er_' + n.id; if (errOn(n)) return say(n, '「託你的事，慢慢來，不急。」\n\n' + G.line(id));
   const l = cdLeft('er' + n.id); if (l) return say(n, '「眼下沒什麼事。過一會兒再來看看？」（約 ' + mins(l) + ' 分鐘）');
   const sp = OFFER[n.id] || (OFFER[n.id] = errSpec(n)), q = errQuest(n, sp);
-  const rwd = []; if (q.rw.st) rwd.push('靈石 ×' + q.rw.st); if (q.rw.coin) rwd.push(q.rw.coin + ' 文'); rwd.push('修為', '親密度 +' + XX.ren.KIND.errand.v);
+  const rwd = []; if (q.rw.st) rwd.push('靈石 ×' + q.rw.st); if (q.rw.coin) rwd.push(q.rw.coin + ' 文'); rwd.push('修為', '親密度');
   return D(n, q.offer[0] + '\n\n' + q.steps[0].t, [{ label: '我去辦', pri: true, act: () => { const z = G.state; if (!z.on[id]) { z.on[id] = Object.assign(G.fresh(q), { sp }); G.setTrack(id); G.save(); toast('接下差事：' + q.name); } delete OFFER[n.id]; return null; } }, { label: '換一件', act: () => { delete OFFER[n.id]; cool('er' + n.id, 1); return menu(n, '「那算了，我再想想。」'); } }, back(n), bye], '酬謝：' + rwd.join('、'));
 }
 XX.on('sagaDone', id => { if (!/^er_/.test(id)) return; const n = ALL.find(x => 'er_' + x.id === id); delete G.state.done[id]; if (n) { cool('er' + n.id, 6); SV.e = (SV.e | 0) + 1; save(); XX.emit('peopleErrand', n.name); } G.save(); });

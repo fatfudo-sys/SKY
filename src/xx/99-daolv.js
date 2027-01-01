@@ -143,7 +143,7 @@
       '\n道侶加成：' + perkText(c) + (p ? '（羈絆 ' + bondLv() + ' 級）' : '');
     if (evDue(c)) cs.push(ch('〔心事〕' + c.evT[evSeen(c)], () => event(c), true));
     if (!p) {
-      cs.push(ch('閒聊', () => { const g = REN.spare(c.id, 'chat') > 0 ? addAff(c, null, 'chat') : 0; return dlg(c, (CHAT[c.id] ? pick(CHAT[c.id]) : '……') + (g ? '\n\n親密度 +' + g : ''), [ch('返回', () => menu(c), true)]); }, !evDue(c)));
+      cs.push(ch('閒聊', () => { const g = REN.spare(c.id, 'chat') > 0 ? addAff(c, null, 'chat') : 0; return dlg(c, (CHAT[c.id] ? pick(CHAT[c.id]) : '……') + (g ? '\n\n' + REN.say(g) : ''), [ch('返回', () => menu(c), true)]); }, !evDue(c)));
       if (XX.renPeople) cs.push(...XX.renPeople.rows(c.id, () => menu(c)));
       const ok = canWed(c);
       cs.push(ch('結為道侶', () => wedDlg(c), false, { disabled: !ok.ok, reason: ok.why, note: ok.ok ? '200 靈石' : '' }));
