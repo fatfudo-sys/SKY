@@ -607,6 +607,8 @@ body.xh-ink #xhTitle .ink{display:block}
 .sh-lad li span{font:500 11px/1.8 ${SERIF};letter-spacing:.04em}
 .sh-nx{margin-top:8px;font:500 12px/1.6 ${SERIF};color:var(--ink2)}
 .sh-nx2{margin:6px 0 2px;font:500 12px/1.55 ${SERIF};color:var(--ink2)}.sh-nx2 b{color:var(--ink)}.sh-nx2 button{margin-left:4px;padding:0 6px;font:600 11px/1.6 ${SERIF};color:#7a4b12;background:rgba(255,236,190,.6);border:1px solid rgba(150,110,40,.55);border-radius:2px;cursor:pointer}
+.sh-dao{margin:8px 0 2px;padding:7px 10px 8px;border-left:3px solid #7c9a86;background:rgba(214,226,212,.42);font:500 12px/1.55 ${SERIF};color:var(--ink2)}.sh-dao .l{display:flex;align-items:baseline;gap:9px}.sh-dao b{font:900 14px/1.3 ${KAI};letter-spacing:.24em;color:#3f6a55}.sh-dao .n{font:800 17px/1 ${SERIF};color:var(--ink)}.sh-dao .w{margin-left:auto;font-size:11.5px;color:#3f6a55}.sh-dao .pt{margin:2px 0 4px}.sh-dao ul{list-style:none;margin:0;padding:0}.sh-dao li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;color:var(--ink)}.sh-dao i{font-style:normal;color:var(--ink3);margin-right:8px}
+.sh-bk .xm{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin:4px 0;font:500 12px/1.5 ${SERIF};color:var(--ink2)}.sh-bk .xm span{margin-right:2px}.sh-bk .xm button{min-width:36px;min-height:26px;padding:2px 4px;font:600 11.5px/1.4 ${SERIF};color:var(--ink2);background:rgba(255,250,238,.5);border:1px solid rgba(110,84,40,.5);border-radius:2px;cursor:pointer}.sh-bk .xm button.on{color:#fff6e2;background:#3f6a55;border-color:#2c4f3e}body.touch .sh-bk .xm button{min-height:36px;min-width:46px}
 .sh-bk .hint{margin-top:3px;font:500 11px/1.5 ${SERIF};color:#5c6a3a}
 @media (min-width:1001px){.sh-body{grid-template-rows:minmax(0,1fr);overflow:hidden}.sh-body>.c1,.sh-body>.c2,.sh-body>.c3{overflow-y:auto;min-height:0;overscroll-behavior:contain;padding-right:4px}}
 .sh-row{display:grid;grid-template-columns:50px 1fr auto;align-items:center;gap:6px 10px;padding:7px 0;border-bottom:1px dashed rgba(90,70,40,.3)}
@@ -638,6 +640,7 @@ body.xh-ink #xhTitle .ink{display:block}
 #xhHelp .gr div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed rgba(90,70,40,.28);font:500 13.5px/1.5 ${SERIF};color:var(--ink)}
 #xhHelp .gr div span:last-child{white-space:nowrap;text-align:right}
 #xhHelp .gr h4{grid-column:1/-1;margin:10px 0 2px;font:900 15px/1.4 ${KAI};letter-spacing:.34em;color:var(--cin)}
+#xhHelp .gr p{grid-column:1/-1;margin:3px 0 6px;font:500 13.5px/1.75 ${SERIF};color:var(--ink)}
 #xhHelp .ok{align-self:center;margin-top:12px}
 #xhConfirm{width:min(400px,90vw);padding:26px 28px 22px;text-align:center}
 #xhConfirm .msg{font:600 16px/1.8 ${SERIF};letter-spacing:.1em;color:var(--ink)}
@@ -2075,7 +2078,7 @@ function helpHTML() {
     '<h4>卷宗</h4>' + row('技能書', k('skillBook')) + row('行囊', k('bag')) + row('角色與加點', k('sheet')) + row('輿圖', k('map')) + row('自動前往任務地點', k('autoWalk') + ' / 點任務列') + row('自動打怪・採集', k('auto') + '・右鍵選項') + row('選單・關閉', K('Esc'));
 }
 const hpEl = panel('xhHelp', '<div class="xh-ph"><div class="ttl"><span class="xh-seal">訣</span>操作說明</div></div><button type="button" class="xh-x" aria-label="關閉">✕</button><div class="xh-hr"></div><div class="gr"></div><button type="button" class="xh-btn pri ok">知道了</button>', oEl);
-M.panels.help = { el: hpEl, open() { $('.gr', hpEl).innerHTML = helpHTML(); } };
+M.panels.help = { el: hpEl, open() { $('.gr', hpEl).innerHTML = helpHTML() + (XX.dao ? '<h4>道韻</h4><p>' + esc(XX.dao.help) + '</p>' : ''); } };
 onTap($('.xh-x', hpEl), closeOver); onTap($('.ok', hpEl), closeOver);
 const MV = XX.mapInk && XX.mapInk.view, mpEl = panel('xhMapP', MV ? MV.html : '<button type="button" class="xh-x" aria-label="關閉">✕</button>'); if (MV) MV.init(mpEl, { lv: zLv });
 M.panels.map = { el: mpEl, open() { mpEl.classList.add('on'); if (MV) MV.open(); }, close() { if (MV) MV.close(); } };
@@ -2313,14 +2316,22 @@ function brkCard(RLx, tm) {
 // [破限] a track at its level cap: break the bottleneck (+10 levels, same realm, without end)
 function xCard(RLx, t) {
   if (!RLx.canX) return '';
-  const c = RLx.canX(t); if (!c || !c.reqs.length || !(c.atCap || c.reqs[0][1])) return '';
+  const c = RLx.canX(t, (SH.xex || 0)[t]); if (!c || !c.reqs.length || !(c.atCap || c.reqs[0][1])) return '';
   let li = ''; for (const r of c.reqs) li += '<li class="' + (r[1] ? 'ok' : 'no') + '">' + esc(r[0]) + '</li>';
   const pt = c.parts.map(p => esc(p[0]) + ' ' + (p[1] >= 0 ? '+' : '') + p[1]).join('／');
   let why = c.why; if (why === '條件未足') { const miss = c.reqs.find(r => !r[1]); why = miss ? '尚缺：' + miss[0].replace(/（.*$/, '') : why; }
+  const X = [0, .25, .5, .75, 1].filter(x => x <= c.exMax + 1e-9), top = X[X.length - 1]; if (Math.round(20 * (c.exMax - top)) >= 1) X.push(c.exMax);      // 機會到九成五為止
+  const more = X.map(x => '<button type="button" data-a="xex" data-t="' + t + '" data-x="' + x + '"' + (c.ex === x ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + (x ? '+' + Math.round(20 * x) + '%' : '不加') + '</button>').join('');
   return '<div class="sh-bk xb"><h4>' + (t === 'i' ? '仙道' : '武道') + '・破限：' + esc(c.realm) + ' ' + c.cap + ' → ' + c.next + ' 級</h4><ul>' + li + '</ul>' +
+    (X.length > 1 ? '<div class="xm"><span>多投</span>' + more + '</div>' : '') +
     '<div class="ch">成功率<b>' + c.chance + '%</b><details' + (SH.det ? ' open' : '') + '><summary>明細</summary><div class="pt">' + pt + '</div></details></div>' +
-    '<div class="ft">不進階，只破此境瓶頸（第 ' + (c.n + 1) + ' 次）；失敗：修為倒退（至多退回 ' + (c.cap - 9) + ' 級），調息兩分鐘</div>' +
+    '<div class="ft">不進階，只破此境瓶頸（第 ' + (c.n + 1) + ' 次）。失敗：只散去道韻 ' + c.lose + '，修為不動，調息兩分鐘</div>' +
     '<button type="button" class="xh-btn gold" data-a="brkx" data-t="' + t + '"' + (c.ok ? '' : ' disabled') + '>破限（' + c.chance + '%）</button>' + (why ? '<div class="why">' + esc(why) + '</div>' : '') + (c.hint ? '<div class="why">' + esc(c.hint) + '</div>' : '') + '</div>';
+}
+// 道韻：現在多少、做什麼用、下一次破限要多少（98-u-dao-1-core.js）
+function daoBox(RLx, tm, ti) {
+  const D = XX.dao; if (!D || !RLx.canX) return ''; const v = D.view(), L = [tm, ti].filter(Boolean).map(q => { const c = RLx.canX(q.t); return '<li><span>' + esc(q.name) + ' ' + c.cap + ' → ' + c.next + ' 級</span><span>' + (c.dao >= c.base ? '' : '<i>還差 ' + fmt(c.base - c.dao) + '</i>') + '道韻 ' + fmt(c.base) + '・機會 ' + c.chance + '%</span></li>'; }).join('');
+  return '<div class="sh-dao"><div class="l"><b>道韻</b><span class="n">' + fmt(v.have) + '</span><span class="w">' + (v.old ? esc(v.old) + '・道韻淡' : v.act ? esc(v.act) + '中' + ['', '・漸生', '・漸濃', '・正濃'][v.level] : '') + '</span></div><div class="pt">用心做的每件事都會積下來，只用在「破限」：一境練到圓滿後，再往上十級。衝擊下一重境界不用它。</div><ul>' + L + '</ul></div>';
 }
 // [realms STEP 5] the 仙道 card: 引氣入體 (T4, §6.1) with the 機緣 picker before 引氣; T5–T7 (§6.5) after
 const jyOpts = () => ({ pill: SH.jy.pill, wash: SH.jy.wash, quan: SH.jy.quan, fruit: SH.jy.fruit });
@@ -2396,7 +2407,7 @@ function realmC1(RLx) {
   let joined = false; try { joined = !!(XX.townLife && XX.townLife.joined && XX.townLife.joined()); } catch (e) { joined = false; }
   let h = '<div class="sh-h">境界</div><div class="sh-rl"><div class="tab">' + vert(pr.name) + '</div><div class="inf"><div class="lv">' + pr.lv + '<small>級</small></div><div class="sub">' + esc(pr.sub) + '</div><div class="trk">' + (pr.t === 'i' ? '仙道' : '武道') + '・' + esc(pr.name) + ' 1–' + pr.max + ' 級</div></div></div>' +
     '<div class="sh-xp"><div class="xh-bar"><i style="transform:scaleX(' + ek.toFixed(4) + ')"></i></div><div class="tx"><span>修為</span><span>' + (full ? '圓滿・當尋突破' : fmt(Math.floor(pr.xp)) + ' / ' + fmt(pr.need)) + '</span></div></div>';
-  h += nextLine(RLx, tm, ti, joined);
+  h += nextLine(RLx, tm, ti, joined) + daoBox(RLx, tm, ti);
   if (ot) { const k2 = ot.need > 0 ? clamp(ot.xp / ot.need, 0, 1) : 1, f2 = ot.lv >= ot.max && ot.xp >= ot.need;
     h += '<div class="sh-tr2"><div class="l"><span><b>' + (ot.t === 'i' ? '仙道' : '武道') + '</b>' + esc(ot.name) + ' ' + ot.lv + ' 級・' + esc(ot.sub) + '</span><span class="x">' + (f2 ? '圓滿' : fmt(Math.floor(ot.xp)) + ' / ' + fmt(ot.need)) + '</span></div>' + pctBar(k2, 'xp') + '</div>'; }
   else h += '<div class="sh-tr2 none"><b>仙道</b>未入仙途——' + (joined ? '已入雲夢宗，可尋機緣引氣入體。' : '拜入雲夢宗後，可尋機緣引氣入體。') + '</div>';
@@ -2479,7 +2490,8 @@ shEl.addEventListener('click', guard(e => {
   const b = e.target.closest ? e.target.closest('button[data-s],button[data-a]') : null; if (!b) return;
   if (b.dataset.a === 'goto') { const k = SH.c1.querySelector('.sh-bk'); if (k && k.scrollIntoView) k.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (b.dataset.a === 'absorb') { const R = XX.realm; if (R && R.absorbStones) R.absorbStones(); renderSheet(); return; }
-  if (b.dataset.a === 'brkx') { const R = XX.realm; if (R && R.attemptX) { closeModal(); setTimeout(() => R.attemptX(b.dataset.t), 60); } return; }
+  if (b.dataset.a === 'xex') { (SH.xex || (SH.xex = {}))[b.dataset.t] = +b.dataset.x || 0; renderSheet(); const q = SH.c1.querySelector('.xm button.on[data-t=' + b.dataset.t + ']'); if (q) q.focus({ preventScroll: true }); return; }
+  if (b.dataset.a === 'brkx') { const R = XX.realm; if (R && R.attemptX) { const ex = (SH.xex || 0)[b.dataset.t]; SH.xex = null; closeModal(); setTimeout(() => R.attemptX(b.dataset.t, { ex }), 60); } return; }
   if (b.dataset.a === 'brk') { const R = XX.realm; if (R && R.attempt) { const id = b.dataset.id, o = id === 'T4' ? jyOpts() : /^T[567]$/.test(id) ? { pill: !!SH.pillI } : { pill: !!SH.pill }; closeModal(); R.attempt(id, o); SH.pill = false; SH.pillI = false; SH.jy = {}; } return; }     // [realms]
   if (b.dataset.s) {
     const id = b.dataset.s, d = +b.dataset.d, step = e.shiftKey ? 5 : 1, left = (PL.statPts | 0) - pendSum();
@@ -2491,7 +2503,7 @@ shEl.addEventListener('click', guard(e => {
   else if (b.dataset.a === 'respec') { confirmBox('洗去全部已分配的屬性點，重新修習？', '洗點重修', () => { SH.pend = {}; try { C.respec && C.respec('stats'); } catch (er) { XX.logErr('hud.respec', er); } uiToast('屬性點已全數返還'); renderSheet(); }); return; }
   renderSheet();
 }, 'sheet'));
-M.panels.sheet = { el: shEl, open() { SH.pend = {}; renderSheet(); }, close() { SH.pend = {}; } };
+M.panels.sheet = { el: shEl, open() { SH.pend = {}; SH.xex = null; renderSheet(); }, close() { SH.pend = {}; } };
 XX.on('statsChanged', () => { if (!SH.busy && M.cur === 'sheet') SH.dirty = true; });
 XX.on('levelup', () => { if (M.cur === 'sheet') SH.dirty = true; });
 XX.on('realmLevel', () => { if (M.cur === 'sheet') SH.dirty = true; });     // [realms]

@@ -44,6 +44,8 @@
 
 地圖：每一處有「去處」記號，點一下看說明，再點一次走過去；青州大地圖的按鈕、「今日」的前往也會走。人不在當地時打開青州大地圖。
 
+「道韻」那一行來自 `XX.dao.view()`（docs/modules/daoyun.md），不走 `RULE`。
+
 ## 加新的每日項目
 
 在 `RULE` 加一列 `{ g 計數, name, n 一天總數, each 每處或每人, full, fullEach }`，做事之前 `XX.today.why(kind, who)`，成了之後 `XX.today.use(kind, who)`；面板在 `view` 加一段。自己有次數的活動在 `others` 加一列。

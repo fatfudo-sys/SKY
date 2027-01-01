@@ -45317,11 +45317,13 @@ try{const D=XX.route&&XX.route.life&&XX.route.life.duel?XX.route.life.duel():nul
 const E=XX.enemies;if(b&&E)for(let i=0;i<E.length;i++){const e=E[i];if(e&&e.alive !==false&&!e.dead&&e.aggro&&Math.abs(e.x - b.x)<25&&Math.abs(e.z - b.z)<25&&Math.hypot(e.x - b.x,e.z - b.z)<25)return '附近有妖物';}
 return '';
 }
-function canX(t){
-t=t==='i'?'i':'m';
+const exOf=v=>clamp(Number.isFinite(+v)?+v:0,0,1);
+function canX(t,ex){
+t=t==='i'?'i':'m';ex=exOf(ex);
 const tr=S[t],out={id:'X' + t,t,ok:false,chance:0,parts:[],reqs:[],why:'',n:0,cap:0,next:0};
 if(!tr){out.why='未入仙途';return out;}
-const r=tr.r,n=XN(r),cap=MX(r),stt=PL.stats||{},com=stt.comprehension||10;
+const r=tr.r,n=XN(r),cap=MX(r),stt=PL.stats||{},com=stt.comprehension||10,pity=Math.min(25,5*(S.flags['xt' + r]|0)),dl=XX.dantian?XX.dantian.state().L:0;
+const raw=clamp(60 - 3*n + .4*(com - 10)+ .5*dl + pity,10,95);out.exMax=Math.min(1,(95 - raw)/ 20);ex=Math.min(ex,out.exMax);
 out.n=n;out.cap=cap;out.next=cap + 10;out.realm=RT[r].name;
 const bar=t==='i'?(PL.spMax>0?PL.sp / PL.spMax:0):(PL.mpMax>0?PL.mp / PL.mpMax:0),bn=t==='i'?'靈力':RT[S.m.r].bar;
 const nd=need(t),short=Math.max(0,Math.ceil(nd - tr.xp));
@@ -45329,18 +45331,20 @@ out.atCap=tr.lv>=cap;
 out.reqs.push([RT[r].name + ' ' + cap + ' 級修為圓滿（' +(tr.lv<cap?'目前 ' + tr.lv + ' 級':short>0?'尚差 ' + short + ' 修為':'已圓滿')+ '）',tr.lv>=cap&&tr.xp>=nd - 1e-6]);
 if(out.atCap&&short>0&&S.i){const f=S.focus||'m';if((t==='m'&&f==='i')||(t==='i'&&f==='m'))out.hint='主修在' +(f==='i'?'仙道':'武道')+ '，擊殺修為不入' +(t==='m'?'武道':'仙道')+ '——請在下方「主修」改為' +(t==='m'?'武道為主':'仙道為主')+ '或仙武同修';}
 out.reqs.push([bn + '將滿（需 90%，目前 ' + Math.floor(bar*100)+ '%）',bar>=.9 - 1e-6]);
-const pity=Math.min(25,5*(S.flags['xt' + r]|0)),dl=XX.dantian?XX.dantian.state().L:0;
+const DAO=XX.dao,have=DAO?DAO.have():0;out.base=DAO?DAO.cost(r,n):0;out.cost=Math.round(out.base*(1 + ex));out.lose=Math.round(out.cost / 2);out.dao=have;out.ex=ex;
+out.reqs.push(['道韻 ' + out.cost + '（目前 ' + have + '）',have>=out.cost]);
 out.parts.push(['基礎',60],['已破 ' + n + ' 次',-3*n],['悟性',Math.round(.4*(com - 10)*10)/ 10]);
-if(dl)out.parts.push(['丹田',.5*dl]);if(pity)out.parts.push(['保底',pity]);
-out.chance=Math.round(clamp(60 - 3*n + .4*(com - 10)+ .5*dl + pity,10,95));
+if(dl)out.parts.push(['丹田',.5*dl]);if(pity)out.parts.push(['保底',pity]);if(ex)out.parts.push(['多投道韻',Math.round(20*ex)]);
+out.chance=Math.round(raw + 20*ex);
 const all=out.reqs.every(x=>x[1]);
 out.why=blockWhy('X')||(all?'':'條件未足');out.ok=all&&!out.why;
 return out;
 }
 function attemptX(t,o){
 o=o||{};t=t==='i'?'i':'m';
-const c=canX(t);if(!c.ok){toast(c.why||'條件未足');return false;}
+const c=canX(t,o.ex);if(!c.ok){toast(c.why||'條件未足');return false;}
 const tr=S[t],r=tr.r,roll=Math.floor(Math.random()*100),ok=o.force !=null?!!o.force:roll<c.chance;
+if(XX.dao&&!XX.dao.spend(ok?c.cost:c.lose)){toast('道韻不足');return false;}
 if(t==='i')PL.sp=0;else PL.mp=0;
 if(ok){
 S.flags['xr' + r]=XN(r)+ 1;S.flags['xt' + r]=0;S.cd.brk=30;
@@ -45350,11 +45354,8 @@ try{if(XX.xvfx&&XX.xvfx.tribulation)XX.xvfx.tribulation(XX.body||null,false);els
 banner('破限・' + RT[r].name,'瓶頸已破，此境上限 ' + MX(r)+ ' 級','gold');
 }else{
 S.flags['xt' + r]=(S.flags['xt' + r]|0)+ 1;S.cd.brk=120;
-const u=.15 + 1.1*Math.pow(o.r==null?Math.random():clamp(+o.r,0,1),2),info=loseXp(t,u*need(t),MX(r)- 9);
-try{const sw=enforceSkills();if(sw)toast('境界未至：「' + sw + '」暫且收起');}catch(e){}
 sync();try{C.recalc();}catch(e){}
-try{const b=PB();if(b&&info.lost>0)XX.ui.floatText(b.x,b.y + 2.3,b.z,'修為 −' + info.lost,'#ff8a7a',1.1);}catch(e){}
-banner('破限失敗','瓶頸反噬，修為倒退' +(info.to<info.from?'至 ' + info.to + ' 級':''),'red');
+banner('破限未成','散去一些道韻，修為不動','red');
 }
 XX.emit('bottleneck',t,r,ok,XN(r));
 try{C.save&&C.save();}catch(e){}save(true);
@@ -55236,6 +55237,8 @@ body.xh-ink #xhTitle .ink{display:block}
 .sh-lad li span{font:500 11px/1.8 ${SERIF};letter-spacing:.04em}
 .sh-nx{margin-top:8px;font:500 12px/1.6 ${SERIF};color:var(--ink2)}
 .sh-nx2{margin:6px 0 2px;font:500 12px/1.55 ${SERIF};color:var(--ink2)}.sh-nx2 b{color:var(--ink)}.sh-nx2 button{margin-left:4px;padding:0 6px;font:600 11px/1.6 ${SERIF};color:#7a4b12;background:rgba(255,236,190,.6);border:1px solid rgba(150,110,40,.55);border-radius:2px;cursor:pointer}
+.sh-dao{margin:8px 0 2px;padding:7px 10px 8px;border-left:3px solid #7c9a86;background:rgba(214,226,212,.42);font:500 12px/1.55 ${SERIF};color:var(--ink2)}.sh-dao .l{display:flex;align-items:baseline;gap:9px}.sh-dao b{font:900 14px/1.3 ${KAI};letter-spacing:.24em;color:#3f6a55}.sh-dao .n{font:800 17px/1 ${SERIF};color:var(--ink)}.sh-dao .w{margin-left:auto;font-size:11.5px;color:#3f6a55}.sh-dao .pt{margin:2px 0 4px}.sh-dao ul{list-style:none;margin:0;padding:0}.sh-dao li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;color:var(--ink)}.sh-dao i{font-style:normal;color:var(--ink3);margin-right:8px}
+.sh-bk .xm{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin:4px 0;font:500 12px/1.5 ${SERIF};color:var(--ink2)}.sh-bk .xm span{margin-right:2px}.sh-bk .xm button{min-width:36px;min-height:26px;padding:2px 4px;font:600 11.5px/1.4 ${SERIF};color:var(--ink2);background:rgba(255,250,238,.5);border:1px solid rgba(110,84,40,.5);border-radius:2px;cursor:pointer}.sh-bk .xm button.on{color:#fff6e2;background:#3f6a55;border-color:#2c4f3e}body.touch .sh-bk .xm button{min-height:36px;min-width:46px}
 .sh-bk .hint{margin-top:3px;font:500 11px/1.5 ${SERIF};color:#5c6a3a}
 @media (min-width:1001px){.sh-body{grid-template-rows:minmax(0,1fr);overflow:hidden}.sh-body>.c1,.sh-body>.c2,.sh-body>.c3{overflow-y:auto;min-height:0;overscroll-behavior:contain;padding-right:4px}}
 .sh-row{display:grid;grid-template-columns:50px 1fr auto;align-items:center;gap:6px 10px;padding:7px 0;border-bottom:1px dashed rgba(90,70,40,.3)}
@@ -55267,6 +55270,7 @@ body.xh-ink #xhTitle .ink{display:block}
 #xhHelp .gr div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed rgba(90,70,40,.28);font:500 13.5px/1.5 ${SERIF};color:var(--ink)}
 #xhHelp .gr div span:last-child{white-space:nowrap;text-align:right}
 #xhHelp .gr h4{grid-column:1/-1;margin:10px 0 2px;font:900 15px/1.4 ${KAI};letter-spacing:.34em;color:var(--cin)}
+#xhHelp .gr p{grid-column:1/-1;margin:3px 0 6px;font:500 13.5px/1.75 ${SERIF};color:var(--ink)}
 #xhHelp .ok{align-self:center;margin-top:12px}
 #xhConfirm{width:min(400px,90vw);padding:26px 28px 22px;text-align:center}
 #xhConfirm .msg{font:600 16px/1.8 ${SERIF};letter-spacing:.1em;color:var(--ink)}
@@ -56608,7 +56612,7 @@ row('飛行升・降',k('jump')+ ' / ' + k('descend'))+ row('閃避（無敵）'
 '<h4>卷宗</h4>' + row('技能書',k('skillBook'))+ row('行囊',k('bag'))+ row('角色與加點',k('sheet'))+ row('輿圖',k('map'))+ row('自動前往任務地點',k('autoWalk')+ ' / 點任務列')+ row('自動打怪・採集',k('auto')+ '・右鍵選項')+ row('選單・關閉',K('Esc'));
 }
 const hpEl=panel('xhHelp','<div class="xh-ph"><div class="ttl"><span class="xh-seal">訣</span>操作說明</div></div><button type="button" class="xh-x" aria-label="關閉">✕</button><div class="xh-hr"></div><div class="gr"></div><button type="button" class="xh-btn pri ok">知道了</button>',oEl);
-M.panels.help={el:hpEl,open(){$('.gr',hpEl).innerHTML=helpHTML();}};
+M.panels.help={el:hpEl,open(){$('.gr',hpEl).innerHTML=helpHTML()+(XX.dao?'<h4>道韻</h4><p>' + esc(XX.dao.help)+ '</p>':'');}};
 onTap($('.xh-x',hpEl),closeOver);onTap($('.ok',hpEl),closeOver);
 const MV=XX.mapInk&&XX.mapInk.view,mpEl=panel('xhMapP',MV?MV.html:'<button type="button" class="xh-x" aria-label="關閉">✕</button>');if(MV)MV.init(mpEl,{lv:zLv});
 M.panels.map={el:mpEl,open(){mpEl.classList.add('on');if(MV)MV.open();},close(){if(MV)MV.close();}};
@@ -56833,14 +56837,21 @@ return '<div class="sh-bk"><h4>下一重：' + esc(c.target)+ '</h4><ul>' + li +
 }
 function xCard(RLx,t){
 if(!RLx.canX)return '';
-const c=RLx.canX(t);if(!c||!c.reqs.length||!(c.atCap||c.reqs[0][1]))return '';
+const c=RLx.canX(t,(SH.xex||0)[t]);if(!c||!c.reqs.length||!(c.atCap||c.reqs[0][1]))return '';
 let li='';for(const r of c.reqs)li +='<li class="' +(r[1]?'ok':'no')+ '">' + esc(r[0])+ '</li>';
 const pt=c.parts.map(p=>esc(p[0])+ ' ' +(p[1]>=0?'+':'')+ p[1]).join('／');
 let why=c.why;if(why==='條件未足'){const miss=c.reqs.find(r=>!r[1]);why=miss?'尚缺：' + miss[0].replace(/（.*$/,''):why;}
+const X=[0,.25,.5,.75,1].filter(x=>x<=c.exMax + 1e-9),top=X[X.length - 1];if(Math.round(20*(c.exMax - top))>=1)X.push(c.exMax);
+const more=X.map(x=>'<button type="button" data-a="xex" data-t="' + t + '" data-x="' + x + '"' +(c.ex===x?' class="on" aria-pressed="true"':' aria-pressed="false"')+ '>' +(x?'+' + Math.round(20*x)+ '%':'不加')+ '</button>').join('');
 return '<div class="sh-bk xb"><h4>' +(t==='i'?'仙道':'武道')+ '・破限：' + esc(c.realm)+ ' ' + c.cap + ' → ' + c.next + ' 級</h4><ul>' + li + '</ul>' +
+(X.length>1?'<div class="xm"><span>多投</span>' + more + '</div>':'')+
 '<div class="ch">成功率<b>' + c.chance + '%</b><details' +(SH.det?' open':'')+ '><summary>明細</summary><div class="pt">' + pt + '</div></details></div>' +
-'<div class="ft">不進階，只破此境瓶頸（第 ' +(c.n + 1)+ ' 次）；失敗：修為倒退（至多退回 ' +(c.cap - 9)+ ' 級），調息兩分鐘</div>' +
+'<div class="ft">不進階，只破此境瓶頸（第 ' +(c.n + 1)+ ' 次）。失敗：只散去道韻 ' + c.lose + '，修為不動，調息兩分鐘</div>' +
 '<button type="button" class="xh-btn gold" data-a="brkx" data-t="' + t + '"' +(c.ok?'':' disabled')+ '>破限（' + c.chance + '%）</button>' +(why?'<div class="why">' + esc(why)+ '</div>':'')+(c.hint?'<div class="why">' + esc(c.hint)+ '</div>':'')+ '</div>';
+}
+function daoBox(RLx,tm,ti){
+const D=XX.dao;if(!D||!RLx.canX)return '';const v=D.view(),L=[tm,ti].filter(Boolean).map(q=>{const c=RLx.canX(q.t);return '<li><span>' + esc(q.name)+ ' ' + c.cap + ' → ' + c.next + ' 級</span><span>' +(c.dao>=c.base?'':'<i>還差 ' + fmt(c.base - c.dao)+ '</i>')+ '道韻 ' + fmt(c.base)+ '・機會 ' + c.chance + '%</span></li>';}).join('');
+return '<div class="sh-dao"><div class="l"><b>道韻</b><span class="n">' + fmt(v.have)+ '</span><span class="w">' +(v.old?esc(v.old)+ '・道韻淡':v.act?esc(v.act)+ '中' +['','・漸生','・漸濃','・正濃'][v.level]:'')+ '</span></div><div class="pt">用心做的每件事都會積下來，只用在「破限」：一境練到圓滿後，再往上十級。衝擊下一重境界不用它。</div><ul>' + L + '</ul></div>';
 }
 const jyOpts=()=>({pill:SH.jy.pill,wash:SH.jy.wash,quan:SH.jy.quan,fruit:SH.jy.fruit});
 function immCard(RLx,ti,joined){
@@ -56912,7 +56923,7 @@ const full=pr.lv>=pr.max&&pr.xp>=pr.need,ek=pr.need>0?clamp(pr.xp / pr.need,0,1)
 let joined=false;try{joined=!!(XX.townLife&&XX.townLife.joined&&XX.townLife.joined());}catch(e){joined=false;}
 let h='<div class="sh-h">境界</div><div class="sh-rl"><div class="tab">' + vert(pr.name)+ '</div><div class="inf"><div class="lv">' + pr.lv + '<small>級</small></div><div class="sub">' + esc(pr.sub)+ '</div><div class="trk">' +(pr.t==='i'?'仙道':'武道')+ '・' + esc(pr.name)+ ' 1–' + pr.max + ' 級</div></div></div>' +
 '<div class="sh-xp"><div class="xh-bar"><i style="transform:scaleX(' + ek.toFixed(4)+ ')"></i></div><div class="tx"><span>修為</span><span>' +(full?'圓滿・當尋突破':fmt(Math.floor(pr.xp))+ ' / ' + fmt(pr.need))+ '</span></div></div>';
-h +=nextLine(RLx,tm,ti,joined);
+h +=nextLine(RLx,tm,ti,joined)+ daoBox(RLx,tm,ti);
 if(ot){const k2=ot.need>0?clamp(ot.xp / ot.need,0,1):1,f2=ot.lv>=ot.max&&ot.xp>=ot.need;
 h +='<div class="sh-tr2"><div class="l"><span><b>' +(ot.t==='i'?'仙道':'武道')+ '</b>' + esc(ot.name)+ ' ' + ot.lv + ' 級・' + esc(ot.sub)+ '</span><span class="x">' +(f2?'圓滿':fmt(Math.floor(ot.xp))+ ' / ' + fmt(ot.need))+ '</span></div>' + pctBar(k2,'xp')+ '</div>';}
 else h +='<div class="sh-tr2 none"><b>仙道</b>未入仙途——' +(joined?'已入雲夢宗，可尋機緣引氣入體。':'拜入雲夢宗後，可尋機緣引氣入體。')+ '</div>';
@@ -56993,7 +57004,8 @@ if(fc){const R=XX.realm;if(R&&R.setFocus&&R.setFocus(fc.value))uiToast('主修�
 const b=e.target.closest?e.target.closest('button[data-s],button[data-a]'):null;if(!b)return;
 if(b.dataset.a==='goto'){const k=SH.c1.querySelector('.sh-bk');if(k&&k.scrollIntoView)k.scrollIntoView({block:'nearest',behavior:'smooth'});return;}
 if(b.dataset.a==='absorb'){const R=XX.realm;if(R&&R.absorbStones)R.absorbStones();renderSheet();return;}
-if(b.dataset.a==='brkx'){const R=XX.realm;if(R&&R.attemptX){closeModal();setTimeout(()=>R.attemptX(b.dataset.t),60);}return;}
+if(b.dataset.a==='xex'){(SH.xex||(SH.xex={}))[b.dataset.t]=+b.dataset.x||0;renderSheet();const q=SH.c1.querySelector('.xm button.on[data-t=' + b.dataset.t + ']');if(q)q.focus({preventScroll:true});return;}
+if(b.dataset.a==='brkx'){const R=XX.realm;if(R&&R.attemptX){const ex=(SH.xex||0)[b.dataset.t];SH.xex=null;closeModal();setTimeout(()=>R.attemptX(b.dataset.t,{ex}),60);}return;}
 if(b.dataset.a==='brk'){const R=XX.realm;if(R&&R.attempt){const id=b.dataset.id,o=id==='T4'?jyOpts():/^T[567]$/.test(id)?{pill:!!SH.pillI}:{pill:!!SH.pill};closeModal();R.attempt(id,o);SH.pill=false;SH.pillI=false;SH.jy={};}return;}
 if(b.dataset.s){
 const id=b.dataset.s,d=+b.dataset.d,step=e.shiftKey?5:1,left=(PL.statPts|0)- pendSum();
@@ -57005,7 +57017,7 @@ SH.pend={};if(n)uiToast('屬性分配完成　+' + n);
 else if(b.dataset.a==='respec'){confirmBox('洗去全部已分配的屬性點，重新修習？','洗點重修',()=>{SH.pend={};try{C.respec&&C.respec('stats');}catch(er){XX.logErr('hud.respec',er);}uiToast('屬性點已全數返還');renderSheet();});return;}
 renderSheet();
 },'sheet'));
-M.panels.sheet={el:shEl,open(){SH.pend={};renderSheet();},close(){SH.pend={};}};
+M.panels.sheet={el:shEl,open(){SH.pend={};SH.xex=null;renderSheet();},close(){SH.pend={};}};
 XX.on('statsChanged',()=>{if(!SH.busy&&M.cur==='sheet')SH.dirty=true;});
 XX.on('levelup',()=>{if(M.cur==='sheet')SH.dirty=true;});
 XX.on('realmLevel',()=>{if(M.cur==='sheet')SH.dirty=true;});
@@ -70615,10 +70627,10 @@ if(d<=2.8&&Math.abs(r.y - py)<=2.0&&(d<=0.65||(dx*fx + dz*fz)/(d||1)>=0.15))retu
 }
 const rockList=(typeof rocks !=='undefined'&&Array.isArray(rocks))?rocks:null;
 const rk=findHitTarget(rockList,px,py,pz,yaw,o=>(o.r||1)+ 2.4);
-if(rk){prospectRock(rk);return;}
+if(rk){if(XX.dao)XX.dao.mark('mine',12);prospectRock(rk);return;}
 const treeList=(typeof trees !=='undefined'&&Array.isArray(trees))?trees:null;
 const tr=findHitTarget(treeList,px,py,pz,yaw,o=>2.5 +(o.s||1)*0.45);
-if(tr)trainTree(tr);
+if(tr){if(XX.dao)XX.dao.mark('chop',12);trainTree(tr);}
 });
 const ECO_ORES=[
 {id:'iron',name:'玄鐵岩脈',col:[0.68,0.74,0.82],drop:'tr_18',stones:8},
@@ -78553,6 +78565,7 @@ if(qz){
 own.mkt +=sect({name:'掠奪敵對據點　' + num(T.left('raid'),RULE.raid.n)},'<em>' +(T.left('raid')?'親自到庫房前，打退守衛。每處一天一次。':RULE.raid.full + RESET)+ '</em>');
 for(const id of Q.raids()){const w=Q.raidWhy(id),n=W.NODES[id];own.mkt +=sect({name:'　' + n.name},'<em>' + esc(w||'靈石 ' + Q.pay(id)+ '・守衛三人')+ '</em>',w?'':btn('td-raid',id,'前往'));}
 }
+if(XX.dao){const d=XX.dao.view();own.cult +=sect({name:'道韻　今日得 ' + d.today},'<em>' + esc(d.today>=d.limit?'今日所得已多，再做只添一點。' + RESET:(d.twice>0?'今天頭 ' + XX.dao.TU.twice + ' 分鐘加倍，還有 ' + Math.ceil(d.twice)+ ' 分。':'做得越久，得的越多。')+(d.pool>0?'打坐與自動還能好好積 ' + Math.ceil(d.pool)+ ' 分。':'打坐與自動今日已滿，只添一點。'))+ '</em>');}
 const B=folk(n=>n.dan||n.forge),F=folk(n=>n.duel&&n.duel[2]),G=folk(n=>n.game==='riddle');
 if(B.length)own.mkt +=sect({name:'煉丹、煉器下注　' + num(B.filter(n=>T.left('bet',n.name)>0).length,B.length)+ ' 人'},names(B,'bet',esc));
 if(F.length)own.mkt +=sect({name:'比試下注　' + num(F.filter(n=>T.left('bet',n.name)>0).length,F.length)+ ' 人'},names(F,'bet',esc));
@@ -78577,6 +78590,174 @@ let t=0;XX.reg('tick',dt=>{if((t +=dt)<1)return;t=0;if(XX.state==='title')return
 
 })()}catch(e){console.error('[XX load] 98-today.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'98-today.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 98-today.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/98-today.js
+</script>
+<script data-xx="98-u-dao-1-core.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(()=>{
+'use strict';
+const XX=window.XX;if(!XX||!XX.save||!XX.today||!XX.realm)return;
+const P=S.player,PL=XX.player,isO=v=>!!v&&typeof v==='object'&&!Array.isArray(v),num=v=>(Number.isFinite(v)&&v>0?v:0),tryq=f=>{try{return f();}catch(e){return null;}};
+const RATE={
+walk:[2,'走路'],fly:[3,'御劍'],sail:[3,'行舟'],
+run:[4,'跑步'],chat:[4,'聊天'],fish:[4,'釣魚'],play:[4,'遊戲'],eat:[4,'用飯'],beast:[4,'陪靈獸'],build:[4,'佈置'],
+swim:[5,'游泳'],pick:[5,'採集'],craft:[5,'煉製'],cook:[5,'做飯'],drill:[5,'練招'],sweep:[5,'打掃'],
+fight:[6,'打鬥'],climb:[6,'登山'],mine:[6,'打石'],chop:[6,'砍樹'],farm:[6,'種田']
+};
+const AWAY={auto:[1.5,'自動'],med:[1,'打坐'],sit:[.1,'靜坐']};
+const TU={pool:60,low:.1,grow:.2,max:3,top:10,swap:.5,grace:20,fade:300,twice:20,limit:1500,over:.05,held:60,again:600,fall:5,fallN:2,fallT:15,errand:45,start:1000,back:3,more:20};
+const TASK={side:40,hunt:20,dun:100};
+const SMALL='walk run jump swim climb fall fly sit med chat gift errand contest fight drill rabbit mine chop pick plant water reap pill forge refine cook eat drink poem game pet feed sweep job side sail feast rest fuse'.split(' ');
+const BIG='boss wboss mijing fuben modi tower intrude fort spar tame limit pest'.split(' ');
+const FN={jump:'凌空',fall:'跌落',sit:'靜坐',med:'打坐',gift:'送禮',errand:'跑腿',contest:'比手藝',rabbit:'獵兔',plant:'播種',water:'澆田',reap:'收成',pill:'煉丹',forge:'煉器',refine:'淬鍊',drink:'對飲',poem:'對句',game:'遊戲',pet:'摸靈獸',feed:'餵靈獸',job:'差事',side:'幫人',feast:'請客',rest:'投宿',fuse:'熔煉',
+boss:'勝過首領',wboss:'鎮住世界首領',mijing:'走完祕境',fuben:'走完副本',modi:'闖過魔城',tower:'登塔',intrude:'守住家園',fort:'守住水寨',spar:'比武得勝',tame:'結識靈獸',limit:'破限',pest:'除盡蟲害'};
+const BASE=[20,40,80,150,150,600,1300,2500];
+const OLD=new Set('walk run jump swim climb fall sit chat gift errand chop pick plant water reap cook eat drink sweep job side'.split(' '));
+const cost=(r,n)=>Math.round((BASE[r]||BASE[7])*(1 + .15*Math.max(0,n|0))/ 10)*10;
+let V=null,dirty=false,saveT=0,tell=0;
+const blank=q=>({v:1,q,k:XX.today.day(),s:0,a:0,w:0,f:{}});
+function nextCost(){const R=XX.realm,s=R.state();let c=cost(s.m.r,R.xN(s.m.r));if(s.i)c=Math.max(c,cost(s.i.r,R.xN(s.i.r)));return c;}
+function open(){
+if(V)return V;const o=XX.save.get('dao',null);
+if(isO(o)&&Number.isFinite(o.q)){V=o;for(const k of['q','s','a','w','k'])V[k]=num(V[k]);if(!isO(V.f))V.f={};}
+else{const old=XX.save.isSave(XX.save.data);V=blank(TU.start +(old?TU.back*nextCost():0));if(old)tell=1;put();}
+day();return V;
+}
+function put(){dirty=false;saveT=0;if(V)XX.save.set('dao',V);}
+function day(){const k=XX.today.day();if(k !==V.k){if(k>V.k)V.s=V.a=V.w=0;V.k=k;dirty=true;}}
+XX.on('saveModeChanged',()=>{V=null;rest();});
+{const nc=XX.debug&&XX.debug.newChar;if(typeof nc==='function')XX.debug.newChar=function(){const r=nc.apply(this,arguments);V=blank(TU.start);tell=0;rest();put();return r;};}
+function gain(n){
+if(!(n>0))return 0;const v=open(),full=Math.min(n,Math.max(0,TU.limit - v.s)),g=full +(n - full)*TU.over;v.s +=n>full?full +(n - full)*TU.over:n;v.q +=g;dirty=true;return g;
+}
+function first(k){const v=open(),b=BIG.indexOf(k)>=0;if(v.f[k]||!b&&SMALL.indexOf(k)<0)return false;v.f[k]=1;v.q +=b?60:20;hint((OLD.has(k)?'':'第一次')+(FN[k]||(RATE[k]||[0,''])[1])+ '・心有所悟',1);put();return true;}
+function task(k,n){first(k);gain(n);put();}
+const Q={k:'',L:0,off:0,nk:'',nt:0,away:'',why:'',rate:0,mul:1,sec:0};
+let clock=0,acc=0,opT=-1e9,mk='',mkT=-1,slow=0,last=null,lvl=0,fallAt=-1e9,biz=-1e9,sitS=0,medOk=false;
+const op=()=>{opT=clock + acc;};
+const rest=()=>{Q.k=Q.nk=Q.away=Q.why='';biz=-1e9;Q.L=Q.off=Q.nt=Q.rate=0;Q.mul=1;mk='';mkT=-1;last=null;lvl=0;sitS=0;};
+const auto=()=>!!(XX.auto&&XX.auto.on&&!(XX.auto.mode&&XX.auto.mode().paused));
+function mark(k,sec){if(!RATE[k]||auto())return;mk=k;mkT=clock + acc +(sec||10);biz=clock;}
+let px=0,py=0;
+addEventListener('keydown',e=>{if(!e.repeat)op();},true);
+for(const n of['pointerdown','wheel','touchstart'])addEventListener(n,op,{capture:true,passive:true});
+addEventListener('pointermove',e=>{if(Math.abs(e.movementX||0)+ Math.abs(e.movementY||0)>4||Math.abs(e.clientX - px)+ Math.abs(e.clientY - py)>24){px=e.clientX;py=e.clientY;op();}},{capture:true,passive:true});
+const PAD=new Float32Array(32);
+function padOps(){
+const g=XX.pad&&XX.pad.on&&navigator.getGamepads?navigator.getGamepads():null;if(!g)return;
+for(let j=0;j<g.length;j++){const p=g[j];if(!p||!p.connected)continue;let i=0;for(;i<4;i++){const a=p.axes[i]||0;if(Math.abs(a - PAD[i])>.25){PAD[i]=a;op();}}for(let b=0;b<p.buttons.length&&i<32;b++,i++){const x=p.buttons[b].pressed?1:0;if(x !==PAD[i]){PAD[i]=x;op();}}return;}
+}
+const CN=8192,CK=new Int32Array(CN),CT=new Float64Array(CN).fill(-1e9);let cell=-1,freshT=-1e9;
+function visit(x,y,z){
+const ix=Math.floor(x / 10),iy=Math.floor(y / 12),iz=Math.floor(z / 10);let h=Math.imul(ix,73856093)^ Math.imul(iy,19349663)^ Math.imul(iz,83492791);h ^=h>>>15;if(!h)h=1;
+let s=(h>>>0)% CN,b=s;for(let i=0;i<6;i++){const q=(s + i)% CN;if(CK[q]===h){b=q;break;}if(CT[q]<CT[b])b=q;}
+if(CK[b]!==h){CK[b]=h;CT[b]=-1e9;}
+if(b !==cell){if(clock - CT[b]>TU.again)freshT=clock;cell=b;}CT[b]=clock;
+}
+const FALL=new Float64Array(72).fill(-1e9);let fallI=0;
+function newFall(x,z){for(let i=0;i<72;i +=3)if(clock - FALL[i + 2]<TU.again&&Math.hypot(FALL[i]- x,FALL[i + 1]- z)<25)return false;FALL[fallI]=x;FALL[fallI + 1]=z;FALL[fallI + 2]=clock;fallI=(fallI + 3)% 72;return true;}
+let up=0,flat=0;
+function moving(dt){
+const x=P.x,y=P.y,z=P.z;if(!last){last={x,y,z};visit(x,y,z);return '';}
+const dx=x - last.x,dy=y - last.y,dz=z - last.z,h=Math.hypot(dx,dz),v=Math.hypot(h,P.fly||P.swim?dy:0)/ dt;last.x=x;last.y=y;last.z=z;
+if(v>60){up=flat=0;visit(x,y,z);return '';}
+const e=1 - Math.exp(-dt / 2.5);up +=(dy / dt - up)*e;flat +=(h / dt - flat)*e;visit(x,y,z);
+if(v<.5)return '';
+if(clock - freshT>Math.min(9,3 + 16 / v)&&clock - biz>TU.errand){Q.why='old';return 'sit';}
+if(P.onRaft||XX.boat&&XX.boat.aboard)return 'sail';if(P.fly)return 'fly';if(P.swim)return 'swim';
+if(up>.6&&up>.26*flat)return 'climb';
+return v>MOVE.walk*(window.XX_speedMul?window.XX_speedMul():1)*1.12?'run':'walk';
+}
+const seated=()=>typeof HERO !=='undefined'&&!!HERO.pin;
+function doing(dt){
+Q.why='';const mv=moving(dt),held=clock - opT>TU.held;
+if(auto())return 'auto';
+if(PL.meditating)return medOk?'med':'sit';
+let k=clock<mkT?mk:'';
+if(!k&&XX.ui&&XX.ui.talkOpen&&XX.ui.talkOpen()){k='chat';if(!held)biz=clock;}
+if(!k&&XX.home&&XX.home.place&&XX.home.place.on)k='build';
+if(!k)k=mv;
+if(!k)return seated()?'sit':'';
+if(held&&mv)Q.why='held';return held?(mv||seated()?'sit':''):k;
+}
+function step(dt){
+clock +=dt;const v=open();
+if((slow -=dt)<=0){slow=1;day();medOk=!!PL.meditating&&!!tryq(()=>XX.realm.canTrain());if(dirty&&(saveT +=1)>=12)put();}
+padOps();
+const talk=XX.ui&&XX.ui.talkOpen&&XX.ui.talkOpen();if(XX.state==='paused'&&!talk&&!(clock<mkT))return;
+const k=PL.dead?'':doing(dt),A=AWAY[k];
+Q.away='';Q.rate=0;
+if(A){
+let r=A[0];if(k !=='sit'){if(v.w>=TU.pool)r=TU.low;else v.w +=dt / 60;}Q.away=k;Q.rate=r;gain(r / 60*dt);
+if(k==='med'||k==='sit'&&(PL.meditating||seated())){if((sitS +=dt)>5)first(k);}
+}else sitS=0;
+if(!k||A){if(!Q.k)return;Q.off +=dt;if(Q.off>TU.grace){Q.L=Math.max(0,Q.L - TU.top*dt / TU.fade);Q.mul=1 + TU.grow*Q.L;lvl=Math.min(lvl,level());if(!Q.L){Q.k=Q.nk='';Q.sec=0;}}return;}
+Q.off=0;
+if(k !==Q.k){
+if(!Q.k||Q.sec<3){Q.k=k;Q.nk='';Q.sec=0;}else{if(k !==Q.nk){Q.nk=k;Q.nt=0;}Q.nt +=dt;if(Q.nt>TU.grace){Q.k=k;Q.nk='';Q.sec=Q.nt;Q.L=Math.max(0,Q.L - TU.swap);lvl=level();}}
+}else Q.nk='';
+Q.sec +=dt;if(Q.sec>3&&k===Q.k||Q.nt>3&&k===Q.nk)first(k);
+Q.mul=Math.min(TU.max,1 + TU.grow*Q.L);const two=v.a<TU.twice?2:1,r=RATE[k][0]*Q.mul*two;Q.rate=r;v.a +=dt / 60;gain(r / 60*dt);Q.L=Math.min(TU.top,Q.L + dt / 60);
+const l=level();if(l>lvl&&k===Q.k){lvl=l;hint(RATE[k][1]+ '・道韻' +['','漸生','漸濃','正濃'][l]);}
+}
+const level=()=>(Q.L>=9.99?3:Q.L>=5?2:Q.L>=1?1:0);
+let hintT=-1e9;function hint(t,big){if(!big&&clock - hintT<60)return;hintT=clock;XX.emit('daoHint',t,!!big);}
+if(XX.EVENTS)for(const e of['daoHint','daoSpend'])if(!XX.EVENTS.includes(e))XX.EVENTS.push(e);
+XX.reg('tick',function daoTick(dt,raw){
+if(XX.state==='title'||!XX.realm.ready)return;if((acc +=raw||0)<.25)return;const d=Math.min(acc,1);acc=0;step(d);
+if(tell&&XX.state==='play'&&clock>6){tell=0;XX.ui.toast('這些年做過的大小事，都成了你身上的道韻。');}
+},'dao');
+XX.on('state',s=>{if(s==='title'){if(V)put();rest();}});
+XX.on('spawn',()=>{last=null;});
+const on=(e,f)=>XX.on(e,(a,b,c)=>{if(XX.state !=='title')f(a,b,c);}),me=o=>!(o&&(o.auto||o.puppet||o.mate));
+on('enemyHit',(e,n)=>{if(!e||!e.hitSk||e.hitDot||!(n>0||e.dummy))return;mark(e.dummy?'drill':'fight',8);});
+on('basicHit',()=>{if(clock + acc>mkT)mark('drill',6);});
+on('rabbitHit',(r,dead)=>{mark('fight',8);if(dead)first('rabbit');});
+on('rockProspect',()=>mark('mine',12));on('treeTrain',()=>mark('chop',12));on('gather',()=>mark('pick',12));
+on('gatherXp',o=>{const s=o&&o.src,m=o&&o.meta||{},q=m.node||m;if(Math.abs(q.x - P.x)+ Math.abs(q.z - P.z)>9||mk==='farm'&&clock<mkT)return;if(s==='node'||s==='qz')mark('pick',12);else if(s==='rock')mark('mine',12);});
+on('farmPlant',o=>{if(me(o)){mark('farm',12);first('plant');}});on('farmWater',o=>{if(me(o)){mark('farm',12);first('water');}});on('farmFert',()=>mark('farm',12));on('farmHarvest',o=>{if(me(o)){mark('farm',12);first('reap');}});
+on('craftDone',r=>{mark('craft',25);first(r&&(r.type==='forging'||r.gear)?'forge':'pill');});on('craftRefine',()=>mark('craft',25));on('gearEnhanced',()=>{mark('craft',20);first('refine');});on('fuseDone',()=>{mark('craft',25);first('fuse');});on('gearFuseDone',()=>{mark('craft',25);first('fuse');});
+on('dishCooked',()=>mark('cook',40));for(const e of['innDish','homeFeast','mateMeal'])on(e,()=>mark('eat',30));on('homeFeast',()=>first('feast'));
+on('townTalk',()=>mark('chat',8));on('peopleTalk',()=>mark('chat',8));on('peopleGift',()=>{mark('chat',10);first('gift');});on('peopleContest',()=>first('contest'));
+on('hdHit',()=>{mark('play',10);first('game');});on('innPoem',()=>{mark('play',20);first('poem');});on('innDrink',()=>{mark('play',20);first('drink');});on('innRest',()=>first('rest'));
+on('beastPet',()=>{mark('beast',10);first('pet');});on('beastFed',()=>{mark('beast',10);first('feed');});on('doubleJump',()=>first('jump'));on('boatLand',()=>first('sail'));on('boatTrip',()=>first('sail'));
+on('land',v=>{if(!(v>0)||clock - fallAt<TU.fallT||auto()||v*v /(2*GRAV)<TU.fall||clock - opT>TU.held)return;fallAt=clock;first('fall');if(newFall(P.x,P.z))gain(TU.fallN);});
+let jobs=-1;const jobN=()=>(tryq(()=>XX.townLife.state.jobsDone)|0);
+on('townJob',()=>{const n=jobN();if(jobs>=0&&n>jobs)task('job',TASK.hunt);jobs=n;});on('townTask',(id,w)=>{if(w==='done')task('job',TASK.hunt);jobs=jobN();});XX.on('state',()=>{jobs=jobN();});
+on('sagaDone',id=>(/^er_/.test(id)?0:/^bh_/.test(id)?task('job',TASK.hunt):task('side',TASK.side)));on('qzDone',(id,bounty)=>(bounty?task('job',TASK.hunt):task('side',TASK.side)));
+for(const e of['questStage','ch1Chapter'])on(e,(n,was)=>{if(n>was)task('side',TASK.side);});
+on('peopleErrand',()=>task('errand',TASK.hunt));on('guestOrder',()=>task('job',TASK.hunt));
+on('pestEnd',(id,won)=>{if(won)task('pest',TASK.hunt);});on('intrudeEnd',(id,k,n)=>{if(k==='win')task('intrude',TASK.hunt);});
+on('fortRaid',w=>{if(w==='win')task('fort',TASK.side);});on('mijingClear',()=>task('mijing',TASK.dun));on('worldBossDown',()=>task('wboss',TASK.dun));on('towerClear',(f,one)=>{first('tower');if(one)task('tower',TASK.hunt);});
+on('modiClear',id=>task(tryq(()=>XX.fuben.list().some(D=>D.id===id))?'fuben':'modi',TASK.dun));
+on('bossEnd',(e,won)=>{if(won)first('boss');});on('sparWin',()=>first('spar'));on('beastGain',()=>first('tame'));on('bottleneck',(t,r,ok)=>{if(ok)first('limit');});
+XX.dao={
+help:'你從小在煙雨鎮挑水、掃地、跑腿，做過的雜事都成了道韻。往後也一樣：跑步、游水、砍樹、種田、聊天、打鬥、煮飯，做什麼都會積一點，一件事做得越久越濃；站著不動就沒有；剛走過的路再走、壓著鍵不放、讓人帶路久了，也會淡下來。道韻只用在「破限」（角色面板・境界）：一境練到圓滿後，用它再往上十級。沒成只散去一半，修為不動。',
+RATE,AWAY,TU,SMALL,BIG,cost,mark,first,have:()=>Math.floor(open().q + 1e-6),add:n=>gain(n),
+spend(n){const v=open();if(!(n>=0)||v.q + 1e-6<n)return false;v.q=Math.max(0,v.q - n);put();XX.emit('daoSpend',n);return true;},
+save:()=>{open();put();},
+view(){const v=open();day();return{have:Math.floor(v.q + 1e-6),today:Math.floor(v.s),limit:TU.limit,twice:Math.max(0,TU.twice - v.a),pool:Math.max(0,TU.pool - v.w),firsts:Object.keys(v.f).length,old:Q.away==='sit'&&Q.why?{old:'老路',held:'久未動手'}[Q.why]:'',act:Q.away?AWAY[Q.away][1]:Q.k&&!Q.off?RATE[Q.k][1]:'',level:level()};},
+_:{Q,get V(){return open();},op,rest,get clock(){return clock;},set(q){open().q=q;put();}}
+};
+})();
+
+})()}catch(e){console.error('[XX load] 98-u-dao-1-core.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'98-u-dao-1-core.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 98-u-dao-1-core.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/98-u-dao-1-core.js
+</script>
+<script data-xx="98-u-dao-2-ui.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(()=>{
+'use strict';
+const XX=window.XX;if(!XX||!XX.dao)return;const D=document;
+const st=D.createElement('style');st.textContent=`#xxDao{position:fixed;z-index:45;left:50%;top:calc(20% + env(safe-area-inset-top));transform:translateX(-50%);padding:3px 26px;font:600 14px/1.6 "Noto Serif TC","Songti TC",serif;letter-spacing:.22em;text-indent:.22em;white-space:nowrap;color:#eef4e6;text-shadow:0 1px 2px rgba(10,20,14,.95),0 0 9px rgba(10,20,14,.7);background:linear-gradient(90deg,transparent,rgba(24,40,32,.42) 25% 75%,transparent);opacity:0;transition:opacity .7s;pointer-events:none}
+#xxDao.on{opacity:1}#xxDao.big{color:#f6e6b4}body[data-xs=title] #xxDao,body.xh-modal #xxDao,body.xxw-on #xxDao{visibility:hidden}@media (max-width:600px){#xxDao{top:63%;font-size:13px;padding:3px 18px;letter-spacing:.14em}}@media (max-height:480px){#xxDao{top:17%;font-size:13px}}`;
+D.head.appendChild(st);const E=D.createElement('div');E.id='xxDao';E.setAttribute('role','status');D.body.appendChild(E);
+const L=[];let t=0,on=false;
+XX.on('daoHint',(s,big)=>{if(L.length>2)L.shift();L.push([s,big]);});
+XX.reg('tick',function daoUi(dt,raw){
+if(!on&&!L.length)return;t -=raw||0;if(t>0)return;
+if(on){on=false;E.classList.remove('on');t=.8;return;}if(XX.state !=='play')return;
+const q=L.shift();E.textContent=q[0];E.className='on' +(q[1]?' big':'');on=true;t=3;
+},'daoUi');
+})();
+
+})()}catch(e){console.error('[XX load] 98-u-dao-2-ui.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'98-u-dao-2-ui.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 98-u-dao-2-ui.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/98-u-dao-2-ui.js
 </script>
 <script data-xx="98-z-travel-ground.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(()=>{
 'use strict';
@@ -84969,7 +85150,7 @@ delete z.on[id];
 if(q.bounty){z.n++;const i=z.b.findIndex(k=>BOUNTY[k]&&'b_' + BOUNTY[k][0]===id);if(i>=0){let k=z.b[i];do{k=(k + 1)% BOUNTY.length;}while(z.b.indexOf(k)>=0);z.b[i]=k;}}
 else z.done[id]=1;
 if(z.track===id)z.track=active()[0]||null;
-const t=reward(q);save();toast('完成：' + q.name + '　' + t);
+const t=reward(q);save();toast('完成：' + q.name + '　' + t);window.XX.emit('qzDone',id,!!q.bounty);
 if(q.main)banner(q.name,id==='m7'?'青州疑雲・全篇完':'青州疑雲');
 return t;
 }
@@ -119387,6 +119568,44 @@ tap={s,t:performance.now()};const w=s.kind==='raid'?T.why('raid',s.id):W2.harves
 
 })()}catch(e){console.error('[XX load] 99-zy-qz-forage.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-zy-qz-forage.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-zy-qz-forage.js: '+(e&&e.stack||e))}
 //# sourceURL=xx/99-zy-qz-forage.js
+</script>
+<script data-xx="99-zy-sweep.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(()=>{
+'use strict';
+const XX=window.XX,K=XX&&XX.qzKit,RV=XX&&XX.rsite,IN=XX&&XX.interior;if(!XX||!XX.dao||!K||!K.parts||!RV||!RV.mover||!IN||!IN.kit||!IN.kit.farm||!XX.playerFx)return;
+const P=S.player,{M,parts}=K,leaf=IN.kit.farm.leaf,rng=parts.rng,TAU=Math.PI*2,sin=Math.sin,cos=Math.cos,hyp=Math.hypot,DUR=3.2,BACK=480,COL=[[.50,.33,.14],[.56,.42,.16],[.42,.25,.10],[.60,.48,.22]];
+const SITES=[
+{id:'temple',at:[[-10.6,-222.6],[-9.2,-220.2],[-10.9,-217.6],[-12.6,-214.9],[-7.6,-221.8]],done:'廟前乾淨了。徐伯朝你點了點頭。'},
+{id:'library',at:[[-65.3,86.2],[-62.8,84.4],[-60.3,86.4],[-64.6,81.4],[-62.2,88.2]],done:'塔前乾淨了。風一吹，又落下一片。'}
+];
+const pile=sd=>b=>{const r=rng(sd);for(let i=0;i<120;i++){const a=r()*TAU,d=Math.pow(r(),.8)*.62,h=Math.max(0,.12 - d*.19)+ r()*.03;leaf(b,[cos(a)*d,h + .012,sin(a)*d],r()*TAU,(r()- .3)*.8,.11 + r()*.07,.07,COL[r()*4|0],0);}};
+const broom=b=>{const r=rng(.23);b.mat(M.BAMBOO).aux(0);b.pole([.10,1.36,.14],[-.02,.42,.60],.014,.015,8,3);b.mat(M.STRAW,[.62,.30,.20]);b.pole([-.016,.46,.585],[-.028,.34,.628],.027,.032,9,3);b.mat(M.STRAW,[.92,.74,.44]);for(let i=0;i<34;i++){const a=r()*TAU,q=.4 + r()*.6;b.pole([-.03 + cos(a)*.018,.40,.61 + sin(a)*.018],[-.06 + cos(a)*.17*q,.02 + r()*.03,.80 + sin(a)*.10*q],.0044,.0022,4);}};
+const heaps=[];let B=null,tool=null;
+function start(i){
+const h=heaps[i];if(!h||h.m.hide||B||XX.state !=='play'||P.air||P.fly||P.swim||XX.player.dead)return false;
+if(XX.player.meditating)XX.playerFx.meditate(false);P.yaw=Math.atan2(h.x - P.x,h.z - P.z);P.vx=P.vz=0;B={h,t:0,x:P.x,z:P.z,yaw:P.yaw};h.it.off=true;tool.hide=false;pose();
+try{const A=XX.heroActs;if(A&&!A.h_sweep)A.h_sweep={clip:'h_sweep',loop:1,once:1,sheathe:1};XX.playClip('h_sweep',1,{hold:DUR});}catch(e){}
+XX.dao.mark('sweep',DUR + 6);return true;
+}
+function pose(){const s=sin(B.t*TAU / 1.6);tool.x=P.x;tool.y=P.y;tool.z=P.z;tool.yaw=B.yaw + s*.34;}
+function stop(){if(!B)return;B.h.m.x=B.h.x;B.h.m.z=B.h.z;B.h.it.off=false;B=null;tool.hide=true;try{if(HERO.stop)HERO.stop();}catch(e){}}
+function done(){
+const h=B.h;stop();h.m.hide=true;h.it.off=true;h.back=XX.time + BACK;XX.dao.mark('sweep',8);XX.dao.first('sweep');
+if(heaps.every(q=>q.s !==h.s||q.m.hide)){for(const q of heaps)if(q.s===h.s)q.back=XX.time + BACK;XX.ui.toast(h.s.done);}
+}
+let slow=0;
+XX.reg('tick',function sweepTick(dt){
+if(B){if(XX.state==='menu'||XX.state==='title'||XX.player.dead||P.atk>0||P.air||hyp(P.x - B.x,P.z - B.z)>.5){stop();return;}B.t +=dt;pose();const k=Math.min(1,B.t / DUR),h=B.h;h.m.x=h.x + sin(B.yaw)*k*.5;h.m.z=h.z + cos(B.yaw)*k*.5;if(k>=1)done();return;}
+if((slow +=dt)<2)return;slow=0;for(const h of heaps)if(h.m.hide&&XX.time>h.back&&hyp(P.x - h.x,P.z - h.z)>9){h.m.hide=false;h.it.off=false;}
+},'sweep');
+XX.onReady(()=>{
+tool=RV.mover({x:0,y:-999,z:0,r:1,far:40,solid:false,hide:true,build:broom});
+for(const s of SITES)s.at.forEach((p,j)=>{const i=heaps.length,y=XX.groundY(p[0],p[1],hAt(p[0],p[1])+ 1.2),m=RV.mover({x:p[0],y:y + .01,z:p[1],yaw:i*1.3,r:.8,far:55,solid:false,noSh:true,build:pile(.19 + i*.13)});const it={id:'sweep_' + i,x:p[0],y,z:p[1],r:1.9,off:false,label:'掃落葉',onInteract:()=>start(i)};XX.playerFx.addInteractable(it);heaps.push({s,x:p[0],y,z:p[1],m,it,back:0});});
+},'sweep');
+XX.sweep={SITES,heaps,start,get busy(){return !!B;}};
+})();
+
+})()}catch(e){console.error('[XX load] 99-zy-sweep.js',e);(window.XX_loadErrors=window.XX_loadErrors||[]).push({file:'99-zy-sweep.js',error:String(e&&e.stack||e)});if(typeof reportError==='function')reportError('[XX load] 99-zy-sweep.js: '+(e&&e.stack||e))}
+//# sourceURL=xx/99-zy-sweep.js
 </script>
 <script data-xx="99-zz-auto-1-core.js">try{if(!window.XX||window.XX.game!==false)(function(){'use strict';(()=>{
 'use strict';

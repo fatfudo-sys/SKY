@@ -751,12 +751,15 @@ function blockWhy(id) {                            // global conditions; '' = cl
 // [破限] canX(t) / attemptX(t): break a track's level cap (+10 levels, the realm stays). Any realm, without end.
 //   chance = 60 − 3·n (n = breaks done in this realm) + 0.4·(悟性 − 10) + 0.5·丹田層 + pity 5/try (≤ 25), clamped 10…95.
 //   Needs the track full (cap level, 修為 full), its bar ≥ 90 % (內力 / 靈力), no cd / 紊亂 / fight.
-//   Fail: 修為 −(15…125 %)·need (may drop levels, never below cap − 9), 調息 2 min. Success: cap +10, the full 修為 rolls on.
-function canX(t) {
-  t = t === 'i' ? 'i' : 'm';
+//   Costs 道韻 (XX.dao.cost(r, n), docs/modules/daoyun.md); ex 0…1 = pay that much more for up to +20 %, capped at exMax (what reaches 95 %).
+//   Fail: half of what was offered, 調息 2 min; 修為 is never touched. Success: cap +10, the full 修為 rolls on.
+const exOf = v => clamp(Number.isFinite(+v) ? +v : 0, 0, 1);
+function canX(t, ex) {
+  t = t === 'i' ? 'i' : 'm'; ex = exOf(ex);
   const tr = S[t], out = { id: 'X' + t, t, ok: false, chance: 0, parts: [], reqs: [], why: '', n: 0, cap: 0, next: 0 };
   if (!tr) { out.why = '未入仙途'; return out; }
-  const r = tr.r, n = XN(r), cap = MX(r), stt = PL.stats || {}, com = stt.comprehension || 10;
+  const r = tr.r, n = XN(r), cap = MX(r), stt = PL.stats || {}, com = stt.comprehension || 10, pity = Math.min(25, 5 * (S.flags['xt' + r] | 0)), dl = XX.dantian ? XX.dantian.state().L : 0;
+  const raw = clamp(60 - 3 * n + .4 * (com - 10) + .5 * dl + pity, 10, 95); out.exMax = Math.min(1, (95 - raw) / 20); ex = Math.min(ex, out.exMax);      // 機會到頂：多的不收
   out.n = n; out.cap = cap; out.next = cap + 10; out.realm = RT[r].name;
   const bar = t === 'i' ? (PL.spMax > 0 ? PL.sp / PL.spMax : 0) : (PL.mpMax > 0 ? PL.mp / PL.mpMax : 0), bn = t === 'i' ? '靈力' : RT[S.m.r].bar;
   const nd = need(t), short = Math.max(0, Math.ceil(nd - tr.xp));
@@ -764,18 +767,20 @@ function canX(t) {
   out.reqs.push([RT[r].name + ' ' + cap + ' 級修為圓滿（' + (tr.lv < cap ? '目前 ' + tr.lv + ' 級' : short > 0 ? '尚差 ' + short + ' 修為' : '已圓滿') + '）', tr.lv >= cap && tr.xp >= nd - 1e-6]);
   if (out.atCap && short > 0 && S.i) { const f = S.focus || 'm'; if ((t === 'm' && f === 'i') || (t === 'i' && f === 'm')) out.hint = '主修在' + (f === 'i' ? '仙道' : '武道') + '，擊殺修為不入' + (t === 'm' ? '武道' : '仙道') + '——請在下方「主修」改為' + (t === 'm' ? '武道為主' : '仙道為主') + '或仙武同修'; }
   out.reqs.push([bn + '將滿（需 90%，目前 ' + Math.floor(bar * 100) + '%）', bar >= .9 - 1e-6]);
-  const pity = Math.min(25, 5 * (S.flags['xt' + r] | 0)), dl = XX.dantian ? XX.dantian.state().L : 0;
+  const DAO = XX.dao, have = DAO ? DAO.have() : 0; out.base = DAO ? DAO.cost(r, n) : 0; out.cost = Math.round(out.base * (1 + ex)); out.lose = Math.round(out.cost / 2); out.dao = have; out.ex = ex;
+  out.reqs.push(['道韻 ' + out.cost + '（目前 ' + have + '）', have >= out.cost]);
   out.parts.push(['基礎', 60], ['已破 ' + n + ' 次', -3 * n], ['悟性', Math.round(.4 * (com - 10) * 10) / 10]);
-  if (dl) out.parts.push(['丹田', .5 * dl]); if (pity) out.parts.push(['保底', pity]);
-  out.chance = Math.round(clamp(60 - 3 * n + .4 * (com - 10) + .5 * dl + pity, 10, 95));
+  if (dl) out.parts.push(['丹田', .5 * dl]); if (pity) out.parts.push(['保底', pity]); if (ex) out.parts.push(['多投道韻', Math.round(20 * ex)]);
+  out.chance = Math.round(raw + 20 * ex);
   const all = out.reqs.every(x => x[1]);
   out.why = blockWhy('X') || (all ? '' : '條件未足'); out.ok = all && !out.why;
   return out;
 }
 function attemptX(t, o) {
   o = o || {}; t = t === 'i' ? 'i' : 'm';
-  const c = canX(t); if (!c.ok) { toast(c.why || '條件未足'); return false; }
+  const c = canX(t, o.ex); if (!c.ok) { toast(c.why || '條件未足'); return false; }
   const tr = S[t], r = tr.r, roll = Math.floor(Math.random() * 100), ok = o.force != null ? !!o.force : roll < c.chance;
+  if (XX.dao && !XX.dao.spend(ok ? c.cost : c.lose)) { toast('道韻不足'); return false; }
   if (t === 'i') PL.sp = 0; else PL.mp = 0;
   if (ok) {
     S.flags['xr' + r] = XN(r) + 1; S.flags['xt' + r] = 0; S.cd.brk = 30;
@@ -785,11 +790,8 @@ function attemptX(t, o) {
     banner('破限・' + RT[r].name, '瓶頸已破，此境上限 ' + MX(r) + ' 級', 'gold');
   } else {
     S.flags['xt' + r] = (S.flags['xt' + r] | 0) + 1; S.cd.brk = 120;
-    const u = .15 + 1.1 * Math.pow(o.r == null ? Math.random() : clamp(+o.r, 0, 1), 2), info = loseXp(t, u * need(t), MX(r) - 9);
-    try { const sw = enforceSkills(); if (sw) toast('境界未至：「' + sw + '」暫且收起'); } catch (e) { /* skills */ }
     sync(); try { C.recalc(); } catch (e) { /* combat */ }
-    try { const b = PB(); if (b && info.lost > 0) XX.ui.floatText(b.x, b.y + 2.3, b.z, '修為 −' + info.lost, '#ff8a7a', 1.1); } catch (e) { /* hud */ }
-    banner('破限失敗', '瓶頸反噬，修為倒退' + (info.to < info.from ? '至 ' + info.to + ' 級' : ''), 'red');
+    banner('破限未成', '散去一些道韻，修為不動', 'red');
   }
   XX.emit('bottleneck', t, r, ok, XN(r));
   try { C.save && C.save(); } catch (e) { /* combat */ } save(true);
