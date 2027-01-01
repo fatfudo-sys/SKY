@@ -6,40 +6,24 @@ const LIFE=XX.qzLife,FIG=LIFE.fig,MO=LIFE.motion,{SL}=FIG,{clamp,mix,sst,h1,sin,
 const UB=27,UI=30,UF=31; // texture units: motion table, instances, faces + creases (bound before every draw; 28, 29 are the trees)
 
 // =====================================================================================================
-// 1. 臉與布紋貼圖（256²×7：六張臉的五官、一張可拼接的衣褶法線）
+// 1. 臉與布紋貼圖（256² 一層一張：路人的臉各兩組五官，畫法在 19-npcface-2-core.js；第 6 層是可拼接的衣褶法線，46-figures 也用）
 // =====================================================================================================
 const TS=256;
-let SKN=null; // blotches and pores: the same three noises for every face, worked out once
-function skinNoise(vv){if(SKN)return SKN;SKN=new Float32Array(TS*TS*2);for(let j=0,k=0;j<TS;j++)for(let i=0;i<TS;i++,k+=2){const x=(i+.5)/TS*.168-.084,y=(j+.5)/TS*.168-.106;SKN[k]=vv(x*70+9,y*70+4);SKN[k+1]=.05*vv(x*190,y*190+7)+.045*vv(x*900,y*900);}return SKN;}
-function*facePix(id,F,D){
-  const old=F.age>.5,fem=id[0]==='f'||id==='of',kid=id==='k',g=(a,s)=>exp(-sq(a/s)),ln=(d,w)=>sst(w,w*.25,abs(d)),vv=LIFE.U.vn,SN=skinNoise(vv);
-  const eh=(kid?.0066:fem?.0056:.0047)*(old?.82:1),ew=(kid?.0142:.0146)*(F.ew||1),ir=kid?.0064:.0057,bw=(kid?.0019:fem?.0019:.0031)*(F.bw||1),by=(fem?.0195:.0185)+(F.by||0),MW=F.mw||1;
-  for(let j=0;j<TS;j++)for(let i=0;i<TS;i++){if(!i&&!(j&15))yield;
-  const x=(i+.5)/TS*.168-.084,y=(j+.5)/TS*.168-.106,X=abs(x),o=(j*TS+i)*4;let dk=0,rd=0,sc=0,ri=0;
-  const ex=(X-.0312)/ew,tl=(X-.0312)*.10*(F.sl==null?1:F.sl),ey=y-.0012-tl;
-  if(abs(ex)<1.35){
-  const u=pow(max(0,1-sq(ex)),.62)*eh*(ex>0?1:.96),d=-pow(max(0,1-sq(ex)),.8)*eh*.62;
-  if(abs(ex)<1){sc=sst(d-.0004,d+.0004,ey)*sst(u+.0003,u-.0005,ey);const r=hypot(X-.0312,ey-.0002);ri=sc*(sst(ir+.0005,ir-.0004,r)*.62+sst(ir*.52,ir*.38,r)*.38);}
-  const k=sst(1.25,.85,abs(ex));dk=max(dk,ln(ey-u-.0003,(fem?.0017:.0012)*(ex>.2?1.25:.9))*.92*k);dk=max(dk,ln(ey-d,.0007)*.35*k);dk=max(dk,ln(ey-u-(kid?.0030:.0032),.0011)*.36*sst(1.2,.8,abs(ex)));sc*=1-.55*sst(u-.0026,u-.0002,ey)-.30*sst(.6,1,abs(ex));
-  }
-  dk=max(dk,(.19*g(X-.0290,.017)*g(y-.0075,.009)+.13*g(X-.029,.013)*g(y+.0085,.0045)+.10*g(X-.0135,.005)*g(y-.004,.010))*(sc>.01?0:1)); // the socket: under the brow, below the lower lid, beside the root of the nose
-  {const t=(X-.0125)/.0345,c=by+(fem?.0048:.0036)*sin(clamp(t,0,1)*2.3)-.0030*t*t;if(t>-.05&&t<1.05){const w=bw*sst(-.05,.22,t)*(1-.72*sst(.35,1.05,t)),n=.78+.4*LIFE.U.vn(x*2600+y*900,y*1500-x*700);dk=max(dk,sst(w*1.25,w*.4,abs(y-c))*(old&&!fem?.12:fem?.62:.78)*n);}}
-  {const X=abs(x)/MW,my=-.0632+.0016*sq(X/.022)*(kid?.7:fem?.15:-.35)+.0007*g(X-.006,.006);dk=max(dk,ln(y-my,.0011)*.66*sst(.0245,.0200,X));dk=max(dk,.24*g(X-.0230,.0024)*g(y-my,.0024));
-  const lu=my+.0066*F.lip*pow(max(0,1-sq(X/.0215)),.75)*(1-.16*g(X,.0035)),ll=my-.0078*F.lip*pow(max(0,1-sq(X/.0195)),.7);rd=max(rd,sst(ll-.0009,ll+.0009,y)*sst(lu+.0008,lu-.0008,y)*(fem?.78:kid?.55:.42));dk=max(dk,.20*g(y-ll+.0028,.0022)*g(X,.012));}
-  dk=max(dk,.60*g(X-.0062*F.nose,.0026)*g(y+.0408+.003*F.nose,.0016));dk=max(dk,.16*g(X-.0135*F.nose,.0022)*g(y+.034,.006));
-  rd=max(rd,(kid?.34:fem?.26:.15)*g(X-.042,.017)*g(y+.026,.015));rd=max(rd,(fem?.17:.24)*g(X,.011)*g(y+.030,.014));{const n=SN[(j*TS+i)*2];rd+=(kid?.07:.13)*n*(1-sc)+(fem||kid?0:.10*g(X-.03,.03)*g(y+.012,.022));dk+=SN[(j*TS+i)*2+1]*(sc>.01?0:1);} // blood under the skin is never even; pores
-  if(!fem&&!kid)dk=max(dk,(id==='m2'?.20:.09)*sst(-.040,-.054,y)*(1-.6*g(X,.02)*g(y+.064,.008))*(.6+.5*LIFE.U.vn(x*5000,y*5000))); // shaven chin
-  if(old){for(let k=0;k<3;k++)dk=max(dk,.24*ln(y-.040-k*.008-.002*sin(x*90+k),.0011)*sst(.045,.03,X));dk=max(dk,.28*ln(X-.0225-(-.030-y)*.52,.0016)*sst(-.026,-.034,y)*sst(-.066,-.054,y));for(const a of[-.35,0,.4])dk=max(dk,.22*ln(y-.001-(X-.046)*a,.0008)*sst(.046,.049,X)*sst(.062,.055,X));dk=max(dk,.20*ln(y+.0085-sq((X-.031)/.016)*.004,.0012)*sst(.018,.012,abs(X-.031)));}
-  if(y>-.022){const zq=.0094*max(0,1-sq(x/.0765)-sq((y-.032)/.086)),z=max(.02,sqrt(zq)),a=atan2(x,z),el=atan2(y+.012,hypot(x,z)),hl=FIG.hairLine(a,{side:fem?.8:1,high:kid?.03:0}),st=el<hl-.23?0:vv(a*150+3,el*5)*.6+vv(a*60,el*3)*.4;if(st)dk=max(dk,(old?.09:.80)*sst(-.022,.006,y)*sst(hl-.15-.07*st,hl-.02-.05*st,el)*(.55+.65*st));} // roots of the hair in the skin, up to the line where the shell of hair begins
-  D[o]=255*clamp(dk,0,1);D[o+1]=255*clamp(rd,0,1);D[o+2]=255*sc;D[o+3]=255*ri;
-  }
+const NF=XX.npcFace;
+let FCV=null; // the features as a decal over the skin (premultiplied). The strip above the brows (y .018….062 m) holds the same eyes closed: blinking is a jump in v by EYEUP
+const EYEUP=.058/.168;
+function facePaint(nf,v){
+  if(!FCV){FCV=document.createElement('canvas');FCV.width=FCV.height=TS;}const x=FCV.getContext('2d',{willReadFrequently:true}),k=TS/.168,o={v};
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,TS,TS);
+  const strip=(y0,y1,dy,ex)=>{x.save();x.setTransform(k,0,0,k,TS/2,(.106+dy)*k);x.beginPath();x.rect(-.084,y0,.168,y1-y0);x.clip();NF.paint(x,nf,{v,expr:ex});x.restore();};
+  strip(-.106,.0172,0,'open');strip(-.0405,.0045,.058,'closed');return FCV;
 }
 function*creasePix(D){
   const H=new Float32Array(TS*TS),hh=(i,j,s)=>h1(i*7.13+j*157.7+s*31.3),pn=(x,y,nx,ny,s)=>{const i=floor(x),j=floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),w=(a,b)=>hh(((a%nx)+nx)%nx,((b%ny)+ny)%ny,s);return mix(mix(w(i,j),w(i+1,j),u),mix(w(i,j+1),w(i+1,j+1),u),v);};
   for(let j=0;j<TS;j++)for(let i=0;i<TS;i++){if(!i&&!(j&15))yield;const u=i/TS,v=j/TS,a=pn(u*4,v*4,4,4,9)-.5,b=pn(u*3,v*3,3,3,4)-.5;let h=0;h+=pow(1-abs(pn(u*5+a*1.0,v*2+b*.7,5,2,1)*2-1),2.2)*.55;h+=pow(1-abs(pn(u*8+b*1.6,v*5+a*1.4,8,5,2)*2-1),2.6)*.30;h+=pn(u*14+a,v*9+b,14,9,3)*.15;H[j*TS+i]=h;}
   for(let j=0;j<TS;j++)for(let i=0;i<TS;i++){if(!i&&!(j&63))yield;const A=(a,b)=>H[((j+b+TS)%TS)*TS+(i+a+TS)%TS],dx=(A(1,0)-A(-1,0))*7,dy=(A(0,1)-A(0,-1))*7,l=1/hypot(dx,dy,1),o=(j*TS+i)*4;D[o]=127.5-127.5*dx*l;D[o+1]=127.5-127.5*dy*l;D[o+2]=255*clamp(H[j*TS+i],0,1);D[o+3]=255;}
 }
-const FACE_ID=['m','m2','o','f','of','k','-','m3','m4','f2','f3']; // layer 6: the creases
+const FACE_ID=[];for(const id of new Set(Object.values(FIG.FACES).map(F=>F.nf)))for(const v of[0,1]){if(FACE_ID.length===6)FACE_ID.push('-');FACE_ID.push(id+':'+v);} // layer 6: the creases
 
 // =====================================================================================================
 // 2. 著色器
@@ -54,7 +38,7 @@ void main(){int id=uBase+gl_InstanceID;ivec2 t=ivec2((id%100)*5,id/100);vec4 a=t
  mat4 M=qzM(b.x);if(b.z>.001)M=M*(1.-b.z)+qzM(b.y)*b.z;
  vec4 P=vec4(aP,1.);vec3 nn=aN.xyz;if(abs(e.w)>.004){float hw=0.;for(int k=0;k<4;k++)hw+=aW[k]*(aB[k]==4u?1.:aB[k]==3u?.4:0.);if(hw>0.){float A=e.w*hw,sA=sin(A),cA=cos(A);P.z+=.012;P.xz=vec2(P.x*cA+P.z*sA,P.z*cA-P.x*sA);P.z-=.012;nn.xz=vec2(nn.x*cA+nn.z*sA,nn.z*cA-nn.x*sA);}} // the head turns about the neck
  if(int(aN.w*127.+.5)==19){vec2 f=vec2(aU.x*32.-.5,aU.y*32.-.5)*.168-vec2(0.,.022);vec4 r=fract(d.y*vec4(3.7,7.1,13.3,17.9)+.31)-.5; // nobody has quite the same face: jaw, chin, nose, cheeks
-  float g=exp(-pow(abs(f.x)/.014,2.)-pow(abs(f.y+.028)/.018,2.)),k=exp(-pow(abs(abs(f.x)-.045)/.020,2.)-pow(abs(f.y+.035)/.022,2.));P.x*=1.+r.x*.15*smoothstep(-.015,-.07,f.y);P.y+=r.y*.011*smoothstep(-.055,-.10,f.y);P.z+=r.z*.008*g+r.w*.006*k;P.x+=f.x*r.z*.3*g+sign(f.x)*r.w*.007*k;}
+  float g=exp(-pow(abs(f.x)/.013,2.)-pow(abs(f.y+.045)/.015,2.)),k=exp(-pow(abs(abs(f.x)-.044)/.020,2.)-pow(abs(f.y+.055)/.022,2.));P.x*=1.+r.x*.07*smoothstep(-.03,-.09,f.y)*smoothstep(.0,.5,aN.z);P.y+=r.y*.006*smoothstep(-.078,-.105,f.y);P.z+=r.z*.003*g+r.w*.003*k;P.x+=sign(f.x)*r.w*.004*k;}
  vec3 p=vec3(dot(M[0],P),dot(M[1],P),dot(M[2],P)),n=vec3(dot(M[0].xyz,nn),dot(M[1].xyz,nn),dot(M[2].xyz,nn));
  p*=b.w;p.xz*=d.z;p.y+=d.x*clamp(p.z,-3.5,3.5)*mix(1.-smoothstep(.05*b.w,.95*b.w,p.y)*.96,1.,e.z);
  float s=sin(a.w),k=cos(a.w);p=vec3(p.x*k+p.z*s,p.y,-p.x*s+p.z*k)+a.xyz;n=vec3(n.x*k+n.z*s,n.y,-n.x*s+n.z*k);
@@ -66,6 +50,7 @@ precision highp int;in vec3 vW;in vec3 vN;in vec3 vO;in vec3 vQ;in vec2 vU;in ve
 uniform sampler2DArray qzF;uniform int uCheap;uniform vec2 uUp; // uUp: 1 in the upper world, level of the street lamps
 vec3 roty(vec3 v){return vec3(v.x*vY.y+v.z*vY.x,v.y,-v.x*vY.x+v.z*vY.y);}
 float ln1(float x,float w,float px){return 1.-smoothstep(w,w+max(px,w*.6),abs(x));}
+${NF.GLSL}
 void main(){if(vW.y<uClipY)discard;if(vI.y<.999&&hash12(gl_FragCoord.xy)>vI.y)discard;
  int S=vS.x;vec3 N=normalize(vN),V=normalize(uCam-vW);bool back=!gl_FrontFacing;if(back)N=-N;float d=distance(uCam,vW),ao=vC.a*(back?.5:1.),rough=.86,metal=0.;vec3 alb=vC.rgb*vT,tr=vec3(0.);
  vec3 dpx=dFdx(vW),dpy=dFdy(vW);vec2 dux=dFdx(vU),duy=dFdy(vU);float px=max(length(dpx),length(dpy)),sd=vI.x;
@@ -87,12 +72,10 @@ void main(){if(vW.y<uClipY)discard;if(vI.y<.999&&hash12(gl_FragCoord.xy)>vI.y)di
   if(near>0.){float z=1./XM_SD[CLOTH].x;XMat m=xmUVg(S==${SL.SILK}?SILK:CLOTH,vU*z,dux*z,duy*z,N,T,B,d);alb*=mix(vec3(1.),clamp(m.alb/XM_MEAN[S==${SL.SILK}?SILK:CLOTH].rgb,.6,1.5),near*.85);N=normalize(mix(N,m.n,near*.8));rough=mix(rough,min(rough,m.rough+.12),near*.4);}
   if(S==${SL.SILK})rough=min(rough,.62);tr=alb*vec3(.30,.26,.22);
  }else if(S==${SL.SKIN}||S==${SL.FACE}){
-  rough=.58;float gl0=0.;alb=mix(alb,vec3(dot(alb,vec3(.34,.5,.16))),.10)*(1.-.10*vnoise(vO.xy*vec2(90.,70.)+sd*9.)*near);
-  if(S==${SL.FACE}&&d<(uCheap>0?22.:70.)){vec4 f=textureGrad(qzF,vec3(vU.x,min(.996,vU.y+(fract(sd*5.3)-.5)*.11*(abs(vU.x-.5)-.186)-(fract(sd*9.7)-.45)*.8*(1.-smoothstep(.02,.08,abs(vU.y-.256)))*sq(vU.x-.5)),float(vS.z)),dux,duy);float fr=smoothstep(.15,.45,vQ.z);f*=fr;alb*=mix(vec3(1.),vec3(1.02,.66,.61),f.g*.8);alb*=1.-f.r*.90;
-   if(f.b>.01){vec3 e=mix(vec3(.58,.54,.49),mix(vec3(.13,.075,.045),vec3(.02),smoothstep(.7,.95,f.a)),smoothstep(.1,.5,f.a));alb=mix(alb,e*(.30+.70*smoothstep(.2,1.,f.b)),smoothstep(.08,.36,f.b));rough=mix(rough,.12,f.b);gl0=f.b;N=normalize(mix(N,normalize(Ng+vec3(0.,.05,0.)),f.b));}}
-  tr=alb*vec3(.50,.19,.13)*(1.-gl0);
+  alb*=.985+.03*vnoise(vO.xy*14.+sd*9.);
+  if(S==${SL.FACE}&&d<70.){vec2 q=vec2(vU.x,clamp(vU.y,.02,.733));if(fract(uTime*.21+sd*7.)>.974&&abs(q.y-.524)<.125)q.y+=${EYEUP.toFixed(5)};vec4 f=textureGrad(qzF,vec3(q,float(vS.z)),dux,duy)*smoothstep(.10,.35,vQ.z)*smoothstep(.0,.05,vU.y);alb=alb*(1.-f.a)+f.rgb;}
  }else if(S==${SL.HAIR}){rough=.52;if(near>0.){ // single hairs: at the hairline (v rises from it) and at the ends of beards (u > 6)
-   float hr=vnoise(vec2(vU.x*(vU.x>6.?620.:400.),vU.y*9.)),kp=vU.x>6.?1.18+vU.y*3.1:vU.y>0.?vU.y*40.+.20:1.;if(hr>kp+smoothstep(5.,11.,d))discard;}
+   float hr=vnoise(vec2(vU.x*(vU.x>6.?620.:400.),vU.y*9.)),kp=vU.x>6.?1.18+vU.y*3.1:vU.y>0.?vU.y*90.+.42:1.;if(hr>kp+smoothstep(5.,11.,d))discard;}
   if(mid>0.){float lk=vnoise(vec2(vU.x*120.,vU.y*5.)),st=vnoise(vec2(vU.x*430.,vU.y*7.)),fi=vnoise(vec2(vU.x*1300.,vU.y*9.)),f1=1.-smoothstep(.10,.5,px*120.),f2=1.-smoothstep(.10,.5,px*430.),f3=1.-smoothstep(.10,.5,px*1300.);float h=(lk-.5)*f1*.8+(st-.5)*f2*.7+(fi-.5)*f3*.5;h*=1.-.55*smoothstep(.25,.6,alb.g);alb*=clamp(1.+1.1*h*mid,.3,2.);N=normalize(N+T*h*1.1*mid);rough=.56-.22*h;ao*=clamp(1.+h*.6,.5,1.);}
  }else if(S==${SL.HAT}||S==${SL.STRAW}){
   vec3 c0=S==${SL.HAT}?vec3(.60,.50,.33):vec3(.50,.39,.24);alb=vC.rgb*c0*mix(vec3(1.),vec3(.74,.70,.68),sd*sd);vec2 q=S==${SL.HAT}?vec2(vU.x/max(vU.y,.004)*7.64,vU.y*105.):vU*vec2(58.,105.);float f=(1.-smoothstep(.20,.60,px*(S==${SL.HAT}?105.:90.)))*(uCheap>0?0.:1.);
@@ -102,16 +85,16 @@ void main(){if(vW.y<uClipY)discard;if(vI.y<.999&&hash12(gl_FragCoord.xy)>vI.y)di
  }else if(S==${SL.PAPER}){float r=vU.y,a=vU.x/max(r,.004),f=1.-smoothstep(.002,.012,px);alb*=.93+.10*vnoise(vO.xz*22.);float rb=abs(fract(a*18./6.28318)-.5)*6.28318/18.*r;alb*=1.-.40*(1.-smoothstep(.0015,.0045+px,rb))*f*(uCheap>0?0.:1.);alb*=1.-.34*smoothstep(.020,.012,abs(r-.40*vI.w))-.25*smoothstep(.52,.545,r)*step(.3,sd);rough=.42;tr=alb*vec3(.95,.85,.70);
  }else if(S==${SL.ROPE}){alb=vC.rgb*vec3(.42,.34,.24);rough=.92;}
  else if(S==${SL.METAL}){alb=vC.rgb*vec3(.36,.36,.37);rough=.42;metal=.85;if(near>0.){float n=vnoise(vO.xy*60.)*.5+vnoise(vO.zy*140.)*.5;rough+=.30*n*near;alb*=1.-.35*smoothstep(.55,.8,n)*near;}}
- else if(S==${SL.HORN}){alb=vC.rgb*vec3(.62,.58,.52);rough=.44;if(vS.z>5){alb=vC.rgb;}else{vec2 q=vec2(vU.x*30.,vU.y*26.);float f=(1.-smoothstep(.25,.7,px*30.))*mid;vec2 c=fract(vec2(q.x+.5*mod(floor(q.y),2.),q.y))-.5;float e=smoothstep(.5,.36,abs(c.x))*smoothstep(.5,.30,c.y);alb*=mix(1.,.55+.6*e,f);N=normalize(N+B*(c.y)*.5*f);}}
+ else if(S==${SL.HORN}){alb=vC.rgb*vec3(.62,.58,.52);rough=.44;if(vS.z==6){alb=vC.rgb;}else{vec2 q=vec2(vU.x*30.,vU.y*26.);float f=(1.-smoothstep(.25,.7,px*30.))*mid;vec2 c=fract(vec2(q.x+.5*mod(floor(q.y),2.),q.y))-.5;float e=smoothstep(.5,.36,abs(c.x))*smoothstep(.5,.30,c.y);alb*=mix(1.,.55+.6*e,f);N=normalize(N+B*(c.y)*.5*f);}}
  else if(S==${SL.EYE}){alb=vC.rgb;rough=.10;}
  else if(S==${SL.GLOW}){alb=vC.rgb*.7;rough=.6;tr=alb*.6;float rb=abs(fract(vU.y*36.)-.5)*2.;alb*=.82+.18*smoothstep(.0,.25,rb);}
 else if(S==${SL.PLAIN}){alb=vC.rgb;rough=.62;tr=alb*.25;}
  else if(S==${SL.FUR}||S==${SL.FEATHER}){alb=vC.rgb*vT;rough=.78;if(near>0.&&uXmQ>.5){vec3 bn=normalize(vQ);int L=S==${SL.FUR}?FUR_SHORT:FEATHER;XMat m=xmTri(L,vO,bn,S==${SL.FUR}?2.6:4.5,d);alb*=mix(vec3(1.),clamp(m.alb/XM_MEAN[L].rgb,.6,1.45),near*.5);N=normalize(N+roty(m.n-bn)*near*.55);}alb*=.90+.2*vnoise(vO.zy*5.+sd*11.);tr=alb*.18;}
- float sh=uCheap>0||d>45.?treeSh1(vW,Ng):treeSh(vW,Ng);
- vec3 c=tr.r>.001?xmLightT(alb,N,V,vW,rough,ao,sh,tr*(back?.6:1.)):xmLight(alb,N,V,vW,rough,metal,ao,sh);
- if(uUp.y>0.)c+=alb*vec3(1.,.58,.28)*uUp.y*(.45+.55*ao)*(vW.z<-199.?.20:.05);if(S==${SL.GLOW})c+=vC.rgb*vec3(1.05,.72,.38)*(.10+1.05*uUp.y)*(.75+.35*abs(dot(N,V)))*(.94+.06*sin(uTime*7.+sd*40.));
- o=vec4(fog(c,vW),1.);}`;
-LIFE.gl={VS,FS,UB,UI,UF,TS,facePix,creasePix,FACE_ID};
+ bool skin=S==${SL.SKIN}||S==${SL.FACE};vec3 sp=skin?nfAt(vW):vW;float sh=uCheap>0||d>45.?treeSh1(sp,Ng):treeSh(sp,Ng);
+ vec3 c=skin?nfSkin(alb,N,V,back?-vQ.z:vQ.z,sh,ao):tr.r>.0001?xmLightT(alb,N,V,vW,rough,ao,sh,tr*(back?.6:1.)):xmLight(alb,N,V,vW,rough,metal,ao,sh);
+ if(uUp.y>0.)c+=alb*vec3(1.,.58,.28)*uUp.y*(.45+.55*ao)*(vW.z<-199.?(skin?.07:.20):.05);if(S==${SL.GLOW})c+=vC.rgb*vec3(1.05,.72,.38)*(.10+1.05*uUp.y)*(.75+.35*abs(dot(N,V)))*(.94+.06*sin(uTime*7.+sd*40.));
+ o=vec4(fog(c,vW),skin?uLkMark:1.);}`;
+LIFE.gl={VS,FS,UB,UI,UF,TS,facePaint,creasePix,FACE_ID};
 
 // =====================================================================================================
 // 3. GL：每個造型 × 精度一個 VAO；動作表 RGBA16F（列間線性內插）；人員資料貼圖
@@ -126,10 +109,17 @@ function*setup(){
   G.tb=gl.createTexture();bind(UB,gl.TEXTURE_2D,G.tb);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA16F,MO.W,H);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,MO.W,H,gl.RGBA,gl.HALF_FLOAT,h);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);G.bs=[1/MO.W,1/H];
   G.ti=gl.createTexture();bind(UI,gl.TEXTURE_2D,G.ti);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,IW*5,IH);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
   G.tf=gl.createTexture();bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,9,gl.RGBA8,TS,TS,FACE_ID.length);gl.activeTexture(gl.TEXTURE0);
-  for(let i=0;i<FACE_ID.length;i++){const D=new Uint8Array(TS*TS*4);if(i!==6)yield*facePix(FACE_ID[i],FIG.FACES[FACE_ID[i]],D);else yield*creasePix(D);bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,TS,TS,1,gl.RGBA,gl.UNSIGNED_BYTE,D);gl.activeTexture(gl.TEXTURE0);yield;}
+  for(let i=0;i<FACE_ID.length;i++){let D;if(i!==6){const[id,v]=FACE_ID[i].split(':');D=facePaint(id,+v);}else{D=new Uint8Array(TS*TS*4);yield*creasePix(D);}bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);if(i!==6)gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);if(i!==6)gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,TS,TS,1,gl.RGBA,gl.UNSIGNED_BYTE,D);else gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,TS,TS,1,gl.RGBA,gl.UNSIGNED_BYTE,D);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.activeTexture(gl.TEXTURE0);yield;}
   bind(UF,gl.TEXTURE_2D_ARRAY,G.tf);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D_ARRAY,an.TEXTURE_MAX_ANISOTROPY_EXT,XX.aniso(4));gl.activeTexture(gl.TEXTURE0);
 }
+// The full program takes the kind of matter from one corner of a triangle; the short one (09-lite) blends it, so where skin meets cloth it showed steps of skin colour. Such a triangle gets its own corners, all of one kind: both programs then draw the same
+function oneKind(m){
+  const I=m.idx,U=new Uint8Array(m.buf),S=[],X=new Map(),sk=s=>s===SL.SKIN||s===SL.FACE;
+  for(let i=0;i<I.length;i+=3){const s=U[I[i+2]*32+15];for(let k=0;k<2;k++){const v=I[i+k],t=U[v*32+15];if(t===s||sk(t)===sk(s))continue;const id=v+s*65536;let n=X.get(id);if(n==null){n=m.n+S.length;S.push([v,s]);X.set(id,n);}I[i+k]=n;}}
+  if(!S.length||m.n+S.length>65535)return m;const B=new Uint8Array((m.n+S.length)*32);B.set(U.subarray(0,m.n*32));S.forEach(([v,s],i)=>{const o=(m.n+i)*32;B.set(U.subarray(v*32,v*32+32),o);B[o+15]=s;});return{buf:B.buffer,n:m.n+S.length,idx:I};
+}
 function upload(key,L,m){ // m = {buf, n, idx}
+  m=oneKind(m);
   // [perf] Direct3D reads flat values from the first vertex: the same triangles, started one corner earlier, keep the colours of GL's last-vertex rule and need no geometry shader
   if(pvExt)for(let i=0,I=m.idx;i<I.length;i+=3){const c=I[i+2];I[i+2]=I[i+1];I[i+1]=I[i];I[i]=c;}
   const vao=gl.createVertexArray();gl.bindVertexArray(vao);const vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,m.buf,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(m.idx),gl.STATIC_DRAW);
@@ -169,7 +159,7 @@ const DYE=LIFE.DYE={
   wife:{a:hx('77706a 5d6c7c 86705a 6c7a66 94705f a1957f'),b:hx('4c5560 6b5a4a 57604f 7a6f62'),c:hx('9a9280 44566b 6b4038 7d7a6c')},
   kid:{a:hx('a84a3c b98a45 5f7f6a 58739a c0a88a'),b:hx('5d6470 8a5a48 6f7a5a 7a6c58'),c:hx('b8382c 3c5a6a d0b05a')}
 };
-const SKIN={fair:hx('c79f81 c09678 cba68a'),tan:hx('9c7256 a67c5e 8f664c ad8566'),old:hx('b89173 a98364')},HAIRC=hx('17140f 1b1613 120f0e 211a15'),GREY=hx('8e8a84 b3afa8 6e6a66 c8c4bc');
+const SKIN={fair:hx('f9e5d8 f6dece fceadf'),tan:hx('ecccb4 e1bba0 f0d3bd e6c3a8'),old:hx('f3dccc ebcfbc')},HAIRC=hx('17140f 1b1613 120f0e 211a15'),GREY=hx('8e8a84 b3afa8 6e6a66 c8c4bc');
 const pk=(c,j=1)=>{const f=v=>clamp(Math.round(v*j),0,255);const g=(c[0]+c[1]*1.6+c[2]*.4)/3*.14;c=c.map(v=>v*.86+g);return f(c[0])*65536+f(c[1])*256+f(c[2]);};
 const A=LIFE.agents=[],UPA=LIFE.upAgents=[];let seq=0,upNow=false; // UPA: the people of the upper world (99-qz-0e)
 const FACEI={};FACE_ID.forEach((f,i)=>FACEI[f]=i);
@@ -179,7 +169,7 @@ function person(key,base,o={}){
   const a=Object.assign({key,r:1.1,h:1,vis:0,lod:3,X:0,Y:0,Z:0,W:0,sl:0,dl:0,vl:0,mv:base.P?1:0,d0:base.dir,ph:r(1),seed:r(2),hsh:0,k:0,lt:0,big:1.25,rad:D.carry&&/pole|barrow/.test(D.carry[0])?.75:D.carry&&D.carry[0]==='umbrella'?.55:.36},base);
   a.sc=mix(sc[0],sc[1],r(3));a.girth=(D.girth||1)*(.95+.12*r(4));const walk=MO.CL[D.walk],st=o.stand||pick(D.stand,5);a.cw=walk;a.cs=MO.CL[st];a.stride=(walk.stride||1.2)*a.sc;a.shear=D.solo?1:0;a.spd=base.spd?min(base.spd*(o.vk||1),D.old?.72:D.R.id==='K'?1.35:D.R.id==='F'?1.12:D.carry&&/pole|faggot|hod|barrow/.test(D.carry[0])?1.05:1.5):0;
   a.c1=pk(o.a||pick(T.a,6),wear);a.c2=pk(o.b||pick(T.b,7),wear);a.c3=pk(o.c||(D.carry&&D.carry[0]==='umbrella'?pick(hx('b8863e 9c4a34 c2b48c 54707a 7d8a5c'),8):pick(T.c,8)),.9+.2*r(10));
-  const face=D.head?D.head[1]:'-',old=face[0]==='o',tan=/work|wife|guard/.test(D.tint)&&D.tint!=='lady';a.c4=pk(old?pick(GREY,11):pick(HAIRC,11));a.skin=pk(pick(old?SKIN.old:tan?SKIN.tan:SKIN.fair,12),.94+.12*r(13));a.face=D.head?FACEI[face]:6;if(D.set)Object.assign(a,D.set);(o.list||A).push(a);return a;
+  const face=D.head?D.head[1]:'-',old=face[0]==='o',tan=/work|wife|guard|scMen|scLay/.test(D.tint)&&D.tint!=='lady';a.c4=pk(old?pick(GREY,11):pick(HAIRC,11));a.skin=(c=>c[0]*65536+c[1]*256+c[2])(pick(old?SKIN.old:tan?SKIN.tan:SKIN.fair,12).map(v=>floor(v*(.96+.06*r(13)))));a.face=D.head?FACEI[FIG.FACES[face].nf+':'+(r(14)>.5?1:0)]:6;if(D.set)Object.assign(a,D.set);(o.list||A).push(a);return a;
 }
 const BOATS={big:1,bigM:1,small:1};LIFE.boats=BOATS;
 const W_P0=['clerk','youth','clerk','scholar','youth','merchant','lady','lady2','wife2','clerk','traveller','lady','girl','umbman','wife','elder','monk','lady2','youth','umblady','granny','traveller','maid','official','clerk','labour'],

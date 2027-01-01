@@ -14,7 +14,7 @@ HEAD.mzCowl = (B, R, Q, f) => {
   grid(B, lin(n, .56, TAU - .56), lin(m), false, (a, t, q) => { const c = cos(a), S1 = sin(a), k = t / .62, e = t < .62 ? mix(1.5, -.30, k) : 0, open = sst(.95, .5, min(a, TAU - a)); let x, y, z;
     if (t < .62) { const r = (.122 + .014 * sin(k * PI)) * hs; x = S1 * cos(e) * r * .94; y = C + (.004 + sin(e) * .142 + .012 * sst(.4, -.4, c) * (1 - k)) * hs; z = (c * cos(e) * .125 + .028 * open * sst(.05, .5, k) - .012) * hs; } else { const u = (t - .62) / .38, r = mix(.112, .205, Math.pow(u, .75)); x = S1 * r * 1.12 * s; y = C - .040 * hs - u * .165 * s; z = (c * (c > 0 ? .62 : .82) * r - .006) * s; }
     const w = t < .62 ? 0 : sst(.62, .85, t); q.p = [x, y, z]; q.b = [BN.head, BN.chest]; q.w = [1 - w, w]; q.u = a * .10; q.v = t * .42; q.s = SL.CC; q.ao = t < .62 ? .85 : .75 + .2 * t; });
-  mask(B, hs, C, Q, SL.CB); grid(B, lin([9, 7, 4, 3][Q], -1.25, 1.25), [0, 1], false, (a, t, q) => { q.p = [sin(a) * .094 * hs, C + mix(.036, .108, t) * hs, (cos(a) * mix(.112, .102, t) + .002) * hs]; q.b = [BN.head]; q.w = [1]; q.u = a * .08; q.v = t * .1; q.s = SL.CB; q.ao = .7; });
+  mask(B, hs, C, Q, SL.CB); const H = FIG.scalp(R, f); grid(B, lin([13, 9, 7, 5][Q], -1.45, 1.45), [[0, .2, .4, .6, .8, 1], [0, .2, .4, .6, .8, 1], [0, .33, .66, 1], [0, .33, .66, 1]][Q], false, (a, t, q) => { const el = mix(.30, 1.95, t); q.p = H(sin(a) * cos(el), sin(el), cos(a) * cos(el), [.005, .007, .011, .015][Q] + .004 * sst(.2, .6, t)); q.b = [BN.head]; q.w = [1]; q.u = a * .08; q.v = t * .1; q.s = SL.CB; q.ao = .7; });
 };
 HEAD.mzHelm = (B, R, Q, f) => { HEAD.helm(B, R, Q, f); mask(B, R.hs, R.headC, Q, SL.CC); };
 // ---- 手裡：倒懸燈（六角鐵籠，火在下；掛在比人高的鉤桿上，欄杆擋不住），長戈 ----
