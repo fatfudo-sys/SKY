@@ -1181,9 +1181,10 @@ Then 心魔劫 (optional custom duel vs a shadow, P ×1.05): win +1 品, lose �
 Save key 'zhuji'. API: state(), preview(), debugSet(q, demon), offerDemon(), startDemon().
 
 ## 破限 (62-realm) — breaking a realm's level cap
-At a track's cap with full 修為 and bar ≥ 90 %: `XX.realm.canX(t)` / `attemptX(t, {force, r})` (t 'm' | 'i'). Success: cap +10 (same
+At a track's cap with full 修為 and bar ≥ 90 %: `XX.realm.canX(t)` / `attemptX(t, {ex, force})` (t 'm' | 'i'). Success: cap +10 (same
 realm, no end; `S.flags['xr' + r]`, `xCap(r)`, `xN(r)`), the full 修為 rolls into the next level; chance 60 − 3·n + 0.4·(悟性−10) +
-0.5·丹田 + pity 5/try (≤25), clamped 10–95. Fail: 修為 −(0.15 + 1.1·u²)·need (floor cap − 9), 2 min cd. Levels above the base cap
+0.5·丹田 + pity 5/try (≤25), clamped 10–95. Costs 道韻 `XX.dao.cost(r, n)`
+(`ex` 0–1 pays up to double for up to +20 %). Fail: half of the 道韻 offered, 修為 untouched, 2 min cd. See docs/modules/daoyun.md. Levels above the base cap
 extend every curve (P, need, points) linearly; sub label 「…・破限N」. Emits 'bottleneck' (t, r, ok, n). Panel card `xCard`.
 
 ## 世界首領 (99-worldboss.js) — `XX.worldBoss`
@@ -1237,7 +1238,7 @@ interactable, `XX.fight.hold(key, fn, seconds)` for other popups (returns true w
   - 任務表 `QUESTS`：主線「青州疑雲」`m1`–`m7`（`pre` 串接）、支線 `s1`–`s7`；懸賞 `b_<據點>` 可重複接，榜上同時三張。步驟種類 `talk` / `look` / `kill` / `duel`；新增任務只要在表裡加一筆，查看地點加在 `SPOT`。
   - 進度存 `XX.ch2World.state.flags.qzc`：`{done, on:{id:{s,k,v}}, track, b, n}`。
   - `TL.quest`／`TL.markers` 被包裝：只有人在平原且有追蹤中的城中任務時才取代主線顯示。頭頂名牌是 `#qzcTags`（！可接、？可交）。
-  - 除錯：`XX.qzCity.accept(id)`、`advance(id)`、`talkTo(id)`、`look(id)`、`startDuel()`、`debugWinDuel()`。
+  - 除錯：`XX.qzCity.accept(id)`、`advance(id)`、`talkTo(id)`、`look(id)`、`startDuel()`、`debugWinDuel()`。做完一件發事件 `qzDone(id, 是不是懸賞)`。
 - 除錯：`XX.qingming.go(id)`、`XX.qingzhou.go(nid)`、`talkTo(pid)`。
 
 ## 官方 MMOG：登入、同步、共同打怪、GM（93-multiplayer.js・93-netmob.js・99-gm.js・cloudflare/worker.mjs）

@@ -76,6 +76,7 @@ T.view = function (sect, esc) {
     own.mkt += sect({ name: '掠奪敵對據點　' + num(T.left('raid'), RULE.raid.n) }, '<em>' + (T.left('raid') ? '親自到庫房前，打退守衛。每處一天一次。' : RULE.raid.full + RESET) + '</em>');
     for (const id of Q.raids()) { const w = Q.raidWhy(id), n = W.NODES[id]; own.mkt += sect({ name: '　' + n.name }, '<em>' + esc(w || '靈石 ' + Q.pay(id) + '・守衛三人') + '</em>', w ? '' : btn('td-raid', id, '前往')); }
   }
+  if (XX.dao) { const d = XX.dao.view(); own.cult += sect({ name: '道韻　今日得 ' + d.today }, '<em>' + esc(d.today >= d.limit ? '今日所得已多，再做只添一點。' + RESET : (d.twice > 0 ? '今天頭 ' + XX.dao.TU.twice + ' 分鐘加倍，還有 ' + Math.ceil(d.twice) + ' 分。' : '做得越久，得的越多。') + (d.pool > 0 ? '打坐與自動還能好好積 ' + Math.ceil(d.pool) + ' 分。' : '打坐與自動今日已滿，只添一點。')) + '</em>'); }
   const B = folk(n => n.dan || n.forge), F = folk(n => n.duel && n.duel[2]), G = folk(n => n.game === 'riddle');
   if (B.length) own.mkt += sect({ name: '煉丹、煉器下注　' + num(B.filter(n => T.left('bet', n.name) > 0).length, B.length) + ' 人' }, names(B, 'bet', esc));
   if (F.length) own.mkt += sect({ name: '比試下注　' + num(F.filter(n => T.left('bet', n.name) > 0).length, F.length) + ' 人' }, names(F, 'bet', esc));
