@@ -19,7 +19,7 @@ body.hm-wake :is(#xh,#xhMid,#vpad,#tgRet,#xpPrompt,#xhPrompt,#mjBar,#xhHint,#hmG
 const HOLD = 3, settled = () => { const T = XX.townLife; return !!(T && (T.joined() || T.quest && T.state && (T.state.main | 0) >= 1)); }, tryq = f => { try { return f(); } catch (e) { return false; } };
 HOME.canGoHome = () => !!HOME.roomId() && settled() && !HOME.isHome();      // 選單上要不要出現
 HOME.goWhy = function () {
-  const L = XX.route && XX.route.life; if (!HOME.roomId() || !settled()) return '現在還回不去'; if (HOME.isHome()) return '已經在家了'; if (XX.player.dead) return '此刻回不去'; if (IN.busy) return '稍等一下'; if (IN.active) return '先走出' + IN.room.name;
+  const L = XX.route && XX.route.life; if (!HOME.roomId() || !settled()) return '現在還回不去'; if (HOME.isHome()) return '已經在家了'; if (XX.player.dead) return '此刻回不去'; if (IN.busy) return '稍等一下'; if (XX.wei && XX.wei.busy()) return XX.wei.busy(); if (IN.active) return '先走出' + IN.room.name;
   if (tryq(() => XX.enemySys.inCombat > 0)) return '戰鬥中回不了府'; if (tryq(() => XX.tower.busy())) return '塔裡回不了府，先離開修練塔'; if (tryq(() => XX.mijing.run || XX.mijing.busy())) return '秘境裡回不了府'; if (tryq(() => XX.modi.busy())) return '先上去，再回府'; if (tryq(() => L.duel() || XX.spar.busy())) return '比試之中回不了府'; if (tryq(() => XX.realm.busy())) return '衝關之中，靜心'; if (P.fly || P.air || P.swim || P.onRaft) return '先站穩在地上'; if (XX.player.meditating) return '先起身再走'; return '';
 };
 // 出門時站的地方：這一階的房間自己寫 out()，木屋用沈家院子的那道門

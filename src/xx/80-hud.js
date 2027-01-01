@@ -905,6 +905,7 @@ function banner(title, sub, kind) {
 function pumpBanner() {
   if (bBusy || !BQ.length) return;
   if (realmOn) { setTimeout(guard(pumpBanner, 'banner'), 600); return; }
+  while (BQ.length && XX.ui.sift && XX.ui.sift('banner', BQ[0].title, BQ[0].sub)) BQ.shift(); if (!BQ.length) return;      // 排隊的時候情況變了：再問一次
   const b = BQ.shift(); bBusy = true;
   // long event names (e.g. Lv.20 "開靈脈・踏仙途（…）") overflowed the screen: move the bracket part to the sub line, shrink the rest
   const pm = /^(.+?)[（(](.+?)[）)]\s*$/.exec(b.title);

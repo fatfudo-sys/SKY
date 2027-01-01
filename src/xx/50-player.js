@@ -355,7 +355,7 @@ function interTick(dt) {
   const FG = XX.fight && XX.fight.on ? XX.fight : null;      // [79-fight] while fighting, people and menus wait: only shown, not offered
   let best = null, bd = 1e9, dim = null, dd = 1e9;
   if (XX.state === 'play' && !PL.dead && !(XX.duelRing && XX.duelRing.on)) for (const o of INTER.list) {      // [97-a-duelring] 卷幕裡只有對手
-    if (!o || o.off || o.rxAway) continue;      // rxAway: [99-zq-react] ran off for the moment
+    if (!o || o.off || o.rxAway || o.weiAway) continue;      // rxAway: [99-zq-react] ran off for the moment
     const d = Math.hypot(o.x - P.x, o.z - P.z), r = o.r || 2.6;
     const sc = d - (o.prio || 0) + (d > .6 ? .5 * (1 - ((o.x - P.x) * Math.sin(P.yaw) + (o.z - P.z) * Math.cos(P.yaw)) / d) : 0);      // 面對著的人優先（背後的多算一公尺）
       // [XX town] prio (m): shopkeepers / quest NPCs win over a bystander standing next to them

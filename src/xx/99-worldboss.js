@@ -267,7 +267,7 @@
       const t = now();
       if (!started) { started = true; if (W.next < 0) W.next = t + TU.first; }
       const e = W.boss;
-      if (!e) { if (t >= W.next && canFight() && mine() && !(PL.dead) && !(XX.tower && XX.tower.busy && XX.tower.busy()) && !(XX.mijing && XX.mijing.busy()) && !(XX.modi && XX.modi.busy())) spawnBoss(); if (!e && W.byeT > 0 && t >= W.byeT) alliesLeave(false); if (!e && W.allies.length) for (const f of W.allies) allyTick(f, dt); return; }
+      if (!e) { if (t >= W.next && canFight() && !(XX.wei && XX.wei.on) && mine() && !(PL.dead) && !(XX.tower && XX.tower.busy && XX.tower.busy()) && !(XX.mijing && XX.mijing.busy()) && !(XX.modi && XX.modi.busy()) && !(XX.wei && XX.wei.on)) spawnBoss(); if (!e && W.byeT > 0 && t >= W.byeT) alliesLeave(false); if (!e && W.allies.length) for (const f of W.allies) allyTick(f, dt); return; }
       if (!e.alive || e.hp <= 0) { if (e.deadT > 0) died(e); else despawn(true); return; }   // no deadT: it left (or its owner did), nobody killed it
       const own = !e.rep;
       if ((W.pillarCd -= dt) <= 0) { W.pillarCd = TU.pillarT; pillar(e); }

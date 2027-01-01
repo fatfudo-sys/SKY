@@ -566,6 +566,7 @@ const tall = () => { if (!av) return; HERO.height = (av.fairy.rig.form ? av.fair
 let stale = false;                      // 拖曳過、還沒重算表情
 /** 先把一套衣服／髮型建好但不穿上（創角頁閒著時做，點下去就不必等） */
 HERO.lookBusy = () => lookBusy || lookQ;      // 換裝還沒做完時是 Promise
+HERO.bone = n => (av && HERO.kind === 'lianyue' && av.bone ? av.bone(n) : null);      // 骨頭現在的世界矩陣（綁東西在身上）
 HERO.addClips = L => !!LY && (LY.addClips(L), true);      // 別的檔加動作（拜師的跪、叩、奉茶：99-zs-shifu-1b-rite.js）
 HERO.preloadLook = l => !av || dead || CAST ? Promise.resolve(false) : serial(async () => { try { await av.fairy.preload(l); tag(); await warmUp(av.object); return true; } catch (e) { XX.logErr('heroBody.preload', e); return false; } });
 // ---- 臉上的拉點（創角「描容」用）：世界座標與反解 ----

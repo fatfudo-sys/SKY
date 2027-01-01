@@ -64,7 +64,7 @@ I.at = () => { if (XX.interior && XX.interior.active || abs(P.y - XX.groundY(P.x
 
 /** 現在為什麼不能發生；'' ＝可以。soft：事件進行中用，只看會打斷它的大事 */
 I.why = function (soft) {
-  const IN = XX.interior, G = XX.saga, L = XX.route && XX.route.life; if (XX.state === 'title') return '標題'; if (PL.dead || XX.state === 'dead') return '倒下了'; if (IN && (IN.active || IN.busy)) return '在室內';
+  const IN = XX.interior, G = XX.saga, L = XX.route && XX.route.life; if (XX.state === 'title') return '標題'; if (PL.dead || XX.state === 'dead') return '倒下了'; if (IN && (IN.active || IN.busy)) return '在室內'; if (XX.wei && XX.wei.on) return '圍山';
   if (G && (G.fight || G.run)) return '劇情戰鬥'; if (tryq(() => L.duel()) || tryq(() => XX.spar.busy())) return '比試'; if (tryq(() => XX.tower.busy()) || tryq(() => XX.mijing.run || XX.mijing.busy()) || tryq(() => XX.modi.busy())) return '試煉'; if (tryq(() => XX.realm.busy())) return '衝關';
   if (XX.boat && (XX.boat.film || XX.boat.fly && XX.boat.fly.on)) return '飛舟'; if (XX.cam && XX.cam.staged) return '過場'; if (tryq(() => XX.home.dawn.state.on)) return '過場'; { const w = XX.worldBoss, b = tryq(() => w.boss()); if (tryq(() => typeof w.engaged === 'function' ? w.engaged() : w.engaged) || b && hypot(b.x - P.x, b.z - P.z) < 150) return '世界首領'; }
   if (tryq(() => XX.creator.isOpen())) return '捏臉'; if (soft) return '';

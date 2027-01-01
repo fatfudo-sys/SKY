@@ -968,7 +968,7 @@ function spawnBoss(z, pop) {
   return e;
 }
 function spawnerTick(dt) {
-  if (!T.spawner || XX.modi && XX.modi.live) return;      // [modi] 人在地底：地面上不補怪
+  if (!T.spawner || XX.modi && XX.modi.live || XX.wei && XX.wei.on) return;      // [modi] 人在地底：地面上不補怪
   spT -= dt; if (spT > 0) return; spT = .5;
   const zones = W.zones; if (!zones || !zones.length) return;
   const tm = now(), lim = DN ? DN.begin(zones, tm) : T.maxActive;
@@ -1195,7 +1195,7 @@ function buildInstances() {
   DL.length = 0;
   for (let i = 0; i < E.length; i++) { const e = E[i]; if (e && e.onDeath === onDeath) DL.push(e); }
   const ND = XX.nodes; if (ND) ND.begin();
-  for (let i = 0; i < EXT.length; i++) { const e = EXT[i]; if (!e) continue; if (ND && ND.take(e, cx, cz)) { if (e.vis && !e.hide && e.T.model !== 'koi' && e.T.model !== 'cropPlot') blob(e, hyp(e.x - cx, e.z - cz), 1); continue; } if (!e.hide && !e.dead) DL.push(e); }      // [nodes] things to gather are drawn by 77-nodes.js
+  for (let i = 0; i < EXT.length; i++) { const e = EXT[i]; if (!e || e.weiHide) continue; if (ND && ND.take(e, cx, cz)) { if (e.vis && !e.hide && e.T.model !== 'koi' && e.T.model !== 'cropPlot') blob(e, hyp(e.x - cx, e.z - cz), 1); continue; } if (!e.hide && !e.dead) DL.push(e); }      // [nodes] things to gather are drawn by 77-nodes.js
   for (let pass = 0; pass < 2; pass++) {
     for (let i = 0; i < DL.length; i++) {
       const e = DL[i];

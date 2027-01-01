@@ -12,9 +12,19 @@
 | `99-saga-1-engine.js` | 任務引擎：章次、舊檔、`ext` 步驟、`pts` `pad` `keep` |
 | `99-saga-1b-ext.js` | `tail`；`nail` `clue` 的簡單版（下面兩個檔會換掉它們） |
 | `99-saga-4b-ch4.js` | 4.1–4.4 的字句與查案的資料 |
+| `99-saga-4c-ch4.js` | 4.5–4.13 的字句。`XX.wei` 比它晚載入，只能在函式裡用 |
+| `99-saga-5c-wei-side.js` | 十件小事 wa1–wa10，`XX.saga.weiAllies`、`weiSettle()`（4.13 做完時把舊交情算進去，只算一次，記在 `wei.old`） |
 | `99-sw-wei-1-rooms.js` | 庶務院、外門寢舍、藏經外樓、塔頂密室；山上的西門抄本、火簿、地火口、暗渠、玉階、貓。`XX.weiSite` |
 | `99-sw-wei-2-clue.js` | 案卷：規則 `XX.weiRule`、畫面 `XX.weiBook`、步驟 `clue` `room`、六個人的對話 |
 | `99-sw-wei-3-nail.js` | 拔釘：步驟 `nail`、畫面 `XX.weiNail` |
+| `99-sw-wei-0-core.js` | 圍山（局）：進出、倒下、存檔、傳送、什麼不能用。`XX.wei` |
+| `99-sw-wei-5-sky.js` | 圍山的天色、血幕、雲上的船、鐘鼓 |
+| `99-sw-wei-6-catch.js` | 步驟 `catch` `carry` `count` `both` |
+| `99-sw-wei-7-under.js` | 暗道與青石巷的地窖、步驟 `stealth`、獸欄、會動的板子、肩上的繃帶 |
+| `99-sw-wei-8-run.js` | 步驟 `run` `hush` |
+| `99-sw-wei-9-voyage.js` | 步驟 `voyage`（追逐、水路、短片） |
+| `99-sw-wei-b-story.js` | 步驟 `noon` `say` `fleet`、旁邊站著的人 `folk`、三場仗的掛勾、圍山期間山上五個人的一句話 |
+| `99-sw-wei-a-debug.js` | 每一種步驟的試玩入口 |
 | `99-sw-wei-4-night.js` | 這幾回的時辰 `XX.weiHour`、步驟 `sit` |
 | `47-a-second-tier.js` | 孫執事、錢副執事、吳執事、丁松、何嬸的臉 |
 | `99-zp-6-foundation.js` 的 `gate` | 〈餘燼〉的門檻 |
@@ -121,6 +131,80 @@ XX.saga.finish(id, st);          // 做完了。st 對不上（已經換步）�
 - 站在屋裡的人寫在房間的 `people`（孫執事、吳執事從 4.2 起；密室的三個人只在 4.4）。
 - `XX.weiHour`：4.2 天沒亮、4.3 與 4.4 最後是夜裡。只在人在山上、手邊追的是這一回的時候，離開就還回去。加一回要夜裡，改 `want()` 那一行。
 
+## 圍山（局）
+
+第四章 4.5 起有些步驟發生在「自己一個人的宗門」。步驟加 `wei: 1` 就在裡面；人在外面時引擎看到的是「入局」那一步（`XX.saga.gate`），真正的那一步不會被動到。`XX.saga.raw(id)` 拿得到真正的那一步。
+
+步驟上的欄位：`wei: 1`、`cp`（倒下與入局時站的地方，`'w:x,z'` 或 `XX.wei.place` 的名字）、`phase`（`'fight'` `'under'` `'boat'`）、`sky`（0–1，預設 1）、`hour`（時辰；沒寫用 `99-sw-wei-4-night.js` 的 `HR`）、`gate`（入局那一句，換掉預設的）、`bgm`（`false` 照平常的曲子、`null` 安靜、沒寫就是魔修的曲子）。
+
+不在裡面也能用的欄位（`99-sw-wei-b-story.js`）：`folk: [[名字, 'w:x,z', 面向, 姿勢, 衣服?]…]` 只在這一步站在旁邊的人，跟同行或步驟裡的人重名就不會站兩個；`empty: [[x, z, 半徑]…]` 跑起來以後路人先讓開；`clear: [[x, z, 半徑]…]` 平常的野獸先走開（正在打的留著），那一區先不補新的。
+
+| 事情 | 結果 |
+|---|---|
+| 「離開圍山」鈕、暫歇選單、山門 | 問一句，回到山門 |
+| 走出 330 公尺或掉到山下兩秒 | 自己出來，回到山門 |
+| 被傳送到遠處、回標題、換存檔、關網頁 | 直接出來，同一步還在 |
+| 倒下 | 站回 `cp`，還在裡面，這一步重來 |
+| 那件事做完 | 自己出來，人留在原地 |
+
+`on` 永遠不存檔；裡面存下來的位置一律是山門。裡面不能飛、不能騎、不能叫船、不能進別的屋子。山上的人用自己的旗標收起來（`weiHide`、`weiAway`），不碰別人的 `hide`、`off`。
+
+`XX.wei`：`on phase id cp skyK`、`enter({instant})`、`leave(why, {put:false})`、`why()`（為什麼進不去）、`mark(地點)`、`place(名字)`、`tp(地點)`、`own(f)`（`f` 裡的傳送不算離開）、`sky(k, 秒)`、`snd('bell'|'nail'|'drum'|'low'|'crack'|'step'|'arrow')`、`grip(字)`（手上有事，不能飛）、`thing(o, build)` / `unthing(m)`（會動的小物件）、`count(...)`（上方的倒數紙條）、`low(on)`（彎腰走）、`r4()`、`aid(宗門, n)`（只升不降）、`lamps()`。事件：`weiEnter(id)`、`weiLeave(why)`、`weiAid(宗門, n)`。
+
+**接著走**：做完一回、下一回還在圍山裡，站著的地方會多一個「接著走」（40 公尺內），不必回山門。別的差事的人在圍山裡一律不站出來。一起玩的時候，進圍山會把手上的野外區域交給別人（`XX.netmob.letGo()`）。
+
+**做完一步的次序**：先 `G.finish(id, st)`，再離開圍山。一離開，引擎看到的就是「入局」，`finish` 會對不上而不算。
+
+### `catch` 同時抓人
+`o { sec, bonus, flag, who, askAt, helpers:[名字…], list:[{ id, who, name, at, p, help, pose, meet:[頁], first:[頁] }] }`。先選去哪一邊，另外兩邊由同伴去；`flag` 為 1 時多 `bonus` 秒。來不及：同門壓住他，燈裂一道（`wei.r4.lamp`），不重來。`a.x.got[id]`：1 自己抓的、2 慢了。
+
+### `carry` 搬、`count` 數、`both` 兩家都要
+- `carry`：`o { from, to, n, per, name, hands }`，抱著走得慢。`a.x.k` 記搬了幾趟。
+- `count`：`o { at, who, rows:[[z, 幾個]…], x0, dx, hide:{ 第幾個: {x,z,pose,up} }, ans, open, close, right, wrong }`。數錯也往下走，只是少一點情分。
+- `both`：`o.parts [{ id, kind:'carry'|'count', name, eff, aid, … }]`，先後隨意，各記各的。
+
+### `stealth` 躲光
+`o { room, label, out, outYaw, lines:[開始, 過第一道…], seen, lights:[{ z, x0, x1, w, per, ph }], end }`。被照到不會失敗，只記在 `wei.r4.lit`（最多 2）。站著不動四十秒，光會慢下來。
+
+### `run` 跑
+- 計時：`o { from, to, r, sec, extra, lane, say, who, whoAt, block:[{ k:'net'|'crate'|'man', at }], back:[…], lines:[[秒, 字]…], tip }`。擋路的只讓人慢一秒，不扣血。時間到再給 `extra`，還沒到就有人拉你過去。`back` 是後面在打的人，`vs` 是對手的編號，`lod: 2` 的低畫質不出現。
+- `mode: 'past'`：路上有真的敵人（`foes { at, n, keep, types, boss, leash, floor }`），走到 `to` 就算。`boss` 打不倒（`beforeDeath`）。追兵一共 `max` 個（預設 9），前 `pay` 個（預設 4，記在 `a.x.n`，重跑也算）才有酬勞。跑的時候 `body.wei-run`：地名橫幅、教學卡、路邊的店都先不出來。
+- `calm: true`：走得慢，沒有時間；`lines` 的第一個數是走了幾公尺。
+
+### `hush` 坐著別動
+`o { room, door, sec, who, folk, lines }`。一動就停住，不倒退；四息以後可以說「好了」。
+
+### `voyage` 坐船
+- `chase`：自己掌舵，`play` 狀態。`o { sec, foes, end:{ to, yaw, fade }, noBoat:[沒有船時的話], lines }`。不會死，十五秒以後可以略過，結果一樣。`XX.boat.s` 一個字都不改。
+- `ferry`：`o { path:[[x,z]…], shore:[名字,x,z], end }`。船只走有水的那一段。
+- `film`：`o { at, yaw, lift, fleet, shots:[{ k:'rise'|'bow'|'far', d, line }] }`。
+後兩種是短片（`menu` 狀態、`bt-scene`），`XX.boat.film` 有值，手把、Esc、右上角都能略過。
+
+### `noon` 天黑、`say` 看一眼、`fleet` 走一圈
+- `noon`：`o { sec, lines:[[秒, 字]…] }`。走近就開始，不鎖人，兩秒後可以按「往下」。
+- `say`：`o { name, label, say:[頁…]|(fl, z)=>…, go }`。一個地方，幾句話。
+- `fleet`：`o.list [{ who, at:'w:x,z', say, bye, eff }]`，先後隨意，走過的記在 `a.v`。
+
+### 三場仗的掛勾
+`wei6` 第二、三、五波地上點一滴墨，站進去箭射不到；站在外面少 12% 氣血，最低留 15%。`wei7` 倒了一個或過二十五息就能「放煙，走」；`r4.lit` 每一道光多一個人。`wei13` 首領剩四成就打不下去，撐到時間到；離中心 17.6 公尺（紅圈）外的時間不算；`XX.wei.longStand(a)` 給要撐的秒數（75、75、45、25）。
+- 三場都用 `a.x.f` 記倒下幾次。4.6、4.7 倒下兩次以後，敵人只剩七成五的氣血，再倒下是六成；箭少痛一半；4.7 的煙從 25 息改成 12 息、6 息（`XX.wei.smokeAt(n)`）。
+- 撐時間、等煙的秒數用 `XX.rawDt`，不受頓幀影響。
+- `XX.wei.cap(字, 秒, true)`：等橫幅收起來才出現。做完一回的那一句要用它。
+- `XX.wei.wears(名字)`：封山這幾回換一身衣服的人（傅雲深），給 `figKit.LOOKS` 的另一筆。
+
+對決多一個選項 `any: '輸了也算時說的那一句'`。
+
+### 戰鬥的四個新選項
+`stand: 秒`（撐到就算贏，不看殺了幾個）、`keep: [低, 手機, 中, 高, 極高]`、`fail: '打輸時說的那一句'`、`hook: '名字'` → `XX.saga.hooks[名字] = { start(F), wave(F, n), tick(F, dt), end(F, st, ok) }`。混編 `mix: 'wei'`。
+
+### 試玩與測試
+主控台 `XX.wei.debug.play('run')`；其他：`catch carry count both stealth room hush past calm chase ferry film fight`。第二個參數 `{ in: false }` 停在外面。`XX.wei.debug.clear()` 收掉。這些不在任務錄裡，不影響主線。
+`node tools/test-siege.mjs [--file built.html] [--only story-a,story-b,story-c,story-d,story-girl,story-boy,story-child,sides,fixes,outside,core,gate,catch,jobs,under,run,hush,chase,films,fight,places,hours,words,perf,input,reload]`。
+`story-*` 真的把 4.5–4.13 從頭走到尾（仗用平常的傷害打完）；`story-a`～`-d` 每一步都先重新載入、離開、倒下各一次。慢的機器一次跑一兩部分。
+
+### 留給下一批
+`XX.wei.effect(宗門)`（現在一律 0）、`XX.wei.lamps()`、`XX.wei.r4().lit`、`hook`、`keep`、`stand`、`pad`、`phase`。
+
 ## 戰鬥步驟的三個選項（`W` 等）
 - `pts: [[x,z],…]`：固定的生怪點，世界座標，離主角三公尺內的會跳過。
 - `pad: 'L5'`（天梯的台、`W.pads` 的代號）或 `{x,z,y,r}`、`{x,z,y,hw,hl,ux,uz}`：走到邊上的敵人夾回來，被打出 2.5 公尺外的算「滾下去了」（`fight.rolled`）；主角掉到台下 6 公尺超過 8 秒算離開。**注意**：現在的野怪站不到台外（`70-enemies.js` 的 `canStand` 會把牠放回原處），所以「滾下去」平常不會發生；千梯那一批要另給牠們落腳規則。
@@ -139,5 +223,5 @@ XX.saga.finish(id, st);          // 做完了。st 對不上（已經換步）�
 `XX.saga.debugJump(4, 回)`、`debugStep(代號?, 選項?)`（做完目前一步；戰鬥要自己讓時間走）、`debugWin()`。
 
 ## 還沒做的
-- 做完第三章、還沒敬茶的人：4.1 進行中，任務列不會再指向師父（地圖上的「！」還在）。計畫排在第 3 批，要改 `99-zs-shifu-1-core.js`。
-- `catch` `stealth` `run` `voyage` `land` `rescue` `watch` 尚未登記。
+- 千層樓梯、各處的釘、三場比武、可以重打的攻山。留好的接口見下一節末尾。
+- `land` `rescue` `watch` 尚未登記。

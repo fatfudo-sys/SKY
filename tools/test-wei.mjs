@@ -76,16 +76,16 @@ try {
     { T.banners.length = 0; T.load(); T.step(6); ok('再載入不會又報一次', !T.banners.length, T.banners); }
     o = go(T.saga(36, { on: { p_e2: { s: 1, k: 0, v: [], rev: 1 } }, track: 'p_e2' })); o.r.done.p_e1 = 1; ok('〈餘燼〉一半：兩條並行，追蹤的還是原來那條', o.m === 'c4_1' && G.state.on.p_e2 && G.state.track === 'p_e2', G.state);
     { const z = T.saga(36, { fl: { yin: 2 } }); for (let i = 1; i < 6; i++) z.done['p_e' + i] = 1; o = go(z); ok('〈餘燼〉做完：weiL，4.1 照樣給', o.m === 'c4_1' && o.r.fl.weiL === 1 && o.r.fl.yin === 2, o.r.fl); }
-    o = go(T.saga(40, { cv: 1 })); ok('4.4 做完：停在章末，不多給', o.m === null && G.state.m === 40 && !Object.keys(G.state.on).length, G.state);
+    o = go(T.saga(40, { cv: 1 })); ok('4.4 做完：自動接上 4.5', o.m === 'c4_5' && o.b.some(b => /第5回/.test(b)), [o.m, o.b]); const N = G.main.length; o = go(T.saga(N, { cv: 1 })); ok('全部做完：停在章末，不多給', o.m === null && G.state.m === N && !Object.keys(G.state.on).length, G.state);
     o = go(T.saga(-1)); ok('還沒下山：不動', o.r.m === -1 && o.m === null);
     // the next batch adds a round at the end
-    const q = G.dsl.chapter(4, '卷二', '下一批', { steps: [G.dsl.P('plaza', '走')] }); o = go(T.saga(40, { cv: 1 })); ok('下一批多了一回：上次做到最後的人自動接上', o.m === 'c4_5' && o.b.some(b => /第5回/.test(b)), [o.m, o.b]); G.main.pop(); G.chapters[4].pop(); delete G.quests[q.id];
+    const q = G.dsl.chapter(4, '卷二', '下一批', { steps: [G.dsl.P('plaza', '走')] }); o = go(T.saga(N, { cv: 1 })); ok('下一批多了一回：上次做到最後的人自動接上', o.m === 'c4_' + (N - 35) && o.b.some(b => b.includes('第' + (N - 35) + '回')), [o.m, o.b]); G.main.pop(); G.chapters[4].pop(); delete G.quests[q.id];
     ok('新造的記錄一出生就有 cv', (() => { XX.ch2World.state.flags.saga = undefined; return G.state.cv === 1; })());
   });
 
   await part('chain', async (T, G, P, ok, I) => {
     const bad = [], line = [], mark = []; let n = 0, f0 = -1; T.load(T.saga(36)); T.go('plaza'); T.step(.6);
-    for (let g = 0; g < 80 && T.main(); g++) {
+    for (let g = 0; g < 80 && /^c4_[1-4]$/.test(T.main() || ''); g++) {      // 4.5 以後在 test-siege.mjs
       const id = T.main(), s = G.state.on[id].s, st = G.step(id), at = id + ':' + s + ':' + (st.ext || st.k), chk = why => { if (T.main() !== id || G.state.on[id].s !== s) bad.push([at, why, T.main(), G.state.on[id] && G.state.on[id].s]); }; n++;
       const L = G.line(id); if (!L || /undefined|NaN|\{T/.test(L)) line.push([at, L]); const t = G.target(id); if (!t.t && st.ext !== 'nail' && !t.hint || t.t && !isFinite(t.t.x + t.t.z)) mark.push([at, t]);
       T.go({ x: -60, z: -10, y: XX.groundY(-60, -10, 400) }); T.step(.6); chk('站一會兒'); T.load(); chk('重新載入');
@@ -94,9 +94,9 @@ try {
       const r = G.debugStep(id); if (!r) bad.push([at, 'debugStep']); T.step(.6); if (T.main() === id && G.state.on[id].s === s) { bad.push([at, '走不過去']); break; }
     }
     ok('4.1–4.4 每一步：載入、回標題、倒下都留在原地，做完往下走（' + n + ' 步）', n > 14 && !bad.length, bad); ok('每一步任務列都有字', !line.length, line); ok('每一步都有地方可去', !mark.length, mark);
-    ok('四回都記成做完，旗標有了', ['c4_1', 'c4_2', 'c4_3', 'c4_4'].every(k => G.state.done[k]) && G.state.fl.spy === 1 && G.state.fl.sit, G.state.fl); T.step(1);
+    ok('四回都記成做完，旗標有了', ['c4_1', 'c4_2', 'c4_3', 'c4_4'].every(k => G.state.done[k]) && G.state.fl.spy === 1 && G.state.fl.sit, G.state.fl); T.load(T.saga(G.main.length, { cv: 1 })); T.step(1);
     const q = Object.assign({}, G.quest()); ok('章末：說後面還有，沒有箭頭', /第四章《千梯問道》・未完待續/.test(q.title) && /之後/.test(q.text) && !q.target && q.stage === 'saga_end', q); ok('地圖上沒有留下主線的記號', !G.nodes.some(k => /c4_/.test(k.key)) && !Object.keys(I.marks()).some(k => /@/.test(k) && I.marks()[k].g === '？'), Object.keys(I.marks()));
-    G.open('main'); const h = document.querySelector('#xxSaga main').innerText; G.close(); ok('任務錄：第四章已歷 4 回、未完待續、前兩章照舊', /第四章・已歷 4 回/.test(h) && /未完待續/.test(h) && /第三章・已歷 20\/20 回/.test(h) && /第二章・已歷 16\/16 回/.test(h), h.slice(0, 300));
+    G.open('main'); const h = document.querySelector('#xxSaga main').innerText; G.close(); ok('任務錄：第四章已歷十三回、未完待續、前兩章照舊', /第四章・已歷 13 回/.test(h) && /未完待續/.test(h) && /第三章・已歷 20\/20 回/.test(h) && /第二章・已歷 16\/16 回/.test(h), h.slice(0, 300));
   });
 
   await part('ext', async (T, G, P, ok, I) => {

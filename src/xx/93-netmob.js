@@ -67,6 +67,12 @@ function handoff() {
   handT = t;
   for (const k in hosts) if (hosts[k] === me()) { const to = heir(k); if (to) { MP.sendRaw({ t: 'z', op: 'give', k, to }); } }
 }
+// 進圍山（自己一個人的世界）：手上的區域都交出去；沒有人接得住的就放掉
+function letGo() {
+  if (!on()) return 0; let n = 0;
+  for (const k in hosts) if (hosts[k] === me()) { const to = heir(k); if (!to && k === 'wb') continue; MP.sendRaw(to ? { t: 'z', op: 'give', k, to } : { t: 'z', op: 'free', k }); if (!to) delete hosts[k]; n++; }
+  return n;
+}
 function onZh(k, h) {
   const had = hosts[k] === me();
   if (h) hosts[k] = h; else delete hosts[k];
@@ -343,7 +349,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) hando
 XX.netmob = {
   on, zone, target, fought, attack, cancel, gone, died, puppet, hit, status, nearDist, tune: TU,
   // the world boss: does this computer schedule and drive it?
-  wbMine() { if (!on()) return true; if (hosts.wb === me()) return true; if (!hosts.wb && !MP.busy()) claim('wb'); return false; },
-  get hosts() { return Object.assign({}, hosts); }, get size() { return reg.size; }, find: n => reg.get(n)
+  wbMine() { if (!on()) return true; if (hosts.wb === me()) return true; if (!hosts.wb && !MP.busy() && !(XX.wei && XX.wei.on)) claim('wb'); return false; },
+  letGo, get hosts() { return Object.assign({}, hosts); }, get size() { return reg.size; }, find: n => reg.get(n)
 };
 N.hooks = XX.netmob;

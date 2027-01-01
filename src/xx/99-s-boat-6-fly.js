@@ -38,7 +38,7 @@ function sideSpot() { if (F.mode === 'dock' || nearDock() && hyp(F.x - berth().x
 
 // ---- 不能用船的時候：只講一句原因 ------------------------------------------------------------------------------------------------------
 function busy() {
-  const L = XX.route && XX.route.life, IN = XX.interior; if (XX.player.dead) return '此刻動不了'; if (IN && (IN.active || IN.busy)) return '先走出' + (IN.room && IN.room.name || '屋子'); if (tryq(() => XX.tower.busy())) return '塔裡叫不到船'; if (tryq(() => XX.mijing.run || XX.mijing.busy())) return '秘境裡叫不到船'; if (tryq(() => XX.modi.busy())) return '地底下叫不到船'; if (tryq(() => L.duel() || XX.spar.busy())) return '比試還沒完'; if (tryq(() => XX.realm.busy())) return '衝關之中，靜心'; if (tryq(() => XX.enemySys.inCombat > 0)) return '戰鬥中沒空招船'; if (XX.player.meditating) return '先起身'; return '';
+  const L = XX.route && XX.route.life, IN = XX.interior; if (XX.player.dead) return '此刻動不了'; if (XX.wei && XX.wei.busy()) return XX.wei.busy(); if (IN && (IN.active || IN.busy)) return '先走出' + (IN.room && IN.room.name || '屋子'); if (tryq(() => XX.tower.busy())) return '塔裡叫不到船'; if (tryq(() => XX.mijing.run || XX.mijing.busy())) return '秘境裡叫不到船'; if (tryq(() => XX.modi.busy())) return '地底下叫不到船'; if (tryq(() => L.duel() || XX.spar.busy())) return '比試還沒完'; if (tryq(() => XX.realm.busy())) return '衝關之中，靜心'; if (tryq(() => XX.enemySys.inCombat > 0)) return '戰鬥中沒空招船'; if (XX.player.meditating) return '先起身'; return '';
 }
 B.why = busy;
 function callWhy() { if (!B.have) return '還沒有自己的飛舟'; if (F.on) return '已經在船上'; if (F.mode === 'scene' || F.mode === 'come') return '船正趕來'; const w = busy(); if (w) return w; if (P.fly || P.air || P.swim) return '先站穩在地上'; if (S.horse) return '先下馬'; if (F.rec > 0) return '船在泊台修補，再 ' + Math.ceil(F.rec / 60) + ' 分鐘就好'; return ''; }
