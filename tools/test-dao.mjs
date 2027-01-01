@@ -1,5 +1,5 @@
 // 道韻（98-u-dao-*.js）、打掃（99-zy-sweep.js）、破限的檢查。說明：docs/modules/daoyun.md
-//   node tools/test-dao.mjs [蓋好的.html] [--only moves,hands,talk,streak,idle,away,day,firsts,tasks,brk,great,saves,sweep,panel] [--base 舊版.html] [--shots 資料夾]
+//   node tools/test-dao.mjs [蓋好的.html] [--only moves,hands,talk,streak,idle,input,away,day,firsts,tasks,brk,great,saves,sweep,panel] [--base 舊版.html] [--shots 資料夾]
 //   一個瀏覽器；不給檔案就先蓋一份到暫存。時刻用頁面裡的 __off 撥動。great 要 --base：同樣的骰子，大境界突破與舊版一項不差。有一項不對就以 1 結束。
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import http from 'node:http'; import { execFileSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { pathToFileURL, fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url), { chromium } = require('playwright'), ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -106,6 +106,15 @@ try {
       TT.clean(); const w = XX.sweep.heaps[0]; XX.teleport(-12.4, -220.4, 0); TT.step(1); let d = 0; for (let i = 0; i < 8; i++) { const x = P.x, z = P.z; TT.go([[-60, -214]], true, 1); d = Math.hypot(P.x - x, P.z - z); } o.wallMove = d; XX.dao._.rest(); o.wall = TT.M(() => TT.go([[-60, -214]], true, 20)).per; void w; return o;
     });
     eq(r.still, 0, '站著不動'); eq(r.press, 0, '只是按著沒用的鍵'); ok(r.circle < .6, '原地繞圈 ' + r.circle.toFixed(2)); near(r.held[0], 3.2, .2, '一直飛：頭一分鐘照算'); ok(r.held[1] < .8, '一分鐘沒有新的操作就淡下來 ' + r.held[1].toFixed(2)); if (r.wallMove < .3) ok(r.wall < .1, '頂著牆 ' + r.wall.toFixed(2));
+  }
+  // ---- 鍵盤、滑鼠、觸控、手把都算「有人在操作」；一直壓著的不算 ----
+  if (want('input')) {
+    const r = await E(() => {
+      const o = {}, D = XX.dao, Q = D._.Q, g = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), id: 'x', index: 0, mapping: 'standard', timestamp: 1 }; TT.clean(); const alive = f => { D._.rest(); TT.step(70); D.mark('chop', 20); TT.step(1); const before = Q.rate; f(); TT.step(.6); D.mark('chop', 20); TT.step(.6); return [before, Q.rate > 5]; };
+      o.none = alive(() => { }); o.repeat = alive(() => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', repeat: true }))); o.key = alive(() => dispatchEvent(new KeyboardEvent('keydown', { code: 'F24' }))); o.mouse = alive(() => dispatchEvent(new PointerEvent('pointermove', { clientX: 300, clientY: 90 }))); o.tap = alive(() => dispatchEvent(new PointerEvent('pointerdown', { clientX: 5, clientY: 5 }))); o.touch = alive(() => dispatchEvent(new Event('touchstart')));
+      const real = navigator.getGamepads, pad = Object.getOwnPropertyDescriptor(XX.pad, 'on'); navigator.getGamepads = () => [g]; Object.defineProperty(XX.pad, 'on', { configurable: true, value: true }); TT.step(1); o.padStill = alive(() => { }); o.stick = alive(() => { g.axes[0] = .9; }); o.stickHeld = alive(() => { }); o.button = alive(() => { g.buttons[2].pressed = true; }); navigator.getGamepads = real; if (pad) Object.defineProperty(XX.pad, 'on', pad); return o;
+    });
+    for (const k of ['key', 'mouse', 'tap', 'touch', 'stick', 'button']) ok(r[k][1], k + ' 算操作 ' + r[k]); for (const k of ['none', 'repeat', 'padStill', 'stickHeld']) ok(!r[k][1], k + ' 不算 ' + r[k]);
   }
   // ---- 自動、打坐：共用每天一小時 ----
   if (want('away')) {
