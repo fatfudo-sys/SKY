@@ -88,20 +88,18 @@ const DENY = /^(ren|saga|shifu|bagui|ppl|daolv|cards|noticeboard|incense|northPi
 for (const e of ['renGift', 'renWith']) if (XX.EVENTS && !XX.EVENTS.includes(e)) XX.EVENTS.push(e);
 function chatted(n) { const r = R.rec(n, 1); if ((r.c | 0) < 5) { r.c = (r.c | 0) + 1; R.save(); } }
 const inv = TL.items && XX.world.town && new Set((XX.world.town.npcs || []).map(r => r.id));
-if (XX.ui && typeof XX.ui.talk === 'function') {
-  const t0 = XX.ui.talk; XX.ui.talk = function (d) {
-    try {
-      const n = d && d.name, lover = d && (d.id === 'daolv' || (d.choices || []).some(c => c && (c.dl || c.rn)));
-      if (n && L.of(n) && XX.state !== 'title' && Array.isArray(d.choices)) {
-        if (d.id === 'ppl') chatted(n);
-        else if (!DENY.test(d.id || '') && !lover && (d.choices.some(c => c && (c.leave || /^(告辭|離開|告退|明白|改日)/.test(c.label || ''))) || inv && inv.has(d.id)) && !d.choices.some(c => c && /^(……|記下)$/.test(c.label || ''))) {
-          chatted(n); const t = R.dayNo(); if (TALK[n] !== t) { TALK[n] = t; if (R.spare(n, 'chat') > 0) R.act(n, 'chat'); } const at = d.choices.findIndex(c => c && (c.leave || /^(告辭|離開|告退)/.test(c.label || ''))), add = rows(n, () => d); d.choices.splice(at < 0 ? d.choices.length : at, 0, ...add);
-        } else if (lover) chatted(n);
-      }
-    } catch (e) { XX.logErr('ren.talk', e); }
-    return t0.apply(this, arguments);
-  };
+/** 一張要打開的對話：該有送禮的補上，回傳同一張 */
+function dress(d) {
+  const n = d && d.name, lover = d && (d.id === 'daolv' || (d.choices || []).some(c => c && (c.dl || c.rn)));
+  if (n && L.of(n) && XX.state !== 'title' && Array.isArray(d.choices)) {
+    if (d.id === 'ppl') chatted(n);
+    else if (!DENY.test(d.id || '') && !lover && (d.choices.some(c => c && (c.leave || /^(告辭|離開|告退|明白|改日)/.test(c.label || ''))) || inv && inv.has(d.id)) && !d.choices.some(c => c && /^(……|記下)$/.test(c.label || ''))) {
+      chatted(n); const t = R.dayNo(); if (TALK[n] !== t) { TALK[n] = t; if (R.spare(n, 'chat') > 0) R.act(n, 'chat'); } const at = d.choices.findIndex(c => c && (c.leave || /^(告辭|離開|告退)/.test(c.label || ''))), add = rows(n, () => d); d.choices.splice(at < 0 ? d.choices.length : at, 0, ...add);
+    } else if (lover) chatted(n);
+  }
+  return d;
 }
+if (XX.ui && typeof XX.ui.talk === 'function') { const t0 = XX.ui.talk; XX.ui.talk = function (d) { try { dress(d); } catch (e) { XX.logErr('ren.talk', e); } return t0.apply(this, arguments); }; }
 // 比試：不在人物名冊上的（師長、同門、鎮上武館）也算一起做過的事
 XX.on('sparWin', id => spar(id)); XX.on('sparLose', id => spar(id));
 function spar(id) { const q = tryq(() => XX.spar.nameOf(id), ''); if (q && L.of(q) && !PE(q) && !R.idOf(q)) R.act(q, 'duel'); }
@@ -111,4 +109,4 @@ XX.on('skillLearned', id => { const s = R.state.sch, f = String(id && id.id || i
 
 /** 卡片上的那一句 */
 function lineOf(n) { const g = R.gate(n), a = R.get(n); if (g) return g.heart ? '有話想對你說。去找' + (she(shown(n)) ? '她' : '他') + '吧' : '再一起做一件不同的事，就更親近了'; if (a === 100 && !R.ty(n)) return '親密度圓滿'; if (a > 100) return R.seen(n).h >= 2 ? '今天的同心事做夠了' : '同心事 ' + ((R.rec(n) || {}).t | 0) + '／3，滿三件更進一步'; return R.left(n) > 0 ? '今天還能好好相處' : '今天相處夠了，再做也有，只是少一些'; }
-XX.renPeople = { rows, gift, give, ask, together, due, heard, known, lineOf, she, titleOf: n => sect(shown(n)), acts, mark, bag, ways, fill, iname, LAB };
+XX.renPeople = { rows, dress, gift, give, ask, together, due, heard, known, lineOf, she, titleOf: n => sect(shown(n)), acts, mark, bag, ways, fill, iname, LAB };

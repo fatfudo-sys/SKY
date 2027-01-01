@@ -1,5 +1,5 @@
 // tools/test-bonds.mjs — 人情（親密度、喜好、送禮、人緣冊）。在 Node 裡開整個遊戲，不用瀏覽器。
-//   node tools/test-bonds.mjs [page.html] [--only data,rules,gift,heart,child,convert,prices] [--saves none,full]
+//   node tools/test-bonds.mjs [page.html] [--only data,rules,gift,heart,talk,child,convert,prices] [--saves none,full]
 //   convert 用 tools/bond-saves.json：改成一個親密度之前的版本存的 15 份存檔與當時的數字。轉換後任何一項都不准變差。一份約半分鐘，可用 --saves 分開跑
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { execFileSync } from 'node:child_process'; import { boot } from './headless.mjs';
 const dir = path.dirname(fileURLToPath(import.meta.url)), A = process.argv.slice(2), opt = k => { const i = A.indexOf('--' + k); return i < 0 ? null : (A[i + 1] || '').split(','); }; let page = A[0] && !A[0].startsWith('--') ? path.resolve(A[0]) : '';
@@ -85,6 +85,17 @@ if (on('heart')) {
   C(!r.stuck.length, '沒有人卡住', r.stuck); C(r.min[0] >= 5, '不會幾天就滿', r.min); console.log('  每天聊天送禮各兩次、能做的事各一次：最快 ' + r.min + ' 天，中間 ' + r.mid + '，最慢 ' + r.max);
   const t = J(W, () => { const R = XX.ren, o = {}; R.reset(); R.rec('范小滿', 1).a = 40; const B = XX.renPeople, a = B.rows('范小滿', () => null); o.row = a.map(c => c.label); const d = a[0].act(); o.t = d.text; o.a = R.get('范小滿'); o.g = R.gate('范小滿'); R.rec('林岫', 1).a = 40; o.lin = B.rows('林岫', () => null).map(c => c.label); XX.__t.d = null; XX.ui.talk = XX.__w || XX.ui.talk; R.reset(); return o; });
   C(/一起/.test(t.row[0]) && t.row.includes('送禮') && !t.g, '范小滿：一起做他喜歡的事，門就開了', t); C(!/一起/.test(t.lin[0]), '林岫的心事另有故事', t.lin);
+}
+if (on('talk')) {
+  H('對話裡的送禮'); await base(); W.run("XX.state === 'title' && XX.setState('play')");
+  const r = J(W, () => {
+    const o = {}, R = XX.ren, mk = (id, name, c) => ({ id, seal: name[0], name, title: '', text: '', choices: c.map(l => ({ label: l, act: () => null })) }), see = d => XX.renPeople.dress(d).choices.map(c => c.label); R.reset();
+    for (const n of ['沈嬸', '雲裳', '墨長老', '方老', '慕容凌霄', '趙小安', '周執事', '玄松長老']) o[n] = see(mk('ch1', n, ['問問近況', '告辭'])); o.chat = R.get('沈嬸'); see(mk('ch1', '沈嬸', ['問問近況', '告辭'])); o.chat2 = R.get('沈嬸');
+    o.story = see(mk('ch1', '雲裳', ['……'])); o.saga = see(mk('saga', '雲裳', ['答應', '告辭'])); o.nobody = see(mk('ch1', '路人甲', ['告辭'])); o.master = ['yunlan', 'xuanshuang', 'chiyang'].map(k => { const d = XX.shifu.dialog(k); return d ? see(d) : null; });
+    o.pos = o['沈嬸'].indexOf('送禮') < o['沈嬸'].indexOf('告辭'); R.reset(); return o;
+  });
+  for (const n of ['沈嬸', '雲裳', '墨長老', '方老', '慕容凌霄', '趙小安', '周執事', '玄松長老']) C(r[n].filter(x => x === '送禮').length === 1, n + ' 的對話裡有送禮', r[n]); C(r.pos, '送禮排在告辭前面'); C(r.chat === 1 && r.chat2 === 1, '打招呼一天算一次', [r.chat, r.chat2]);
+  C(!r.story.includes('送禮') && !r.saga.includes('送禮') && !r.nobody.includes('送禮'), '劇情裡、路人不插話', r); C(r.master.every(x => !x || !x.some(l => /告辭|告退/.test(l)) || x.includes('送禮')), '師父與峰主也收禮', r.master);
 }
 if (on('child')) {
   H('主角是孩子'); const K = await get('child'); const r = J(K, () => { const R = XX.ren, B = XX.renPeople, o = {}; o.kid = R.kid(); o.key = R.key('bond'); o.wine = XX.renLikes.taste('周鐵匠', 'cs_huang'); o.food = XX.renLikes.taste('周鐵匠', 'cs_hubing'); o.lin = (R.rec('林岫', 1).a = 100, XX.daolv.canWed('lin')); R.act('林岫', 'errand'); R.sync(); o.ty = Object.values(R.state.p).filter(x => x.ty === '侶').length; o.menu = XX.daolv.menu('lin'); o.rows = B.rows('林岫', () => null).map(c => c.label); o.stuck = ['林岫', '蘇清荷', '趙小安', '阿蓮', '范小滿'].filter(n => { const q = R.rec(n, 1); for (const k in q) delete q[k]; q.a = 39; q.g = 0; for (let i = 0; i < 300 && R.get(n) < 100; i++) { R.state.d = {}; for (const k of ['chat', 'gift', 'errand', 'duel']) R.act(n, k); if (B.due(n)) B.together(n, () => null); } return R.get(n) < 100; }); o.lines = ['bond', '林岫', '蘇清荷'].map(n => B.gift(n, () => null).title); return o; });

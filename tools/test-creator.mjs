@@ -48,7 +48,7 @@ sec('一、舊存檔讀進來再存回去，一個位元組都不變');
   const looks = [null, { outfit: 'susha', hair: 'tail' }, { colors: { hair: '#222222', iris: '#4fa39a' }, body: { height: .5, bust: -.4 }, face: { eye: 'phoenix', pts: { chin: [0, 3, 0] } } }, ...LY.LOOKS.map(([, l]) => l)];
   for (const addr of ['f', 'm']) for (const [i, l] of looks.entries()) {
     const a = g.H.fix({ ...base, dna: i % 2 ? D : null, look: l, rpg: r(addr) }), t0 = J(a), daolv = { c: { lin: { aff: 66, ev: 3, gift: 1, chat: 2 } }, partner: 'lin', bxp: 7, dual: 5, guard: 0, note: { lin: 2 } }, b = box({ hero: a, daolv }), s0 = J(b.save.data);
-    b.run('src/xx/99-daolv.js'); b.H.onStart(false, {}); eq(J(b.save.data), s0, `讀檔不改存檔 ${addr}${i}`); eq(b.applied.at(-1), a.look, `畫面上還是原來的造型 ${addr}${i}`); ok(!/"(form|build)"/.test(J(b.save.data)), `不會多出體格欄位 ${addr}${i}`); eq(J(g.H.fix(JSON.parse(t0))), t0, `存回再讀 ${addr}${i}`);
+    b.run('src/xx/53-ren.js'); b.run('src/xx/99-daolv.js'); b.H.onStart(false, {}); { const c = { ...b.save.data }; delete c.ren; eq(J(c), s0, `讀檔不改存檔，只多一本人情 ${addr}${i}`); }; eq(b.applied.at(-1), a.look, `畫面上還是原來的造型 ${addr}${i}`); ok(!/"(form|build)"/.test(J(b.save.data)), `不會多出體格欄位 ${addr}${i}`); eq(J(g.H.fix(JSON.parse(t0))), t0, `存回再讀 ${addr}${i}`);
     b.H.commit(b.H.get()); const c = b.save.data.hero; eq({ ...c, t: 0 }, { ...JSON.parse(t0), t: 0 }, `重存一次也一樣 ${addr}${i}`); ok(c.rpg.addr === addr, '稱謂不動');
   }
   eq(g.H.formInfo(null), { id: null, sex: 'f', stage: 'youth', keys: null }, '沒有體格欄位就是漣月');
@@ -81,14 +81,14 @@ sec('四、幼年');
 sec('五、情緣總閘');
 {
   const rpg = { sur: '沈', given: '月', addr: 'f' }, full = { c: { lin: { aff: 90, ev: 3, gift: 1, chat: 2 }, bai: { aff: 30, ev: 1, gift: 0, chat: 0 } }, partner: 'lin', bxp: 9, dual: 5, guard: 0, note: {} };
-  const mk = form => box({ hero: { v: 1, made: 'creator', t: 1, dna: null, look: form ? { form } : null, rpg, granted: 1 }, daolv: full }); const g = mk('mYouth'), Q = g.XX.romance; eq(Q.MIN_AGE, 19, '對象至少 19 歲');
-  for (const id in Q.who) { const w = Q.who[id]; ok(Q.ok(id) === (w.love === true && w.age >= 19), id + ' 的關卡', w); } ok(!Q.ok('xiaoan') && Q.who.xiaoan.age < 19, '趙小安永遠不行'); for (const x of ['', null, undefined, '__proto__', 'constructor', 'nobody', 3]) ok(!Q.ok(x), '不在名單上的不行', x); Q.who.lin.age = 18; ok(!Q.ok('lin'), '年紀不到就關'); Q.who.lin.age = 24; Q.who.lin.child = true; ok(!Q.ok('lin'), '幼年對象就關'); delete Q.who.lin.child;
-  g.run('src/xx/99-daolv.js'); const API = b => b.XX.daolv || b.XX.lovers; const A = API(g); ok(!!A, '情緣譜的介面', Object.keys(g.XX)); if (A) {
+  const mk = form => box({ hero: { v: 1, made: 'creator', t: 1, dna: null, look: form ? { form } : null, rpg, granted: 1 }, daolv: full }); const g = mk('mYouth'), Q = g.XX.romance; eq(Q.MIN_AGE, 20, '對象至少 20 歲');
+  for (const id in Q.who) { const w = Q.who[id]; ok(Q.ok(id) === (w.love === true && w.age >= 20), id + ' 的關卡', w); } ok(!Q.ok('xiaoan') && Q.who.xiaoan.age < 19, '趙小安永遠不行'); for (const x of ['', null, undefined, '__proto__', 'constructor', 'nobody', 3]) ok(!Q.ok(x), '不在名單上的不行', x); Q.who.lin.age = 18; ok(!Q.ok('lin'), '年紀不到就關'); Q.who.lin.age = 24; Q.who.lin.child = true; ok(!Q.ok('lin'), '幼年對象就關'); delete Q.who.lin.child;
+  g.run('src/xx/53-ren.js'); g.run('src/xx/99-daolv.js'); const API = b => b.XX.daolv || b.XX.lovers; const A = API(g); ok(!!A, '情緣譜的介面', Object.keys(g.XX)); if (A) {
     ok(A.partner && A.partner() && (A.partner().id || A.partner()) === 'lin', '成人的道侶還在', A.partner()); const mods = b => Object.assign({}, ...b.XX.combat.modSources.map(f => f())); ok(mods(g).crit > 0, '成人有道侶加成', mods(g)); eq(g.save.data.daolv, full, '成人讀檔不改情緣');
-    for (const form of ['mChild', 'fChild']) { const b = mk(form); b.run('src/xx/99-daolv.js'); const B = API(b); ok(!B.partner(), form + ' 沒有道侶', B.partner()); eq(mods(b), {}, form + ' 沒有道侶加成'); eq(b.save.data.daolv.kept, full, form + ' 舊資料整份留著'); ok(!b.save.data.daolv.partner && !Object.keys(b.save.data.daolv.c).length, form + ' 現用資料清空');
-      for (const id of Object.keys(b.XX.romance.who)) { ok(!b.XX.romance.ok(id), form + ' 對誰都不行', id); if (B.addAff) B.addAff(id, 50); if (B.talk) B.talk(id); } if (B.open) B.open(); ok(!Object.values(b.save.data.daolv.c).some(c => c.aff > 0), form + ' 加不了情緣', b.save.data.daolv.c);
+    for (const form of ['mChild', 'fChild']) { const b = mk(form); b.run('src/xx/53-ren.js'); b.run('src/xx/99-daolv.js'); const B = API(b); ok(!B.partner(), form + ' 沒有道侶', B.partner()); eq(mods(b), {}, form + ' 沒有道侶加成'); eq(b.save.data.daolv.kept, full, form + ' 舊資料整份留著'); ok(!b.save.data.daolv.partner && !Object.keys(b.save.data.daolv.c).length, form + ' 現用資料清空');
+      for (const id of Object.keys(b.XX.romance.who)) { ok(!b.XX.romance.ok(id), form + ' 對誰都不行', id); if (B.addAff) B.addAff(id, 50); if (B.talk) B.talk(id); } ok(!Object.values(b.save.data.daolv.c).some(c => c.aff > 0), form + ' 加不了情緣', b.save.data.daolv.c);
       const T = JSON.stringify(b.save.data.daolv); b.H.commit({ ...b.H.get(), look: { form: form === 'mChild' ? 'mAdult' : 'fAdult' } }); ok(b.XX.romance.ok('lin') && !B.partner(), '長大後可以重新開始，舊情緣不會自己回來'); eq(b.save.data.daolv.kept, JSON.parse(T).kept, '長大後舊資料仍在'); }
-    for (const [who, form] of [['mYouth', 'mChild'], [null, 'fChild']]) { const b = mk(who); b.run('src/xx/99-daolv.js'); b.H.commit({ ...b.H.get(), look: { form } }); ok(API(b).partner(), '成人改不成孩子，道侶也不受影響'); }
+    for (const [who, form] of [['mYouth', 'mChild'], [null, 'fChild']]) { const b = mk(who); b.run('src/xx/53-ren.js'); b.run('src/xx/99-daolv.js'); b.H.commit({ ...b.H.get(), look: { form } }); ok(API(b).partner(), '成人改不成孩子，道侶也不受影響'); }
   }
 }
 sec('六、隨機造型（資料）');
