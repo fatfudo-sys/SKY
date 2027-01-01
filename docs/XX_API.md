@@ -1238,7 +1238,7 @@ interactable, `XX.fight.hold(key, fn, seconds)` for other popups (returns true w
   - 任務表 `QUESTS`：主線「青州疑雲」`m1`–`m7`（`pre` 串接）、支線 `s1`–`s7`；懸賞 `b_<據點>` 可重複接，榜上同時三張。步驟種類 `talk` / `look` / `kill` / `duel`；新增任務只要在表裡加一筆，查看地點加在 `SPOT`。
   - 進度存 `XX.ch2World.state.flags.qzc`：`{done, on:{id:{s,k,v}}, track, b, n}`。
   - `TL.quest`／`TL.markers` 被包裝：只有人在平原且有追蹤中的城中任務時才取代主線顯示。頭頂名牌是 `#qzcTags`（！可接、？可交）。
-  - 除錯：`XX.qzCity.accept(id)`、`advance(id)`、`talkTo(id)`、`look(id)`、`startDuel()`、`debugWinDuel()`。
+  - 除錯：`XX.qzCity.accept(id)`、`advance(id)`、`talkTo(id)`、`look(id)`、`startDuel()`、`debugWinDuel()`。做完一件發事件 `qzDone(id, 是不是懸賞)`。
 - 除錯：`XX.qingming.go(id)`、`XX.qingzhou.go(nid)`、`talkTo(pid)`。
 
 ## 官方 MMOG：登入、同步、共同打怪、GM（93-multiplayer.js・93-netmob.js・99-gm.js・cloudflare/worker.mjs）

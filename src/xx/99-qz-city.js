@@ -168,7 +168,7 @@
     if (q.bounty) { z.n++; const i = z.b.findIndex(k => BOUNTY[k] && 'b_' + BOUNTY[k][0] === id); if (i >= 0) { let k = z.b[i]; do { k = (k + 1) % BOUNTY.length; } while (z.b.indexOf(k) >= 0); z.b[i] = k; } }
     else z.done[id] = 1;
     if (z.track === id) z.track = active()[0] || null;
-    const t = reward(q); save(); toast('完成：' + q.name + '　' + t);
+    const t = reward(q); save(); toast('完成：' + q.name + '　' + t); window.XX.emit('qzDone', id, !!q.bounty);
     if (q.main) banner(q.name, id === 'm7' ? '青州疑雲・全篇完' : '青州疑雲');
     return t;
   }

@@ -2320,9 +2320,10 @@ function xCard(RLx, t) {
   let li = ''; for (const r of c.reqs) li += '<li class="' + (r[1] ? 'ok' : 'no') + '">' + esc(r[0]) + '</li>';
   const pt = c.parts.map(p => esc(p[0]) + ' ' + (p[1] >= 0 ? '+' : '') + p[1]).join('／');
   let why = c.why; if (why === '條件未足') { const miss = c.reqs.find(r => !r[1]); why = miss ? '尚缺：' + miss[0].replace(/（.*$/, '') : why; }
-  const more = [0, .25, .5, .75, 1].map(x => '<button type="button" data-a="xex" data-t="' + t + '" data-x="' + x + '"' + (c.ex === x ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + (x ? '+' + 20 * x + '%' : '不加') + '</button>').join('');
+  const X = [0, .25, .5, .75, 1].filter(x => x <= c.exMax + 1e-9), top = X[X.length - 1]; if (Math.round(20 * (c.exMax - top)) >= 1) X.push(c.exMax);      // 機會到九成五為止
+  const more = X.map(x => '<button type="button" data-a="xex" data-t="' + t + '" data-x="' + x + '"' + (c.ex === x ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + (x ? '+' + Math.round(20 * x) + '%' : '不加') + '</button>').join('');
   return '<div class="sh-bk xb"><h4>' + (t === 'i' ? '仙道' : '武道') + '・破限：' + esc(c.realm) + ' ' + c.cap + ' → ' + c.next + ' 級</h4><ul>' + li + '</ul>' +
-    '<div class="xm"><span>多投</span>' + more + '</div>' +
+    (X.length > 1 ? '<div class="xm"><span>多投</span>' + more + '</div>' : '') +
     '<div class="ch">成功率<b>' + c.chance + '%</b><details' + (SH.det ? ' open' : '') + '><summary>明細</summary><div class="pt">' + pt + '</div></details></div>' +
     '<div class="ft">不進階，只破此境瓶頸（第 ' + (c.n + 1) + ' 次）。失敗：只散去道韻 ' + c.lose + '，修為不動，調息兩分鐘</div>' +
     '<button type="button" class="xh-btn gold" data-a="brkx" data-t="' + t + '"' + (c.ok ? '' : ' disabled') + '>破限（' + c.chance + '%）</button>' + (why ? '<div class="why">' + esc(why) + '</div>' : '') + (c.hint ? '<div class="why">' + esc(c.hint) + '</div>' : '') + '</div>';
@@ -2330,7 +2331,7 @@ function xCard(RLx, t) {
 // 道韻：現在多少、做什麼用、下一次破限要多少（98-u-dao-1-core.js）
 function daoBox(RLx, tm, ti) {
   const D = XX.dao; if (!D || !RLx.canX) return ''; const v = D.view(), L = [tm, ti].filter(Boolean).map(q => { const c = RLx.canX(q.t); return '<li><span>' + esc(q.name) + ' ' + c.cap + ' → ' + c.next + ' 級</span><span>' + (c.dao >= c.base ? '' : '<i>還差 ' + fmt(c.base - c.dao) + '</i>') + '道韻 ' + fmt(c.base) + '・機會 ' + c.chance + '%</span></li>'; }).join('');
-  return '<div class="sh-dao"><div class="l"><b>道韻</b><span class="n">' + fmt(v.have) + '</span><span class="w">' + (v.act ? esc(v.act) + '中' + ['', '・漸生', '・漸濃', '・正濃'][v.level] : '') + '</span></div><div class="pt">用心做的每件事都會積下來，只用在「破限」：一境練到圓滿後，再往上十級。衝擊下一重境界不用它。</div><ul>' + L + '</ul></div>';
+  return '<div class="sh-dao"><div class="l"><b>道韻</b><span class="n">' + fmt(v.have) + '</span><span class="w">' + (v.old ? esc(v.old) + '・道韻淡' : v.act ? esc(v.act) + '中' + ['', '・漸生', '・漸濃', '・正濃'][v.level] : '') + '</span></div><div class="pt">用心做的每件事都會積下來，只用在「破限」：一境練到圓滿後，再往上十級。衝擊下一重境界不用它。</div><ul>' + L + '</ul></div>';
 }
 // [realms STEP 5] the 仙道 card: 引氣入體 (T4, §6.1) with the 機緣 picker before 引氣; T5–T7 (§6.5) after
 const jyOpts = () => ({ pill: SH.jy.pill, wash: SH.jy.wash, quan: SH.jy.quan, fruit: SH.jy.fruit });

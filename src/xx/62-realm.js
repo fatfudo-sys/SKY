@@ -751,14 +751,15 @@ function blockWhy(id) {                            // global conditions; '' = cl
 // [破限] canX(t) / attemptX(t): break a track's level cap (+10 levels, the realm stays). Any realm, without end.
 //   chance = 60 − 3·n (n = breaks done in this realm) + 0.4·(悟性 − 10) + 0.5·丹田層 + pity 5/try (≤ 25), clamped 10…95.
 //   Needs the track full (cap level, 修為 full), its bar ≥ 90 % (內力 / 靈力), no cd / 紊亂 / fight.
-//   Costs 道韻 (XX.dao.cost(r, n), docs/modules/daoyun.md); ex 0…1 = pay that much more for up to +20 %.
+//   Costs 道韻 (XX.dao.cost(r, n), docs/modules/daoyun.md); ex 0…1 = pay that much more for up to +20 %, capped at exMax (what reaches 95 %).
 //   Fail: half of what was offered, 調息 2 min; 修為 is never touched. Success: cap +10, the full 修為 rolls on.
 const exOf = v => clamp(Number.isFinite(+v) ? +v : 0, 0, 1);
 function canX(t, ex) {
   t = t === 'i' ? 'i' : 'm'; ex = exOf(ex);
   const tr = S[t], out = { id: 'X' + t, t, ok: false, chance: 0, parts: [], reqs: [], why: '', n: 0, cap: 0, next: 0 };
   if (!tr) { out.why = '未入仙途'; return out; }
-  const r = tr.r, n = XN(r), cap = MX(r), stt = PL.stats || {}, com = stt.comprehension || 10;
+  const r = tr.r, n = XN(r), cap = MX(r), stt = PL.stats || {}, com = stt.comprehension || 10, pity = Math.min(25, 5 * (S.flags['xt' + r] | 0)), dl = XX.dantian ? XX.dantian.state().L : 0;
+  const raw = clamp(60 - 3 * n + .4 * (com - 10) + .5 * dl + pity, 10, 95); out.exMax = Math.min(1, (95 - raw) / 20); ex = Math.min(ex, out.exMax);      // 機會到頂：多的不收
   out.n = n; out.cap = cap; out.next = cap + 10; out.realm = RT[r].name;
   const bar = t === 'i' ? (PL.spMax > 0 ? PL.sp / PL.spMax : 0) : (PL.mpMax > 0 ? PL.mp / PL.mpMax : 0), bn = t === 'i' ? '靈力' : RT[S.m.r].bar;
   const nd = need(t), short = Math.max(0, Math.ceil(nd - tr.xp));
@@ -768,10 +769,9 @@ function canX(t, ex) {
   out.reqs.push([bn + '將滿（需 90%，目前 ' + Math.floor(bar * 100) + '%）', bar >= .9 - 1e-6]);
   const DAO = XX.dao, have = DAO ? DAO.have() : 0; out.base = DAO ? DAO.cost(r, n) : 0; out.cost = Math.round(out.base * (1 + ex)); out.lose = Math.round(out.cost / 2); out.dao = have; out.ex = ex;
   out.reqs.push(['道韻 ' + out.cost + '（目前 ' + have + '）', have >= out.cost]);
-  const pity = Math.min(25, 5 * (S.flags['xt' + r] | 0)), dl = XX.dantian ? XX.dantian.state().L : 0;
   out.parts.push(['基礎', 60], ['已破 ' + n + ' 次', -3 * n], ['悟性', Math.round(.4 * (com - 10) * 10) / 10]);
   if (dl) out.parts.push(['丹田', .5 * dl]); if (pity) out.parts.push(['保底', pity]); if (ex) out.parts.push(['多投道韻', Math.round(20 * ex)]);
-  out.chance = Math.round(clamp(60 - 3 * n + .4 * (com - 10) + .5 * dl + pity + 20 * ex, 10, 95));
+  out.chance = Math.round(raw + 20 * ex);
   const all = out.reqs.every(x => x[1]);
   out.why = blockWhy('X') || (all ? '' : '條件未足'); out.ok = all && !out.why;
   return out;
