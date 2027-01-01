@@ -27,7 +27,7 @@ const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 function of(n) {
   const k = XX.ren.key(n), nm = k === 'bond' || k === 'bond.k' ? '青梅竹馬' : k; if (own(LZ, nm)) return LZ[nm]; if (!own(P, nm)) return null; const q = P[nm], lk = ids(q.love).concat();
   const pe = XX.people && XX.people.of(nm), like = ids(q.like), bad = ids(q.bad), worst = ids(q.worst); if (pe) for (const i of pe.like || []) if (sendable(i) && !like.includes(i) && !lk.includes(i) && !bad.includes(i) && !worst.includes(i)) like.push(i);      // 名冊上原有的喜好都留著
-  return (LZ[nm] = { name: nm, q: q.q, love: lk, like: like.filter(i => !lk.includes(i)), bad: bad.concat(worst), worst, do: (q.do || '').split('、').filter(Boolean), dont: (q.dont || '').split('、').filter(Boolean), v: q.v || 'w', say: q.say || null, adult: q.q !== '童' && nm !== '趙小安' });
+  return (LZ[nm] = { name: nm, q: q.q, love: lk, like: like.filter(i => !lk.includes(i)), bad: bad.concat(worst), worst, own: lk.concat(ids(q.like)), do: (q.do || '').split('、').filter(Boolean), dont: (q.dont || '').split('、').filter(Boolean), v: q.v || 'w', say: q.say || null, adult: q.q !== '童' && nm !== '趙小安' });
 }
 const WINE = new Set(['cs_huang', 'cs_shao', 'dish_wine']), TOY = new Set(['rn_que', 'rn_yuan', 'rn_lian', 'cs_shan', 'rn_pushan', 'oldCoin', 'rn_shu', 'spiderSilk', 'foxPelt', 'craneFeather', 'rn_zhu', 'cs_wan', 'bamboo', 'wood']);
 const edible = i => { const t = ITEMS[i]; return /^(cs_(?!rice|flour|grain|oil|ma|luo|qian|lan|wan|shan|zhi|tan|shui)|dish_|crop_)/.test(i) || i === 'qingcha' || i === 'ration' || i === 'hareMeat' || i === 'spiritFish' || i === 'honeysuckle' || i === 'mint' || !!(t && t.food); };

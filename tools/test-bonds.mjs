@@ -46,6 +46,16 @@ if (on('data')) {
     const main = L.main.map(n => [n, L.of(n)]); for (const [n, q] of main) { for (const k of ['love', 'like', 'ok', 'oops', 'bad', 'with']) if (!q.say || !q.say[k] || !q.say[k].length) bad.push(n + ' 少了 ' + k); if (!XX.ren.idOf(n) && n !== '青梅竹馬' && q.say.with.length < 3) bad.push(n + ' 的事不到三段'); }
     return { bad, miss: L.miss, lack: names.filter(n => !L.of(n)), town: town.filter(n => !L.of(n)), n: who.length, main: main.length, alco: ['趙小安', '虎子', '阿豆'].map(n => L.taste(n, 'cs_huang')) };
   });
+  const w = J(W, () => {      // 每個人自己的話：都有、不重複、他她沒用錯、長度手機放得下、孩子不提酒
+    const L = XX.renLikes, B = XX.renPeople, I = XX.townLife.items, o = { lack: [], dup: [], she: [], long: [], left: [], wine: [], thin: [], extra: [], item: [], n: 0, max: 0 }, seen = {}, K = ['love', 'like', 'ok', 'oops', 'bad', 'worst', 'hun'], main = new Set(L.main);
+    const narr = t => t.replace(/「[^」]*」/g, '').replace(/『[^』]*』/g, ''), out = (n, t) => B.fill(n, t.split('{物}').join('某物'));
+    const check = (n, k, raw, own) => { const t = out(n, raw), len = t.replace(/\n/g, '').length; o.n++; if (len > o.max) { o.max = len; o.at = n + ' ' + k; } if (len > 110 || t.split('\n').length > 5) o.long.push([n, k, len]); if (/[{}|／]|undefined/.test(t)) o.left.push([n, k, t.slice(0, 30)]); if ((t.match(/「/g) || []).length !== (t.match(/」/g) || []).length) o.left.push([n, k, '引號']); if (own) { if (seen[raw] && seen[raw] !== n) o.dup.push([n, seen[raw], raw.slice(0, 20)]); seen[raw] = n; } return t; };
+    for (const n of L.people()) { const q = L.of(n), m = q.say, w = m || L.OWN[n] || {}; for (const k of ['love', 'like', 'oops']) if (!w[k]) o.lack.push(n + ' ' + k);
+      for (const k of K) for (const raw of [].concat(w[k] || [])) { const t = check(n, k, raw, 1); if (raw.replace(/\n/g, '').length < 8 && k !== 'ok') o.thin.push([n, k]); if (!main.has(n) && narr(t).includes(B.she(n) ? '他' : '她') && !/他們|她們/.test(narr(t))) o.she.push([n, k, t.slice(0, 40)]); if (!q.adult && /酒|醉/.test(t)) o.wine.push([n, k]); }
+      const A = B.acts(n); if (A.length < 3 && !main.has(n)) o.lack.push(n + ' 三道門'); if (new Set(A.map(a => a[1])).size !== A.length) o.dup.push([n, '自己']); for (const a of A) { check(n, a[0], a[1], (w.with || []).some(x => x[1] === a[1])); if (a[0].length > 12) o.long.push([n, a[0]]); } for (const i of q.love.concat(q.like, q.bad)) if (!I[i] || !I[i].name) o.item.push([n, i]); }
+    for (const v in L.voice) for (const k in L.voice[v]) for (const raw of [].concat(...L.voice[v][k])) check('秦岳', v + k, raw, 0); for (const n in L.OWN) if (!L.of(n)) o.extra.push(n);
+    o.quiet = /「[^「」]{7,}」/.test(JSON.stringify(L.OWN.寧不語)); o.g = ['秦芷', '柳青霜', '陸紅纓', '靜音', '阿菱'].every(B.she) && !['阿苓', '秦岳', '阿順', '覺明'].some(B.she); return o; });
+  C(!w.lack.length, '每個人都有自己的話', w.lack); C(!w.extra.length, '沒有寫給不存在的人', w.extra); C(!w.dup.length, '沒有兩個人說同一句話', w.dup); C(!w.she.length && w.g, '他她沒有用錯', w.she); C(!w.long.length, '手機放得下', w.long); C(!w.left.length, '沒有漏換的字', w.left); C(!w.thin.length, '沒有敷衍的一句', w.thin); C(!w.wine.length, '孩子的話裡沒有酒', w.wine); C(!w.item.length, '每一樣都是遊戲裡的東西', w.item); C(!w.quiet, '寧不語不開口'); console.log('  台詞 ' + w.n + ' 段，最長 ' + w.max + ' 字（' + w.at + '）');
   C(!r.miss.length, '表上的東西都找得到', r.miss); C(!r.bad.length, '每一列都說得通', r.bad); C(!r.lack.length, '名冊上每個人都有喜好', r.lack); C(r.town.length < 1, '煙雨鎮每個人都有喜好', r.town); C(r.main === 24, '主要人物二十四位', r.main); C(r.alco.every(x => x === 'no'), '孩子不收酒', r.alco); console.log('  ' + r.n + ' 人');
 }
 if (on('rules')) {
@@ -92,9 +102,10 @@ if (on('talk')) {
     const o = {}, R = XX.ren, mk = (id, name, c) => ({ id, seal: name[0], name, title: '', text: '', choices: c.map(l => ({ label: l, act: () => null })) }), see = d => XX.renPeople.dress(d).choices.map(c => c.label); R.reset();
     for (const n of ['沈嬸', '雲裳', '墨長老', '方老', '慕容凌霄', '趙小安', '周執事', '玄松長老']) o[n] = see(mk('ch1', n, ['問問近況', '告辭'])); o.chat = R.get('沈嬸'); see(mk('ch1', '沈嬸', ['問問近況', '告辭'])); o.chat2 = R.get('沈嬸');
     o.story = see(mk('ch1', '雲裳', ['……'])); o.saga = see(mk('saga', '雲裳', ['答應', '告辭'])); o.nobody = see(mk('ch1', '路人甲', ['告辭'])); o.master = ['yunlan', 'xuanshuang', 'chiyang'].map(k => { const d = XX.shifu.dialog(k); return d ? see(d) : null; });
+    R.reset(); o.res = ['老乞婆', '孟獵戶', '狐女', '老兵', '田老漢'].map(n => { XX.__t.d = null; XX.saga.talkTo(n); const d = XX.__t.d; return [n, d && d.id, d ? see(Object.assign({}, d, { choices: d.choices.filter(c => !c.rn) })) : null]; });
     o.pos = o['沈嬸'].indexOf('送禮') < o['沈嬸'].indexOf('告辭'); R.reset(); return o;
   });
-  for (const n of ['沈嬸', '雲裳', '墨長老', '方老', '慕容凌霄', '趙小安', '周執事', '玄松長老']) C(r[n].filter(x => x === '送禮').length === 1, n + ' 的對話裡有送禮', r[n]); C(r.pos, '送禮排在告辭前面'); C(r.chat === 1 && r.chat2 === 1, '打招呼一天算一次', [r.chat, r.chat2]);
+  for (const n of ['沈嬸', '雲裳', '墨長老', '方老', '慕容凌霄', '趙小安', '周執事', '玄松長老']) C(r[n].filter(x => x === '送禮').length === 1, n + ' 的對話裡有送禮', r[n]); C(r.res.every(x => x[2] && x[2].filter(l => l === '送禮').length === 1), '常駐的人平日閒話也能送禮', r.res); C(r.pos, '送禮排在告辭前面'); C(r.chat === 1 && r.chat2 === 1, '打招呼一天算一次', [r.chat, r.chat2]);
   C(!r.story.includes('送禮') && !r.saga.includes('送禮') && !r.nobody.includes('送禮'), '劇情裡、路人不插話', r); C(r.master.every(x => !x || !x.some(l => /告辭|告退/.test(l)) || x.includes('送禮')), '師父與峰主也收禮', r.master);
 }
 if (on('child')) {

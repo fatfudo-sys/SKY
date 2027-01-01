@@ -6,8 +6,9 @@ const tryq = (f, d) => { try { const v = f(); return v == null ? d : v; } catch 
 const PAGE = 7, WORTH = 400;      // 一頁幾樣；值這麼多文以上的先問一次
 const LAB = { love: '愛', like: '喜', bad: '不喜', worst: '很討厭' }, ORDER = { love: 0, like: 1, q: 2, '': 3, bad: 4, worst: 5 }, GIVE = { love: 4, like: 3, '': 1 }, TAKE = { bad: 3, worst: 5 };
 const PE = n => XX.people && XX.people.of(n), look = n => tryq(() => PE(n).look, '') || tryq(() => XX.saga.dsl.look[n][1], '') || tryq(() => XX.world.town.npcs.find(r => r.name === n).look, '') || '';
-const she = n => R.idOf(R.key(n)) === 'bond' ? !!tryq(() => XX.bond.female(), false) : /woman|girl|crone/.test(String(look(n))) || /[娘嬸嫂婆妞]|姑娘|仙子/.test(n);
-const voice = n => { const q = L.of(n); return L.voice[(q && q.v) || 'w'] || L.voice.w; }, sayOf = (n, k) => { const q = L.of(n), o = q && q.say || L.OWN && L.OWN[n]; if (o && o[k]) return o[k]; const v = voice(n)[k]; return Array.isArray(v) ? pick(v) : v || '「……」'; };
+const she = n => R.idOf(R.key(n)) === 'bond' ? !!tryq(() => XX.bond.female(), false) : /woman|girl|crone/.test(String(look(n))) || /[娘嬸嫂婆妞]|姑娘|仙子/.test(n) || !!(L.SHE && L.SHE.has(n));
+const voice = n => { const q = L.of(n); return L.voice[(q && q.v) || 'w'] || L.voice.w; }, sayOf = (n, k, i) => { const q = L.of(n), m = q && q.say, o = m || L.OWN[shown(n)]; if (o && o[k] && (m || k !== 'like' || o.quiet || q.own.includes(i))) return o[k];      // 名冊併進來的喜好不在表上，自己的話不一定配得上，改用口吻
+  const v = voice(n)[k]; return Array.isArray(v) ? pick(v) : v || '「……」'; };
 const fill = (n, t) => { const p = she(n) ? '她' : '他'; let s = String(t).split('{彼}').join(p).split('{T}').join(p); return XX.hero && XX.hero.fmt ? XX.hero.fmt(s) : s; };
 const shown = k => R.name(R.key(k)), sect = n => tryq(() => XX.people.titleOf(n), '') || tryq(() => XX.saga.dsl.look[n][0], '') || '';
 const titleOf = n => { const k = R.key(n); return (/^bond/.test(k) ? R.kid() ? '玩伴' : '青梅竹馬' : sect(shown(n))) + '・' + R.stage(R.get(n)) + ' ' + R.get(n); };
@@ -50,10 +51,10 @@ function give(n, i, back) {
   const t = L.taste(n, i), r = R.rec(n, 1); if (t === 'no' || left(n) < 1 || !TL.take(i, 1)) return gift(n, back); let d = 0, say;
   if (t === 'bad' || t === 'worst') {      // 第一次是無心：只扣 1，他說出口，以後都記得。白芷的千足囊第一次不扣
     const knew = known(n).bad[i], hun = !knew && i === 'tr_34' && sayOf0(n, 'hun'); learn(n, i, true); R.act(n, 'gift', 0); d = hun ? 0 : R.bad(n, knew ? TAKE[t] : 1); say = hun || sayOf(n, knew ? t === 'worst' && sayOf0(n, 'worst') ? 'worst' : 'bad' : 'oops');
-  } else { const same = r.l === i; if (!known(n).like[i]) learn(n, i); d = R.act(n, 'gift', GIVE[t], { half: same }); say = sayOf(n, t || 'ok'); if (same && t) say += '\n（同樣的東西連著送，情分淡了些。）'; if (t) tryq(() => XX.fine.gesture(R.idOf(R.key(n)) === 'bond' && XX.bond.female() ? 'bondf' : R.idOf(R.key(n)))); }
+  } else { const same = r.l === i; if (!known(n).like[i]) learn(n, i); d = R.act(n, 'gift', GIVE[t], { half: same }); say = sayOf(n, t || 'ok', i); if (same && t) say += '\n（同樣的東西連著送，情分淡了些。）'; if (t) tryq(() => XX.fine.gesture(R.idOf(R.key(n)) === 'bond' && XX.bond.female() ? 'bondf' : R.idOf(R.key(n)))); }
   r.l = i; R.save(); XX.emit('renGift', shown(n), i, t, d); XX.emit('peopleGift', shown(n), i);
   const rep = PE(n) && XX.people.reply ? tryq(() => XX.people.reply(PE(n)), []) : [];
-  return D(n, say + '\n\n' + (d > 0 ? '親密度 +' + d : d < 0 ? '親密度 ' + String(d).replace('-', '−') : t === 'bad' || t === 'worst' ? '' : full(n)), rep.concat([go('再送一樣', () => gift(n, back), { disabled: left(n) < 1, reason: '今天送過兩次了' }), go('說別的', back, { pri: !rep.length }), bye]));
+  return D(n, String(say).split('{物}').join(iname(i)) + '\n\n' + (d > 0 ? '親密度 +' + d : d < 0 ? '親密度 ' + String(d).replace('-', '−') : t === 'bad' || t === 'worst' ? '' : full(n)), rep.concat([go('再送一樣', () => gift(n, back), { disabled: left(n) < 1, reason: '今天送過兩次了' }), go('說別的', back, { pri: !rep.length }), bye]));
 }
 const sayOf0 = (n, k) => { const q = L.of(n); return q && q.say && q.say[k] || ''; };
 /** 沒有加分時說明白是為什麼 */
@@ -64,7 +65,10 @@ function full(n) { const g = R.gate(n), a = R.get(n); return g ? g.heart ? '（'
 // =====================================================================================================
 const cand = k => { const id = R.idOf(k); return !!id && !R.kid() && !!XX.daolv; };
 const heard = (k, i) => ((R.rec(k) || {}).h | 0) > i || /^bond/.test(k);
-function acts(n) { const q = L.of(n), s = q && q.say && q.say.with || L.OWN && L.OWN[shown(n)] && L.OWN[shown(n)].with; if (s) return s; const v = voice(n).with, dO = q && q.do.length ? q.do : ['坐一會兒']; return v.map((t, i) => ['一起' + dO[i % dO.length], t]); }
+function acts(n) {      // 主要人物有寫好的三段；其餘的人先用自己的那一段，後面的門用口吻（同一個人固定是同一段，不同的人錯開）
+  const q = L.of(n); if (q && q.say && q.say.with) return q.say.with; const m = shown(n), own = (L.OWN[m] || {}).with || [], dO = q && q.do.length ? q.do : ['坐一會兒']; let h = 0; for (const c of m) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return voice(n).with.map((t, i) => own[i] || ['一起' + dO[i % dO.length], t[(h >>> (i * 3)) % t.length]]);
+}
 const label = t => t.replace(/^(一起|陪|同)?/, m => (m === '一起' ? '〔一起〕' : '〔一起〕' + m));
 /** 現在該不該出現這一項：{ i, t, text } 或 null */
 function due(n) { const k = R.key(n), g = R.gate(n); if (!g) return null; const c = cand(k), A = acts(n), did = ((R.rec(n) || {}).k || []).includes('with'); if (c ? !(g.ways && !did) : !(g.heart || g.ways && !did)) return null; const a = A[Math.min(g.i, A.length - 1)]; return { i: g.i, t: a[0], text: a[1] }; }
@@ -93,7 +97,7 @@ function dress(d) {
   const n = d && d.name, lover = d && (d.id === 'daolv' || (d.choices || []).some(c => c && (c.dl || c.rn)));
   if (n && L.of(n) && XX.state !== 'title' && Array.isArray(d.choices)) {
     if (d.id === 'ppl') chatted(n);
-    else if (!DENY.test(d.id || '') && !lover && (d.choices.some(c => c && (c.leave || /^(告辭|離開|告退|明白|改日)/.test(c.label || ''))) || inv && inv.has(d.id)) && !d.choices.some(c => c && /^(……|記下)$/.test(c.label || ''))) {
+    else if ((d.res || !DENY.test(d.id || '')) && !lover && (d.choices.some(c => c && (c.leave || /^(告辭|離開|告退|明白|改日)/.test(c.label || ''))) || inv && inv.has(d.id)) && !d.choices.some(c => c && /^(……|記下)$/.test(c.label || ''))) {
       chatted(n); const t = R.dayNo(); if (TALK[n] !== t) { TALK[n] = t; if (R.spare(n, 'chat') > 0) R.act(n, 'chat'); } const at = d.choices.findIndex(c => c && (c.leave || /^(告辭|離開|告退)/.test(c.label || ''))), add = rows(n, () => d); d.choices.splice(at < 0 ? d.choices.length : at, 0, ...add);
     } else if (lover) chatted(n);
   }

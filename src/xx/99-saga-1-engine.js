@@ -348,7 +348,7 @@ function talkTo(n) {                             // residents and people of the 
   const nm = who(n).name, m = menuFor(n), r = RES[nm];
   if (m.length === 1 && !r) return talk(m[0].act());
   const z = Z(), L0 = (r && say(r.idle)) || ['……'], i = (z['i_' + nm] | 0) % L0.length; z['i_' + nm] = i + 1;
-  return talk(dlg(nm, L0[i], m.concat([leave])));
+  return talk(Object.assign(dlg(nm, L0[i], m.concat([leave])), { res: r ? 1 : 0 }));      // res：平日閒話，不是劇情，可以送禮（99-zr-ren-3-gift.js）
 }
 // people of other modules: their own dialog gets the quest first (「先談別的」 leads back to it)
 if (XX.ui && typeof XX.ui.talk === 'function') {
