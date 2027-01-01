@@ -787,7 +787,7 @@ body.touch #xhQuest.going{border-radius:15px!important;box-shadow:inset 0 0 0 1p
 #xhTalk .tk-ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;overflow-y:auto}
 #xhTalk .tk-ch .xh-btn{letter-spacing:.12em;text-indent:0;padding:7px 14px 7px 10px;font-size:14.5px;min-height:38px;justify-content:flex-start;flex:1 1 200px;max-width:100%;text-align:left}
 #xhTalk .tk-ch .xh-btn .k{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;font:700 11px/1 ${SERIF};color:#fff3da;background:#5a4130;border-radius:2px;letter-spacing:0}
-#xhTalk .tk-ch .xh-btn .p{margin-left:auto;font-size:12.5px;color:#7a5a24;letter-spacing:.04em;white-space:nowrap}
+#xhTalk .tk-ch .xh-btn .p{margin-left:auto;font-size:12.5px;color:#7a5a24;letter-spacing:.04em;white-space:nowrap}#xhTalk .tk-ch .xh-btn.pri .p{color:#ffe3a8}
 #xhTalk .tk-ch .xh-btn:hover .p{color:#ecd391}
 #xhTalk .tk-ch .xh-btn.dis{opacity:.5;cursor:default}
 #xhTalk .tk-ch .xh-btn.dis:hover{background:rgba(255,255,255,.28);color:var(--ink)}
@@ -1332,7 +1332,7 @@ const QM_ITEMS = [
   ['qz',     '州', '青州',     'N',   () => { if (XX.ch2World && XX.ch2World.openMap) XX.ch2World.openMap(); else openModal('map'); }],
   ['boat',   '舟', '飛舟',     '',    () => { if (XX.boat && XX.boat.have) XX.boat.openPanel('view'); }],      // 有了自己的飛舟才出現（99-s-boat-*.js）
   ['callBoat', '召', '召舟',   'T',   () => { if (XX.boat) XX.boat.call(); }],
-  ['love',   '緣', '情緣譜',   '',    () => { if (XX.daolv && XX.daolv.open) XX.daolv.open(); }],
+  ['love',   '緣', '人緣冊',   '',    () => { if (XX.renBook) XX.renBook.open(); }],
   ['tower',  '塔', '修練塔',   '',    () => { if (XX.tower && XX.tower.open) XX.tower.open(); }],
   ['core',   '核', '妖核',     '',    () => { stove(() => XX.yaohe && XX.yaohe.open && XX.yaohe.open()); }],
   ['home',   '家', '佈置',     '',    () => { if (XX.home) XX.home.place.open(); }],      // 在自己家裡才出現（99-rn-home-3-ui.js）
@@ -1371,7 +1371,6 @@ function qmVis() {
   if (QM_BTNS.goHome) QM_BTNS.goHome.style.display = XX.home && XX.home.canGoHome && XX.home.canGoHome() ? '' : 'none';
   for (const k of ['boat', 'callBoat']) if (QM_BTNS[k]) QM_BTNS[k].style.display = XX.boat && XX.boat.have && !(k === 'callBoat' && XX.boat.aboard) ? '' : 'none';
   if (QM_BTNS.beast) QM_BTNS.beast.style.display = XX.home && XX.home.beast && XX.home.beast.known && XX.home.beast.known() ? '' : 'none';
-  if (QM_BTNS.love) QM_BTNS.love.style.display = !XX.romance || XX.romance.heroOk() ? '' : 'none';      // 主角是幼年時沒有情緣譜
   if (QM_BTNS.gm) QM_BTNS.gm.style.display = XX.gm && XX.gm.is() ? '' : 'none';
 }
 // 收進別的面板裡的磚：還在（快捷鍵與手把照舊按得到），只是不在選單上。XX.hud.qm(id) 給那些面板的按鈕用

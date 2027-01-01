@@ -1,6 +1,6 @@
 // 99-rw-tian-1-table.js — 天階的飯桌：望虹樓的秦娘子教「雲夢團圓席」，在家開席請客。
 //   · 灶房五級、會做靈芝素宴或青蓮羹之後，秦娘子才肯教（一次，不收錢）。
-//   · 家裡有客人時，客人的選項裡多「開席請客」：用掉一份團圓席，在場的客人每位交情 +3，自己也吃到；同住的道侶一起坐下，算今天一起吃過飯。每個遊戲日一席。
+//   · 家裡有客人時，客人的選項裡多「開席請客」：用掉一份團圓席，在場的客人每位算一起吃過飯（親密度照 53-ren.js 的 feast，越熟加得越少），自己也吃到；同住的道侶一起坐下，算今天一起吃過飯。每個遊戲日一席。
 //   XX.home.feast：ok()、serve()
 (() => {
 'use strict';
@@ -14,9 +14,9 @@ C.innTeach = function (ch, dlg, back) {
 };
 const FT = H.feast = { ok: () => TL().has(ID) > 0 && H.data('cook').feast !== day() && V.list.some(g => g.st !== 'go') };
 FT.serve = function () {
-  if (!FT.ok()) return null; const L = V.list.filter(g => g.st !== 'go'); if (!C.eat(ID)) return null; H.data('cook').feast = day(); for (const g of L) { tryq(() => XX.saga.addBond(g.p.name, 3)); g.tea = 1; } const M = H.mate, live = M && M.act && M.living(); if (live && M.data().meal !== day()) { M.data().meal = day(); XX.daolv.addAff(M.id(), 2); XX.emit('mateMeal', M.id()); } H.save(true); XX.emit('homeFeast', L.length); return { n: L.length, mate: live ? M.name() : '' };
+  if (!FT.ok()) return null; const L = V.list.filter(g => g.st !== 'go'); if (!C.eat(ID)) return null; H.data('cook').feast = day(); let up = 0; for (const g of L) { if (tryq(() => XX.saga.addBond(g.p.name, null, 'feast')) > 0) up++; g.tea = 1; } const M = H.mate, live = M && M.act && M.living(); if (live && M.data().meal !== day()) { M.data().meal = day(); XX.daolv.addAff(M.id(), null, 'feast'); XX.emit('mateMeal', M.id()); } H.save(true); XX.emit('homeFeast', L.length); return { n: L.length, up, mate: live ? M.name() : '' };
 };
 if (Array.isArray(XX.EVENTS)) XX.EVENTS.push('homeFeast');
 const W = { 沈嬸: '「這麼一大桌！」沈嬸先替每個人都盛了飯，最後才坐下，「我數過了，一個都沒少。」', 許大娘: '「好啊！這菜我認得，是我家那塊地的脾氣！」許大娘的筷子快得看不見。', 蘇清荷: '蘇清荷每樣都嘗了一小口，眼睛越來越彎。「都好。連鹽都放對了。」她很羨慕地說。', 林岫: '林岫坐在最靠邊的位子，被大家一人一筷，碗堆成了小山。「……太多了。」她沒有放下碗。', 田七: '「我可以每樣都吃嗎？」田七小聲問。所有人都說可以。他低頭扒飯，很久沒有抬頭。', 梅婆婆: '「我吃得慢，你們別等我。」梅婆婆說。結果每個人都放慢了筷子。', 柳拂衣: '柳拂衣把米粒排在欄杆上，雀兒站成一排。「牠們也算一桌。」', 墨長老: '「老夫吃過三次團圓席。」墨長老慢慢地說，「第一次，是師父還在的時候。」他舉起杯子，「這是第四次。好。」' };
-V.extra = function (g, c, menu) { if (!TL().has(ID) || !C.taught(ID)) return; const did = H.data('cook').feast === day(); c.push({ label: '開席請客', pri: !did, disabled: did, reason: did ? '今天開過席了' : '', note: did ? '' : '每位客人交情 +3', act: () => { const n = V.list.length, r = FT.serve(); if (!r) return menu(g, '「……」'); void n; return menu(g, (W[g.p.name] || '「好豐盛的一桌！」') + '\n（' + r.n + ' 位客人' + (r.mate ? '和' + r.mate : '') + '一起坐下，交情更深了。）'); } }); };
+V.extra = function (g, c, menu) { if (!TL().has(ID) || !C.taught(ID)) return; const did = H.data('cook').feast === day(); c.push({ label: '開席請客', pri: !did, disabled: did, reason: did ? '今天開過席了' : '', note: did ? '' : '和每位客人一起吃飯', act: () => { const n = V.list.length, r = FT.serve(); if (!r) return menu(g, '「……」'); void n; return menu(g, (W[g.p.name] || '「好豐盛的一桌！」') + '\n（' + r.n + ' 位客人' + (r.mate ? '和' + r.mate : '') + '一起坐下' + (r.up ? '，交情更深了' : '，吃得很飽') + '。）'); } }); };
 })();

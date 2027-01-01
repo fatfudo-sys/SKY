@@ -20,7 +20,7 @@ function box(data, w = {}) {
     ui: { toast: t => toasts.push(t), banner() {}, talk: d => { talks.push(d); return d; }, fade: (ms, f) => f(), floatText() {}, quest: { add() {} }, menu: any() }, heroBody: { setLook() {} } };
   XX.heroIsChild = () => { const q = XX.hero && XX.hero.get(); return /Child$/.test((q && q.look && q.look.form) || ''); };
   const c = vm.createContext({ window: { XX, HERO }, HERO, S: { player: { x: 0, y: 0, z: 0, yaw: 0 } }, console, setTimeout: () => 0, setInterval: () => 0, document: any(), localStorage: any(), performance, Math, Date, JSON, Object, Map, innerWidth: 1280, innerHeight: 800, addEventListener() {} }), run = f => vm.runInContext('(()=>{' + read('src/xx/' + f + '.js') + '\n})()', c, { filename: f });
-  for (const f of ['51-hero-gear', '52-hero', '53-romance', '81-creator-data', '98-bond', '99-daolv', '99-dl-lovers']) run(f); return { XX, save, talks, toasts, events, figs, ticks, tick: () => ticks.forEach(f => f(1)) };
+  for (const f of ['51-hero-gear', '52-hero', '53-romance', '53-ren', '81-creator-data', '98-bond', '99-daolv', '99-dl-lovers']) run(f); return { XX, save, talks, toasts, events, figs, ticks, tick: () => ticks.forEach(f => f(1)) };
 }
 const hero = (form, addr) => ({ v: 1, made: 'creator', t: 1, dna: null, look: form ? { form } : null, rpg: { sur: '沈', given: '清瑤', addr }, granted: 1 }), BD = (sex, o) => ({ v: 1, ...(sex === 'f' ? { sex } : null), sur: '顧', giv: sex === 'f' ? '晚晴' : '雲起', aff: 0, beat: 0, act: null, done: {}, choice: null, cd: 0, wins: 0, met: 0, prac: 0, note: 0, ...o });
 
@@ -29,11 +29,11 @@ sec('一、名單、年紀、總閘');
   const g = box({ hero: hero('mYouth', 'm') }), Q = g.XX.romance; ok(IDS.every(i => LY.PEOPLE[i] && LY.FORMS['p_' + i]), '八個人都有自己的身體');
   for (const id of IDS) { const p = LY.PEOPLE[id], w = Q.who[id === 'bondf' ? 'bond' : id]; ok(p.age >= 20 && w.age === p.age, id + ' 成年，兩處年紀一致', [p.age, w.age]); ok(/Youth|Adult/.test(p.base), id + ' 用成人的骨架', p.base); }
   for (const x of ['xiaoan', '雲裳', '慕容凌霄', 'yunshang', 'pal', 'palf']) ok(!Q.ok(x), x + ' 不是道侶人選'); ok(IDS.filter(i => i !== 'bondf').every(Q.ok), '成年主角：七條線都可以');
-  const cards = () => { g.talks.length = 0; g.XX.daolv.open(); return g.talks[0]; }; const d = cards(); eq(d.faces.length, 7, '情緣譜七張小像'); ok(d.faces.every(f => f.label && f.act() && f.act().choices.length), '每張都點得開');
-  for (const f of ['mChild', 'fChild']) { const b = box({ hero: hero(f, 'f') }), R = b.XX.romance; ok(IDS.every(i => !R.ok(i)), f + ' 對誰都不行'); b.XX.daolv.open(); ok(!b.talks.length, f + ' 打不開情緣譜'); for (const k of ['daolvDual', 'daolvWed', 'daolvGuard']) b.XX.emit(k, 'lin'); ok(!b.XX.lovers.scene && !b.XX.lovers.ghost && !b.figs.length, f + ' 沒有任何情緣演出'); }
+  const DL = g.XX.daolv; eq(DL.cands.length, 7, '七位道侶人選'); g.XX.bond.state.choice = 'later'; ok(DL.cands.every(c => !DL.unlocked(c.id) || DL.menu(c.id).choices.length), '認識的都點得開');
+  for (const f of ['mChild', 'fChild']) { const b = box({ hero: hero(f, 'f') }), R = b.XX.romance; ok(IDS.every(i => !R.ok(i)), f + ' 對誰都不行'); ok(b.XX.daolv.cands.every(c => !b.XX.daolv.menu(c.id)) && !b.XX.daolv.talk('lin') && !b.talks.length, f + ' 打不開情緣的話題'); for (const k of ['daolvDual', 'daolvWed', 'daolvGuard']) b.XX.emit(k, 'lin'); ok(!b.XX.lovers.scene && !b.XX.lovers.ghost && !b.figs.length, f + ' 沒有任何情緣演出'); }
   // 十七位重要人物：代號、姓名、體格代號，總閘一律不放行；趙小安永遠是孩子
   for (const id of NPC) { const p = LY.PEOPLE[id]; ok(p && LY.FORMS['p_' + id] && p.name === CAST[id][0], id + ' 有自己的身體', p && p.name); for (const x of [id, CAST[id][0], 'p_' + id]) ok(!Q.ok(x) && !Q.who[x], x + ' 不是道侶人選'); ok(id === 'zhao' ? p.age === 14 && p.base === 'mChild' && LY.FORMS.p_zhao.stage === 'child' : p.age >= 20 && LY.FORMS['p_' + id].stage !== 'child', id + ' 年紀與身體相符', [p.age, p.base]); }
-  ok(Q.who.xiaoan && Q.who.xiaoan.love === false && Q.who.xiaoan.age === 14, '趙小安在總閘上明寫著不是對象'); ok(!/雲裳|慕容凌霄|趙小安/.test(read('src/xx/99-daolv.js')), '情緣譜裡沒有他們');
+  ok(Q.who.xiaoan && Q.who.xiaoan.love === false && Q.who.xiaoan.age === 14, '趙小安在總閘上明寫著不是對象'); ok(!/雲裳|慕容凌霄|趙小安/.test(read('src/xx/99-daolv.js')), '道侶人選裡沒有他們');
 }
 sec('二、一個人只有一個身體');
 {
@@ -79,7 +79,7 @@ for (const sex of ['m', 'f']) for (const [form, addr] of [['mYouth', 'm'], [null
   for (let i = 0; i < 12; i++) { w.main = i < 6 ? 9 : 99; w.joined = i > 6; B.debugBeat(i); g.tick(); g.talks.length = 0; for (let r = 0; r < 8; r++) B.talk(); const d = g.talks[0]; ok(!!d, id + ' 第 ' + (i + 1) + ' 段說得了話'); for (const t of g.talks) walk(t, 0); for (const f of g.figs) ok(kid ? /(boy|kid)/.test(f.look) : !/(boy|kid)/.test(f.look) && /young/.test(f.look), id + ' 身體的年紀對', f.look); ok(g.figs.length <= 1, id + ' 只有一個身體', g.figs.length); }
   if (B.pals) for (const k in B.pals) lines.push(...(kid ? B.pals[k].map(t => t.replace(/\{T\}/g, sex === 'f' ? '她' : '他').replace(/\{(哥|you|大俠)\}/g, '')) : [])); const all = lines.join('\n'); ok(lines.length > 40, id + ' 走到的話夠多', lines.length);
   ok(!/\{[^\s}]*\}/.test(all), id + ' 沒有漏換的標記', (/.{0,12}\{[^\s}]*\}.{0,8}/.exec(all) || [])[0]); ok(!(sex === 'f' ? /他(?!們)/ : /她/).test(all.replace(/她/g, sex === 'f' ? '' : '她')), id + ' 代稱對', (/.{0,14}[他她].{0,10}/.exec(all) || [])[0]);
-  if (kid) ok(!/喜歡你|情緣|情誼|心意|道侶|❤|♡|擁|青梅竹馬|知己|傾心/.test(all), id + ' 只有友情', (/.{0,12}(喜歡你|情緣|情誼|心意|道侶|❤|♡|擁|青梅竹馬|知己|傾心).{0,8}/.exec(all) || [])[0]); else ok(/情誼/.test(all) && /喜歡你/.test(all), id + ' 告白在摘星樓');
+  if (kid) ok(!/喜歡你|情緣|情誼|心意|道侶|❤|♡|擁|青梅竹馬|知己|傾心/.test(all), id + ' 只有友情', (/.{0,12}(喜歡你|情緣|情誼|心意|道侶|❤|♡|擁|青梅竹馬|知己|傾心).{0,8}/.exec(all) || [])[0]); else ok(/親密度/.test(all) && /喜歡你/.test(all), id + ' 告白在摘星樓');
   if (kid) { ok(B.state.aff === 0 && !B.state.choice && B.state.beat === 0, id + ' 不動情緣的進度', B.state); ok(B.state.kid && B.state.kid.beat > 0, id + ' 玩伴線自己記'); }
 }
 { // 台詞本身

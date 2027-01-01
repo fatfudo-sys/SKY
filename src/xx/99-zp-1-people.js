@@ -2,7 +2,7 @@
 //   每個人有自己的外貌（46 figKit 依名字生成）、台詞與本事；名冊在 99-zp-2-cast.js，相關故事在 99-zp-3-tales.js。
 //   本事（svc）：chat 閒聊・gift 送禮・shop 買・buy 收購・swap 以物易物・heal 療傷・buff 款待・teach 指點・duel 比試（可下注）・dan 比煉丹・
 //     forge 比煉器・game 小賭（猜拳 rps／投壺 pot／燈謎 riddle）・er 小差事（送信、找材料、除妖、尋物、代煉）・pal 邀約同行
-//   交情記在 saga.bond（與同門情誼共用），每日次數與冷卻記在 yunmeng.save.v1 → people。
+//   親密度在 53-ren.js；每日次數與冷卻記在 yunmeng.save.v1 → people。
 //   API XX.people { add, list, of(name), open(name), titleOf, townTalk, journal, click, state }
 const XX = window.XX; if (!XX || !XX.game || !XX.saga || !XX.townLife) return;
 const G = XX.saga, TL = XX.townLife, C = XX.combat, PL = XX.player, ES = XX.enemySys, P = S.player, RL = XX.route && XX.route.life, QM = XX.qingming;
@@ -44,7 +44,7 @@ function posOf(n) {
   if (n.city) { const p = G.place(n.city), a = hash(n.name) % 7 * .9; const q = n.off ? { x: p.x + n.off[0], z: p.z + n.off[1] } : { x: p.x + Math.cos(a) * 2.6, z: p.z + Math.sin(a) * 2.6 }; q.y = XX.groundY(q.x, q.z, p.y + 3); if (Math.abs(q.y - p.y) > 1.6 || !n.off && (G.blockers || []).some(f => f(q.x, q.z))) { q.x = p.x; q.z = p.z; q.y = p.y; } if (p.up) q.up = true; return (n.pos = q); }
   return (n.pos = { x: n.at[0], z: n.at[1], y: XX.groundY(n.at[0], n.at[1], 400), up: true });
 }
-const bond = n => G.bond(n.name), BT = v => v >= 75 ? '莫逆之交' : v >= 45 ? '知交' : v >= 20 ? '熟識' : v > 0 ? '點頭之交' : '初識';
+const bond = n => G.bond(n.name), BT = XX.ren.stage, ren = n => XX.ren.get(n.name);      // 親密度在 53-ren.js；bond() 最多 100，給折扣、比重用
 const money = n => (n.cash ? { u: '文', have: () => TL.coins(), add: v => TL.addCoins(v, 'people') } : { u: '靈石', have: () => PL.stones | 0, add: v => C.addStones(v) });
 const off = n => 1 - Math.min(.2, bond(n) * .0025);                 // 交情越深越便宜（最多八折）
 const exp = k => { const g = G.apply({ exp: k }); return g; };
@@ -72,11 +72,11 @@ function menu(n, first) {
   if (n.game) add_({ rps: '猜拳', pot: '投壺', riddle: '猜謎' }[n.game], () => game(n), { note: '小賭' });
   if (n.pal) add_('邀你同行打怪', () => pal(n), { disabled: v < 10, reason: '交情還淺（需 10）' });
   if (n.more) { try { n.more(add_, n); } catch (e) { XX.logErr('people.more', e); } }   // 個人專屬的選項（99-zp-4-realms.js）
-  add_('送點東西', () => gift(n), { note: BT(v) + ' ' + v });
+  if (XX.renPeople) for (const c of XX.renPeople.rows(n.name, () => menu(n))) ch.push(c);
   add_('閒聊', () => { chat(n); return menu(n, line(n)); });
   ch.push(bye); return D(n, o, ch);
 }
-function chat(n) { if (used('c' + n.id) < 2) { use('c' + n.id); G.addBond(n.name, 1); } }
+function chat(n) { if (used('c' + n.id) < 2) { use('c' + n.id); G.addBond(n.name, null, 'chat'); } }
 function open(name) { const n = BY[name]; if (!n) return false; XX.emit('peopleTalk', name); chat(n); try { return XX.ui.talk(menu(n, line(n))); } catch (e) { XX.logErr('people.talk', e); return false; } }
 
 // ---- 買賣與交換
@@ -84,11 +84,11 @@ const offer = (n, id, pr) => XX.prices.offer(id, pr, 2 - off(n), n.cash), payCoi
 function shop(n) {
   const M = money(n), k = off(n), ch = [];
   for (const [id, pr] of n.shop || []) { const c = Math.max(1, Math.round(pr * k)); ch.push({ label: '買' + iname(id), note: c + ' ' + M.u + '・有 ' + has(id), disabled: M.have() < c, reason: M.u + '不足', act: () => { if (M.have() < c) return shop(n); M.add(-c); TL.give(id, 1); toast('買下' + iname(id)); return shop(n); } }); }
-  for (const [id, pr, max] of n.buy || []) { const left = (max || 10) - used('b' + n.id + id), { p: c, u } = offer(n, id, pr), q = Math.min(left, has(id)); ch.push({ label: '賣' + iname(id) + (q > 1 ? ' ×' + q : ''), note: '每個 ' + c + ' ' + u + '・今日還收 ' + Math.max(0, left), disabled: q < 1, reason: left < 1 ? '今日收夠了' : '你沒有', act: () => { if (!TL.take(id, q)) return shop(n); (u === '文' ? TL.addCoins(c * q, 'people') : C.addStones(c * q)); use('b' + n.id + id, q); G.addBond(n.name, 1); toast('賣出' + iname(id) + ' ×' + q + '，得 ' + c * q + ' ' + u); return shop(n); } }); }
+  for (const [id, pr, max] of n.buy || []) { const left = (max || 10) - used('b' + n.id + id), { p: c, u } = offer(n, id, pr), q = Math.min(left, has(id)); ch.push({ label: '賣' + iname(id) + (q > 1 ? ' ×' + q : ''), note: '每個 ' + c + ' ' + u + '・今日還收 ' + Math.max(0, left), disabled: q < 1, reason: left < 1 ? '今日收夠了' : '你沒有', act: () => { if (!TL.take(id, q)) return shop(n); (u === '文' ? TL.addCoins(c * q, 'people') : C.addStones(c * q)); use('b' + n.id + id, q); G.addBond(n.name, null, 'trade'); toast('賣出' + iname(id) + ' ×' + q + '，得 ' + c * q + ' ' + u); return shop(n); } }); }
   const mix = !n.cash && payCoin(n); return D(n, (n.shopSay || '「看看要什麼。熟人有熟人的價。」') + (mix ? '\n\n「山下有賣的東西，我照山下的價收，付銅錢。」' : ''), ch.concat([back(n), bye]), '身上 ' + M.have() + ' ' + M.u + (mix ? '、' + TL.coins() + ' 文' : ''), mix);
 }
 function swap(n) {
-  const ch = n.swap.map((s, i) => { const k = 's' + n.id + i, lim = s[4] || 2, left = lim - used(k), ok = has(s[0]) >= s[1]; return { label: iname(s[0]) + ' ×' + s[1] + ' 換 ' + iname(s[2]) + (s[3] > 1 ? ' ×' + s[3] : ''), note: '有 ' + has(s[0]) + '・今日 ' + left + ' 次', disabled: !ok || left < 1, reason: left < 1 ? '今日換完了' : '東西不夠', act: () => { if (!TL.take(s[0], s[1])) return swap(n); TL.give(s[2], s[3]); use(k); G.addBond(n.name, 1); toast('換得' + iname(s[2]) + ' ×' + s[3]); return swap(n); } }; });
+  const ch = n.swap.map((s, i) => { const k = 's' + n.id + i, lim = s[4] || 2, left = lim - used(k), ok = has(s[0]) >= s[1]; return { label: iname(s[0]) + ' ×' + s[1] + ' 換 ' + iname(s[2]) + (s[3] > 1 ? ' ×' + s[3] : ''), note: '有 ' + has(s[0]) + '・今日 ' + left + ' 次', disabled: !ok || left < 1, reason: left < 1 ? '今日換完了' : '東西不夠', act: () => { if (!TL.take(s[0], s[1])) return swap(n); TL.give(s[2], s[3]); use(k); G.addBond(n.name, null, 'trade'); toast('換得' + iname(s[2]) + ' ×' + s[3]); return swap(n); } }; });
   return D(n, n.swapSay || '「錢我不缺，缺的是這幾樣。你有，我們就換。」', ch.concat([back(n), bye]));
 }
 // ---- 療傷、款待、指點、送禮、同行
@@ -99,14 +99,9 @@ function heal(n) {
   toast('氣血、內力全復'); return say(n, n.healSay || '「好了。下次受傷，早點來。」');
 }
 function treat(n) { const M = money(n), c = n.buff[1] | 0; if (M.have() < c) return say(n, '「先欠著？那可不行，我記性不好。」'); if (c) M.add(-c); TL.addBuff(n.buff[0]); const b = TL.buffs[n.buff[0]]; toast(b.name + '：' + b.desc); return say(n, n.buff[3] || '「慢用。」'); }
-function teach(n) { use('t' + n.id); const g = exp(2 + bond(n) / 25); G.addBond(n.name, 2); return say(n, pick(n.teach) + (g.length ? '\n\n' + g.join('、') : '')); }
-function gift(n) {
-  const like = n.like || [], v = bond(n), left = 2 - used('g' + n.id), ch = [];
-  const give = (id, k, good) => { if (!TL.take(id, k)) return gift(n); use('g' + n.id); const a = good ? 9 : 3; G.addBond(n.name, a); XX.emit('peopleGift', n.name, id); return D(n, (good ? n.thanks || '「你怎麼知道我正缺這個？」' : '「有心了。」') + '\n\n交情 +' + a, reply(n).concat([back(n), bye])); };
-  for (const id of like) if (has(id)) ch.push({ label: '送上' + iname(id), note: '投其所好', pri: true, disabled: left < 1, reason: '今日送過了', act: () => give(id, 1, true) });
-  for (const id of ['qingcha', 'herb', 'honeysuckle', 'hareMeat', 'crop_peach', 'pill_12', 'tr_18']) if (has(id) && like.indexOf(id) < 0 && ch.length < 5) ch.push({ label: '送上' + iname(id), disabled: left < 1, reason: '今日送過了', act: () => give(id, 1, false) });
-  return D(n, '交情：' + BT(v) + '（' + v + '/100）\n喜歡：' + (v >= 5 ? like.map(iname).join('、') : '再熟一點就知道了') + '\n交情 30、60、90 時會有回禮；買賣最多打八折。', reply(n).concat(ch, [back(n), bye]));
-}
+function teach(n) { use('t' + n.id); const g = exp(2 + bond(n) / 25); G.addBond(n.name, null, 'teach'); return say(n, pick(n.teach) + (g.length ? '\n\n' + g.join('、') : '')); }
+/** 送禮整頁在 99-zr-ren-3-gift.js */
+function gift(n) { return XX.renPeople ? XX.renPeople.gift(n.name, () => menu(n)) : menu(n); }
 const BACK = [[30, { sect: { mt_sand: 3, pill_12: 2 }, town: { pill_11: 2, ration: 3 }, city: { mt_sand: 3, pill_13: 2 } }], [60, { sect: { mt_spirit: 1, tr_18: 2 }, town: { tr_01: 2, pill_12: 2 }, city: { mt_spirit: 1, tr_19: 1 } }], [90, { sect: { it_27: 2, pill_47: 1, mt_spirit: 2 }, town: { tr_02: 1, it_25: 2 }, city: { yh_drill: 1, mt_spirit: 2 } }]];
 function reply(n) {
   const v = bond(n), out = [];
@@ -116,7 +111,7 @@ function reply(n) {
 function pal(n) {
   const c = Object.keys(G.comp).length;
   if (G.comp[n.name]) return say(n, '「不是正走著嗎？」');
-  return D(n, '「去哪裡打？算我一個。」\n\n同行十分鐘，會自己上前助戰；交情越深，出手越重。', [{ label: '走吧', pri: true, disabled: c >= 2, reason: '同行的人夠多了', act: () => { G.companion(n.name, 10); G.addBond(n.name, 2); toast(n.name + '與你同行（10 分鐘）'); return null; } }, back(n), bye]);
+  return D(n, '「去哪裡打？算我一個。」\n\n同行十分鐘，會自己上前助戰；交情越深，出手越重。', [{ label: '走吧', pri: true, disabled: c >= 2, reason: '同行的人夠多了', act: () => { G.companion(n.name, 10); G.addBond(n.name, null, 'pal'); toast(n.name + '與你同行（10 分鐘）'); return null; } }, back(n), bye]);
 }
 
 // ---- 下注（比試、比煉丹、比煉器共用）：每人一天賭一次（98-today.js 的 bet），贏得的一共最多 PRIZE 靈石。
@@ -142,7 +137,7 @@ function duelDlg(n) {
   const d = duelDef(n), M = money(n), bets = n.duel[2] || [], ch = [];
   const go = (st, item, prize) => { setTimeout(() => {
     const at = n.city ? Object.assign({ r: 20 }, posOf(n)) : null;
-    if (!st || M.have() >= st && !betWhy(n)) { const ok = XX.spar.bout(d, { at, banner: st ? '賭鬥・' + st + ' ' + M.u : '同門比試', win: () => { const o = []; if (prize) { M.add(prize); o.push('彩頭 ' + prize + ' ' + M.u); } if (item) { TL.give(item, 1); o.push('彩頭：' + iname(item)); } SV.w[n.id] = (SV.w[n.id] | 0) + 1; save(); G.addBond(n.name, 3); return o; }, lose: () => { if (st) setTimeout(() => toast('彩頭 ' + st + ' ' + M.u + ' 歸了' + n.name), 2200); G.addBond(n.name, 1); } }); if (ok && st) { M.add(-st); betUse(n); } }
+    if (!st || M.have() >= st && !betWhy(n)) { const ok = XX.spar.bout(d, { at, banner: st ? '賭鬥・' + st + ' ' + M.u : '同門比試', win: () => { const o = []; if (prize) { M.add(prize); o.push('彩頭 ' + prize + ' ' + M.u); } if (item) { TL.give(item, 1); o.push('彩頭：' + iname(item)); } SV.w[n.id] = (SV.w[n.id] | 0) + 1; save(); G.addBond(n.name, null, 'duel'); return o; }, lose: () => { if (st) setTimeout(() => toast('彩頭 ' + st + ' ' + M.u + ' 歸了' + n.name), 2200); G.addBond(n.name, null, 'duel'); } }); if (ok && st) { M.add(-st); betUse(n); } }
   }, 60); return null; };
   ch.push({ label: '點到為止', pri: true, note: '不下注', disabled: XX.spar.busy(), act: () => go(0) });
   ch.push(...betRows(n, bets, bets.find(b => typeof b === 'string'), XX.spar.cooling(d) ? '十分鐘內已比過' : '', go));
@@ -175,7 +170,7 @@ function verdict(n, kind, R) {
   const F = FURN[kind], lv = n[kind], M = money(n), me = Math.round(R.me + 12 + clamp((craftLv(F.k) - lv) * 1.5, -12, R.st ? 0 : 20) + rnd() * 4), he = Math.round(R.st ? 64 + rnd() * 24 : 44 + lv * .9 + rnd() * 16), win = me >= he, o = [];
   try { const x = XX.craft.addXp(F.k, win ? 18 + lv * 2 : 8 + lv); o.push(F.t + '熟練度 +' + ((x && x.gain) || 0)); } catch (e) { /* craft */ }
   if (win) { if (R.prize) { M.add(R.prize); o.push(R.prize + ' ' + M.u); } if (R.item) { TL.give(R.item, 1); o.push(iname(R.item)); } if (!used('kw' + n.id)) { use('kw' + n.id); TL.give(F.it, 1); o.push(iname(F.it)); } if (!SV.w[n.id + kind]) { const pg = kind === 'dan' ? 'dan_page' : 'qi_page'; TL.give(pg, 2); o.push(iname(pg) + ' ×2（心得抄本）'); } SV.w[n.id + kind] = (SV.w[n.id + kind] | 0) + 1; save(); }
-  G.addBond(n.name, win ? 3 : 2); XX.emit('peopleContest', n.name, kind, win);
+  G.addBond(n.name, null, 'contest'); XX.emit('peopleContest', n.name, kind, win);
   return D(n, R.log + '\n\n你：' + QN(me) + '（' + me + '）　' + n.name + '：' + QN(he) + '（' + he + '）\n' + (win ? (n.conYl || '「……這一爐，是你的好。我服。」') : (n.conWin || '「火候這東西，急不來。再來。」')) + '\n\n獲得：' + o.join('、') + (R.st && !win ? '\n失去彩頭 ' + R.st + ' ' + M.u : ''), [back(n), bye]);
 }
 
@@ -184,12 +179,12 @@ const RID = [['千條線，萬條線，掉進河裡看不見。', ['雨', '柳',
   ['看著像座山，走近不是山，刮風它會走，下雨它先到。', ['雲', '船', '樹'], 0], ['越洗越髒，不洗能喝。', ['水', '茶碗', '抹布'], 0], ['兩人土上坐。（打一字）', ['坐', '丘', '從'], 0], ['有頭無頸，有眼無眉，無腳能走，有翅難飛。', ['魚', '蛇', '蟬'], 0], ['獨木造高樓，沒瓦沒磚頭，人在水下走，水在人上流。', ['傘', '橋', '水車'], 0], ['身穿綠衣裳，肚裡水汪汪，生的兒子多，個個黑臉膛。', ['西瓜', '蓮蓬', '青蛙'], 0], ['日落香殘，洗去凡心一點。（打一字）', ['禿', '秋', '香'], 0]];
 function game(n, note) {
   const M = money(n), b = n.cash ? 5 : 15, prize = n.cash ? 10 : 15, TD = XX.today, left = 5 - used('m' + n.id), pay = v => { M.add(v); };
-  const end = (t, win) => { use('m' + n.id); if (win) G.addBond(n.name, 1); return game(n, t + (win > 0 ? '\n贏得 ' + b * win + ' ' + M.u : win < 0 ? '\n輸了 ' + b + ' ' + M.u : '')); };
+  const end = (t, win) => { use('m' + n.id); G.addBond(n.name, null, 'game'); return game(n, t + (win > 0 ? '\n贏得 ' + b * win + ' ' + M.u : win < 0 ? '\n輸了 ' + b + ' ' + M.u : '')); };
   const lock = { disabled: left < 1 || M.have() < b, reason: left < 1 ? '今日玩夠了' : M.u + '不足' };
   let ch, t;
   if (n.game === 'rps') { t = '「剪刀、石頭、布！一把 ' + b + ' ' + M.u + '，不許賴皮。」'; ch = ['石頭', '剪刀', '布'].map((l, i) => Object.assign({ label: '出' + l, act: () => { const h = (rnd() * 3) | 0, r = (h - i + 3) % 3; if (r === 1) pay(b); else if (r === 2) pay(-b); return end('你出' + l + '，' + n.name + '出' + ['石頭', '剪刀', '布'][h] + '。', r === 1 ? 1 : r === 2 ? -1 : 0); } }, lock)); }
   else if (n.game === 'pot') { t = '「投壺。站近穩，站遠贏得多。一支箭 ' + b + ' ' + M.u + '。」'; ch = [['三步外', .72, 1], ['七步外', .42, 2], ['背身投', .2, 5]].map(([l, p, w]) => Object.assign({ label: l, note: '中者得 ' + b * w, act: () => { const ok = rnd() < p + Math.min(.1, bond(n) * .001); pay(ok ? b * w : -b); return end(ok ? '「咚」一聲，正中壺心！' : '箭擦著壺口，落在地上。', ok ? w : -1); } }, lock)); }
-  else { const q = RID[(rnd() * RID.length) | 0], o = [0, 1, 2].sort(() => rnd() - .5); const paid = TD && TD.left('riddle', n.name) < 1; t = (paid ? '「彩金今天給過你了，再猜就是玩。猜錯了，陪我再坐一會兒。」' : '「今天頭一回猜中，' + prize + ' ' + M.u + '；猜錯了，陪我再坐一會兒。」') + '\n\n謎面：' + q[0]; ch = o.map(i => ({ label: q[1][i], disabled: left < 1, reason: '今日猜夠了', act: () => { const ok = i === q[2]; const g = ok && (!TD || TD.use('riddle', n.name)); if (g) pay(prize); if (ok) G.addBond(n.name, 1); return end(ok ? '「對了！」' + (g ? '\n贏得 ' + prize + ' ' + M.u : '\n今日彩金已領，交情又深了一點') : '「不對，是『' + q[1][q[2]] + '』。」', 0); } })); }
+  else { const q = RID[(rnd() * RID.length) | 0], o = [0, 1, 2].sort(() => rnd() - .5); const paid = TD && TD.left('riddle', n.name) < 1; t = (paid ? '「彩金今天給過你了，再猜就是玩。猜錯了，陪我再坐一會兒。」' : '「今天頭一回猜中，' + prize + ' ' + M.u + '；猜錯了，陪我再坐一會兒。」') + '\n\n謎面：' + q[0]; ch = o.map(i => ({ label: q[1][i], disabled: left < 1, reason: '今日猜夠了', act: () => { const ok = i === q[2]; const g = ok && (!TD || TD.use('riddle', n.name)); if (g) pay(prize); return end(ok ? '「對了！」' + (g ? '\n贏得 ' + prize + ' ' + M.u : '\n今日彩金已領') : '「不對，是『' + q[1][q[2]] + '』。」', 0); } })); }
   return D(n, (note ? note + '\n\n' : '') + t, ch.concat([back(n), bye]), '今日還可玩 ' + Math.max(0, left) + ' 次・身上 ' + M.have() + ' ' + M.u);
 }
 
@@ -209,13 +204,13 @@ function errQuest(n, sp) {                       // spec → quest
   const { T, L, K, I, C: CR } = G.dsl, id = 'er_' + n.id, me = n.name, S_ = []; let name = '';
   const O = sp.to && BY[sp.to] ? sp.to : null, day = O && dayOnly(BY[O]) ? '（白天在街上）' : '';
   if (sp.k === 'letter' && O) { const w = NEWS[sp.i % NEWS.length]; name = '送信給' + O; S_.push(T(O, '把信交給' + BY[O].title + '・' + O + day, [w[0]], w[1]), T(me, '回去告訴' + me, ['「送到了？他怎麼說？」\n你一五一十說了。對方聽完，好一會兒沒說話，嘴角卻壓不下去。'], '不必謝')); }
-  else if (sp.k === 'parcel' && O) { name = '一包東西'; S_.push(T(O, '把包裹送到' + O + '手上' + day, ['「他真的做了？」' + O + '把包裹打開一條縫，又飛快合上，耳朵有點紅，「……你沒看見吧？」'], '什麼也沒看見', [['「什麼也沒看見。」', '「好人。這個給你，別推。」', { bond: { [O]: 4 } }], ['「看見了一點點。」', '「那你替我保密！」一把糖塞進了你手裡。', { bond: { [O]: 2 } }]]), T(me, '回報' + me, ['「收下了？那就好，那就好。」對方搓著手，來回走了兩圈。'], '告辭')); }
+  else if (sp.k === 'parcel' && O) { name = '一包東西'; S_.push(T(O, '把包裹送到' + O + '手上' + day, ['「他真的做了？」' + O + '把包裹打開一條縫，又飛快合上，耳朵有點紅，「……你沒看見吧？」'], '什麼也沒看見', [['「什麼也沒看見。」', '「好人。這個給你，別推。」', { er: 'help', bond: { [O]: 2 } }], ['「看見了一點點。」', '「那你替我保密！」一把糖塞進了你手裡。', { er: 'help', bond: { [O]: 1 } }]]), T(me, '回報' + me, ['「收下了？那就好，那就好。」對方搓著手，來回走了兩圈。'], '告辭')); }
   else if (sp.k === 'mat') { name = '帶些' + iname(sp.m); S_.push(I(me, { [sp.m]: sp.n }, '找來' + iname(sp.m) + ' ×' + sp.n + '，交給' + me, ['「' + iname(sp.m) + '，帶來了嗎？」'], '交給對方')); S_[0].cost = n.area === 'town' ? 8 : 20; }
   else if (sp.k === 'kill') { name = '除妖'; S_.push(Object.assign(K('*', sp.n, '擊敗任意妖物 ' + sp.n + ' 隻'), {}), T(me, '回報' + me, ['「外頭安靜多了。夜裡總算能睡個好覺。」'], '收下酬謝')); }
   else if (sp.k === 'find') { const w = LOST[sp.i % LOST.length]; name = '失物'; S_.push(L('到' + G.places[sp.at].n0 + '一帶找' + w[0], [[sp.at, w[0], w[1]]]), T(me, '物歸原主', ['「就是它！」對方把東西捧在手裡，看了又看，「我娘／我師父留給我的，就剩這一樣了。你說它不值錢吧，我找了三天。」'.replace('我娘／我師父', sp.i % 2 ? '我娘' : '我師父')], '收好它')); }
   else if (sp.k === 'brew') { name = '代煉一爐'; S_.push(CR(1, '開爐煉丹 1 次（成敗皆算）'), T(me, '告訴' + me, ['「成不成？……不管，你肯開爐，我就承你的情。」'], '下次再來')); }
   else { name = '代打一件'; S_.push(CR(1, '開爐煉器 1 次（成敗皆算）', { cr: 'forge' }), T(me, '告訴' + me, ['「聽見錘聲了。好聽。」'], '下次再來')); }
-  const t = n.area === 'town', rw = Object.assign(t ? { coin: 14 + (sp.k === 'kill' ? 10 : 0) + (sp.k === 'mat' ? 12 : 0) } : { st: 30 + (sp.k === 'kill' ? 20 : 0) + (sp.k === 'brew' || sp.k === 'smith' ? 25 : 0) }, { exp: 5, bond: { [me]: 6 } }, sp.k === 'brew' ? { dan: 20 } : sp.k === 'smith' ? { forge: 20 } : null);
+  const t = n.area === 'town', rw = Object.assign(t ? { coin: 14 + (sp.k === 'kill' ? 10 : 0) + (sp.k === 'mat' ? 12 : 0) } : { st: 30 + (sp.k === 'kill' ? 20 : 0) + (sp.k === 'brew' || sp.k === 'smith' ? 25 : 0) }, { exp: 5, er: 'errand', bond: { [me]: XX.ren.KIND.errand.v } }, sp.k === 'brew' ? { dan: 20 } : sp.k === 'smith' ? { forge: 20 } : null);
   const q = { id, name: me + '・' + name, line: '小差事', need: null, early: t ? 't' : 1, giver: me, offer: TXT[sp.k](n), steps: S_, rw, side: true, gen: true };
   G.quests[id] = q; return q;
 }
@@ -232,7 +227,7 @@ function errand(n) {
   const id = 'er_' + n.id; if (errOn(n)) return say(n, '「託你的事，慢慢來，不急。」\n\n' + G.line(id));
   const l = cdLeft('er' + n.id); if (l) return say(n, '「眼下沒什麼事。過一會兒再來看看？」（約 ' + mins(l) + ' 分鐘）');
   const sp = OFFER[n.id] || (OFFER[n.id] = errSpec(n)), q = errQuest(n, sp);
-  const rwd = []; if (q.rw.st) rwd.push('靈石 ×' + q.rw.st); if (q.rw.coin) rwd.push(q.rw.coin + ' 文'); rwd.push('修為', '交情 +6');
+  const rwd = []; if (q.rw.st) rwd.push('靈石 ×' + q.rw.st); if (q.rw.coin) rwd.push(q.rw.coin + ' 文'); rwd.push('修為', '親密度');
   return D(n, q.offer[0] + '\n\n' + q.steps[0].t, [{ label: '我去辦', pri: true, act: () => { const z = G.state; if (!z.on[id]) { z.on[id] = Object.assign(G.fresh(q), { sp }); G.setTrack(id); G.save(); toast('接下差事：' + q.name); } delete OFFER[n.id]; return null; } }, { label: '換一件', act: () => { delete OFFER[n.id]; cool('er' + n.id, 1); return menu(n, '「那算了，我再想想。」'); } }, back(n), bye], '酬謝：' + rwd.join('、'));
 }
 XX.on('sagaDone', id => { if (!/^er_/.test(id)) return; const n = ALL.find(x => 'er_' + x.id === id); delete G.state.done[id]; if (n) { cool('er' + n.id, 6); SV.e = (SV.e | 0) + 1; save(); XX.emit('peopleErrand', n.name); } G.save(); });
@@ -276,14 +271,10 @@ XX.reg('tick', function peopleTick(dt) { if (XX.state !== 'play' || (tk -= dt) >
 const dayOnly = n => { const r = n.town && XX.town && XX.town.npc && XX.town.npc(n.town), d = r && ((XX.world.town && XX.world.town.npcs) || []).find(x => x.id === n.town); return !!(d && d.day); };
 function where(n) { if (n.where) posOf(n); return n.town ? '煙雨鎮' + (n.night ? '（夜裡）' : dayOnly(n) ? '（白天）' : '') : n.city ? (G.place(n.city).up ? '雲夢宗・' : '青州・') + G.place(n.city).n : n.zone || '雲夢宗'; }
 function svcText(n) { const o = []; if (n.er) o.push('小差事'); if (n.duel) o.push('比試・' + XX.spar.DIFF[XX.spar.diffOf(n.duel[0])][0] + (n.duel[2] ? '（賭鬥）' : '')); if (n.dan) o.push('比煉丹'); if (n.forge) o.push('比煉器'); if (n.shop || n.buy) o.push('買賣'); if (n.swap) o.push('換物'); if (n.heal != null) o.push('療傷'); if (n.buff) o.push('款待'); if (n.teach) o.push('指點'); if (n.game) o.push('小賭'); if (n.pal) o.push('同行'); if (n.svc) o.push(n.svc); return o.join('・') || '閒聊'; }
+/** 任務錄「人緣冊」頁：幾句今天的話與人數，按鈕打開整本（99-zr-ren-4-book.js） */
 function journal(sect, esc) {
-  const SEEN = ALL.filter(n => !n.where || n.where());
-  let h = '<p>已結識 ' + SEEN.filter(n => SV.met[n.name]).length + '/' + SEEN.length + ' 人・辦成小差事 ' + (SV.e | 0) + ' 件</p>';
-  for (const [a, t] of [['sect', '雲夢宗'], ['town', '煙雨鎮'], ['city', '青州']]) {
-    const L_ = SEEN.filter(n => n.area === a); h += '<h3>' + t + '（' + L_.filter(n => SV.met[n.name]).length + '/' + L_.length + '）</h3>';
-    h += L_.map(n => { const m = SV.met[n.name], v = bond(n), c = G.comp[n.name]; const rl = m && XX.people.realmText ? XX.people.realmText(n.name) : ''; return sect({ name: (m ? n.name + '　' : '？？？　') + n.title + (rl ? '・' + rl : '') }, '<em>' + esc(where(n) + '・' + (m ? BT(v) + ' ' + v + '・' + svcText(n) : '尚未結識')) + '</em>', (c ? '<button data-a="ppl-bye" data-i="' + esc(n.name) + '">請回</button>' : '') + '<button data-a="ppl-go" data-i="' + esc(n.name) + '">指引</button>'); }).join('');
-  }
-  return h;
+  const SEEN = ALL.filter(n => !n.where || n.where()), B = XX.renBook, td = B ? B.today() : [], cnt = a => { const L_ = SEEN.filter(n => n.area === a); return L_.filter(n => SV.met[n.name]).length + '/' + L_.length; };
+  return '<p>已結識 ' + SEEN.filter(n => SV.met[n.name]).length + '/' + SEEN.length + ' 人・辦成小差事 ' + (SV.e | 0) + ' 件</p>' + sect({ name: '人緣冊' }, '<em>雲夢宗 ' + cnt('sect') + '・煙雨鎮 ' + cnt('town') + '・青州 ' + cnt('city') + '</em>' + td.map(q => '<br><em>' + esc(q[1]) + '</em>').join(''), '<button data-a="ren">翻開</button><button data-a="ren" data-i="un">找還沒認識的人</button>');
 }
 let GO = null;                                   // 指引：任務列暫時指向某人，走近即止
 function click(a, i) { const n = BY[i]; if (!n) return false; if (a === 'ppl-bye') { G.companion(i, 0); return false; } if (a === 'ppl-go') { GO = n; toast('已標示' + n.name + '的去處。'); return true; } return false; }
@@ -296,7 +287,7 @@ const MK = [];
 TL.markers = function () { const b = m0.apply(this, arguments); if (!GO) return b; const q = TL.quest(); if (q !== QO || !QO.target) return b; MK.length = 0; MK.push({ kind: 'quest', x: QO.target.x, z: QO.target.z, name: GO.name }); for (const m of b) if (m.kind !== 'quest') MK.push(m); return MK; };
 
 XX.people = {
-  add, list: ALL, by: BY, of: n => BY[n] || null, open, posOf, menu, shop, duelDlg, errQuest, errSpec, duelDef, contest, round, journal, click,
+  add, list: ALL, by: BY, of: n => BY[n] || null, open, posOf, menu, shop, reply: n => reply(n), where: n => where(n), svcText: n => svcText(n), duelDlg, errQuest, errSpec, duelDef, contest, round, journal, click,
   titleOf: n => (BY[n] ? BY[n].title : ''), townTalk: r => { const n = TOWN[r.id]; return n ? open(n.name) : false; },
   get state() { return SV; }, sync, init, bond: n => (BY[n] ? bond(BY[n]) : 0), go: n => click('ppl-go', n)
 };

@@ -42,7 +42,7 @@ V.pay = function (o, star) { const c = V.cap(), k = 1 + bird(), s0 = Math.round(
 const why = o => (WANT[o.p] && WANT[o.p][o.w] || [])[3] || '家裡用得上。', have = o => H.have(o.id);
 V.deliver = function (o) {
   const m = V.mem(), i = m.ord.indexOf(o); if (i < 0) return { ok: false, why: '這張已經交了' }; const r = H.pay({ [o.id]: o.n }); if (!r.ok) return r; const v = V.pay(o, r.star); m.ord.splice(i, 1); m.st = (m.st | 0) + v.s; m.n = (m.n | 0) + 1; if (m.next == null || m.next < V.clock()) m.next = V.clock() + EVERY;
-  if (v.s) XX.combat.addStones(v.s); TL().addCoins(v.c); if (o.g && it(o.g).name) TL().give(o.g, o.gn); tryq(() => G().addBond(o.p, o.b)); H.save(true); tryq(() => XX.combat.save()); XX.emit('guestOrder', o); return { ok: true, v, got: [v.s ? '靈石 ' + v.s : '', '銅錢 ' + v.c + ' 文', o.g ? nm(o.g) + '×' + o.gn : ''].filter(Boolean).join('、') };
+  if (v.s) XX.combat.addStones(v.s); TL().addCoins(v.c); if (o.g && it(o.g).name) TL().give(o.g, o.gn); tryq(() => G().addBond(o.p, null, 'errand')); H.save(true); tryq(() => XX.combat.save()); XX.emit('guestOrder', o); return { ok: true, v, got: [v.s ? '靈石 ' + v.s : '', '銅錢 ' + v.c + ' 文', o.g ? nm(o.g) + '×' + o.gn : ''].filter(Boolean).join('、') };
 };
 V.canSwap = () => V.mem().swap !== day();
 V.swap = function (o) { const m = V.mem(), i = m.ord.indexOf(o); if (i < 0 || !V.canSwap()) return false; const q = V.make(o.p); if (!q) return false; m.swap = day(); q.new = 1; m.ord[i] = q; H.save(); return q; };
