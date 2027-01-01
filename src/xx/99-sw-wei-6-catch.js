@@ -104,7 +104,7 @@ const count = {
   },
   hide() { for (const f of CO.figs) I.rmFig(f); CO.figs = []; CO.m = drop(CO.m); CO.c = null; },
   nodes(c) {
-    const o = c.o, s = c.s, key = !s.open && o.open ? 'open' : 'num', who = o.who || '石破天', at = who + '@=' + o.at, fin = (h, L) => G.pages(who, L.concat(arr(o.close || [])), [go(o.end || '「我記住了。」', () => { if (h && o.bond !== 0) G.addBond(who, 1); c.done(); return null; })]);
+    const o = c.o, s = c.s, key = !s.open && o.open ? 'open' : 'num', who = o.who || '石破天', at = who + '@=' + o.at, fin = (h, L) => G.pages(who, L.concat(arr(o.close || [])), [go(o.end || '「我記住了。」', () => { if (h && o.bond !== 0) G.addBond(who, null, 'help'); c.done(); return null; })]);
     if (key === 'open') return [{ key, npc: at, label: who, act: () => G.pages(who, arr(o.open), [go(o.go || '我數數看。', () => { s.open = 1; G.save(); I.rebuild(); return null; })]) }];
     const q = o.num || { p: 'w:897,465' }, N = o.ans || 19; return [{ key: 'num', npc: at, p: undefined, label: q.label || '數一數', act: () => G.pages(who, arr(q.ask || '「幾個人？」'), [N - 2, N - 1, N, N + 1].map(n => ({ label: CNN(n), act: () => (n === N ? fin(true, arr(o.right || '「' + CNN(N) + '。」你說。他點頭。\n「一個都沒少。」')) : (count.call(), fin(false, arr(o.wrong || '他沒有說你錯。他轉過去，喊了一聲。\n一、二、三……\n最後一聲：「' + CNN(N) + '！」')))) })).concat([{ label: '再看一眼', leave: true, act: () => null }])) }];
   },

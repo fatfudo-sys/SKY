@@ -17,7 +17,7 @@ for (const f of files) for (const m of read(f).matchAll(/\b(\w+): \{ name: '([^'
 let bond = 0; const place = () => ({ x: 0, y: 0, z: 0 });
 XX.saga = { bond: () => bond, addBond() {}, folk: {}, places: {}, quests: {}, sides: [], main: [], comp: {}, blockers: [], state: { fl: {}, done: {}, on: {} }, joined: () => true, live: () => true, mortal: () => false, apply: () => [], place, companion() {}, save() {}, kind() {}, finish() {}, dsl: new Proxy({ look: {} }, { get: (t, k) => (k in t ? t[k] : () => ({})) }) };
 XX.enemySys = { types: new Proxy({}, { get: () => ({}), has: () => true }), figures: [], figure: () => ({}) }; XX.groundY = () => 0; XX.day = { n: 1, isNight: () => false }; XX.route = XX.world.route; XX.qingzhou = undefined;
-for (const f of ['95-farming.js', '99-zdan.js', '99-zp-1-people.js', '99-zp-2-cast.js', '99-zp-4-realms.js']) L.add(f);
+for (const f of ['53-ren.js', '95-farming.js', '99-zdan.js', '99-zp-1-people.js', '99-zp-2-cast.js', '99-zp-4-realms.js']) L.add(f);
 XX.qingzhou = { region: () => ({ x: 0, z: 0 }), people: {} }; L.add('99-zp-6-foundation.js');
 const mk = n => Object.assign(Object.create(null), n), B = XX.boat = mk({ fly: { mode: 'dock' }, T: {}, s: { seen: {}, own: { eq: {} } }, have: false }); void B;
 { const s = read('99-zp-7-boat.js'), m = /shen = PE\.add\([\s\S]*?\n  \} \}\);/.exec(s); L.run('(function(){const XX=window.XX,PE=XX.people,B=XX.boat,F=B.fly,K={x:0,y:0,z:0,yaw:0};let shen;' + m[0] + '})()'); }      // 沈千帆：只取他這個人
