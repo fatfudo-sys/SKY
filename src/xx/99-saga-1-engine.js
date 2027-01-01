@@ -115,6 +115,7 @@ function who(npc) {                       // 'name' | 'name@place' → { name, p
   npc = tn(npc);
   const i = npc.indexOf('@'), name = i < 0 ? npc : npc.slice(0, i), at = i < 0 ? null : npc.slice(i + 1);
   if (at === 'mate') { const m = MATES.find(f => f.name === name); return { name, mate: true, pos: m ? { x: m.x, z: m.z, y: m.y } : { x: P.x, z: P.z, y: P.y } }; }
+  if (at && at[0] === '=') return { name, temp: true, pos: place(at.slice(1)) };      // '名字@=地點'：就站在那一點上（隊伍、圍成一圈的人）
   if (at) { const p = place(at), h = hash(name), q = near(p, h % 8, 8, 2.2); return { name, temp: true, pos: q, face: p }; }
   if (RES[name]) { const r = RES[name]; return { name, res: true, pos: place(r.at) }; }
   return { name, pos: FOLK[name] ? FOLK[name]() : null };
@@ -181,7 +182,8 @@ const immR = () => { const r = RLM(), s = r && r.state && r.state(); return s &&
 const open = q => { const z = Z(); return !!(q.side && (q.early ? early(q) : started()) && !z.on[q.id] && !z.done[q.id] && (q.early || z.m >= idxOf(q.need)) && (!q.pre || z.done[q.pre]) && (!q.bond || (z.bond[q.bond[0]] | 0) >= q.bond[1]) && (!q.flag || z.fl[q.flag]) && (!q.realm || immR() >= q.realm) && (!q.when || q.when(z.fl, z))); };
 const available = () => SIDE.filter(open);
 const actives = () => { const z = Z(); return Object.keys(z.on).filter(id => QI[id]); };
-const stepOf = id => { const a = Z().on[id], q = QI[id]; return a && q ? q.steps[a.s] || null : null; };
+const rawStep = id => { const a = Z().on[id], q = QI[id]; return a && q ? q.steps[a.s] || null : null; };      // 存檔裡真正的這一步
+const stepOf = id => { const s = rawStep(id), g = s && s.wei && XX.saga && XX.saga.gate; return g ? g(id, s) || s : s; };      // wei:1 的步驟只在圍山裡做得了：人在外面時換成「入局」（99-sw-wei-0-core.js）
 const cur = () => { const z = Z(); if (z.track && stepOf(z.track)) return z.track; const c = chNow(); return c && z.on[c.id] ? c.id : null; };
 function lvOf(q) {
   if (q.early) return clamp(pP() + (q.lv || 0), 1, 60);                        // the power (P) this quest fights at: near the player's, inside the chapter's band
@@ -259,7 +261,7 @@ function theEnd() {
 function advance(id) {
   const z = Z(), a = z.on[id], q = QI[id]; if (!a || !q) return null;
   const st = q.steps[a.s]; if (st && st.rw) { const g = apply(st.rw); if (g.length) toast('獲得：' + g.join('、')); }
-  xstop(id, 'done'); a.s++; a.k = 0; a.v = []; delete a.x; XX.emit('sagaStep', id, a.s);
+  xstop(id, 'done'); if (st && st.wei) XX.emit('weiStep', id, a.s); a.s++; a.k = 0; a.v = []; delete a.x; XX.emit('sagaStep', id, a.s);
   if (a.s < q.steps.length) { save(); const nx = q.steps[a.s]; if (nx.k !== 'talk' || !st || st.k !== 'talk') toast(q.name + '：' + nx.t); return null; }
   delete z.on[id]; z.done[id] = 1; if (z.track === id) z.track = null; if (q.side) z.n++;
   const got = apply(q.rw);
@@ -286,7 +288,7 @@ function pages(name, list, last, why) {          // show pages one after the oth
 function stepDlg(id, back) {
   const q = QI[id], a = Z().on[id], st = stepOf(id); if (!st) return null;
   const w = who(st.npc), si = a.s, done = () => {   // guards against a second click after the step moved on
-    const b = Z().on[id]; if (!b || b.s !== si) return null;
+    const b = Z().on[id]; if (!b || b.s !== si || stepOf(id) !== st) return null;
     const last = b.s >= q.steps.length - 1, r = advance(id), nx = stepOf(id);
     if (nx && talks(nx.k) && nx.npc === st.npc) return stepDlg(id);
     if (last && r && q.side) { const f = SIDE.find(k => open(k) && k.pre === id && k.giver === st.npc); if (f) return offerDlg(f); }
@@ -369,7 +371,7 @@ const TUNE = { bossHp: .78, bossAtk: .5, mobAtk: .8, duelHp: .65 };   // measure
 let FIGHT = null;                                // { q, st, kind, x, y, z, wave, foes:[], t, hp, name }
 const ZONE = { x: 0, z: 0, r: 70, on: () => !!FIGHT };       // a fight inside the city wall is not on safe ground
 if (W && Array.isArray(W.unsafe)) W.unsafe.push(ZONE);
-const MIX = { beast: ['qz_qingya_wolf', 'qz_iron_boar', 'huilang'], wood: ['qz_moss_treant', 'fengyao', 'qz_qingya_wolf'], ghost: ['qz_bone_puppet', 'qz_corpse_spider', 'bingpo'], bandit: ['qz_heisha_thug'], pirate: ['qz_sea_pirate'], blood: ['qz_blood_cultist', 'qz_corpse_spider'], water: ['qz_frost_spirit', 'qz_lake_serpent'], fire: ['qz_ember_fox', 'qz_lava_toad'], sword: ['qz_ancient_sword', 'jiankui'], golem: ['qz_bixia_guard', 'shikui'], mine: ['qz_ore_spider', 'qz_iron_boar'], tiger: ['qz_valley_tiger', 'qz_qingya_wolf'], fox: ['qinghu', 'qz_ember_fox'] };
+const MIX = { beast: ['qz_qingya_wolf', 'qz_iron_boar', 'huilang'], wood: ['qz_moss_treant', 'fengyao', 'qz_qingya_wolf'], ghost: ['qz_bone_puppet', 'qz_corpse_spider', 'bingpo'], bandit: ['qz_heisha_thug'], pirate: ['qz_sea_pirate'], blood: ['qz_blood_cultist', 'qz_corpse_spider'], water: ['qz_frost_spirit', 'qz_lake_serpent'], fire: ['qz_ember_fox', 'qz_lava_toad'], sword: ['qz_ancient_sword', 'jiankui'], golem: ['qz_bixia_guard', 'shikui'], mine: ['qz_ore_spider', 'qz_iron_boar'], tiger: ['qz_valley_tiger', 'qz_qingya_wolf'], fox: ['qinghu', 'qz_ember_fox'], wei: ['qz_blood_soldier', 'qz_bone_puppet', 'qz_blood_cultist'] };
 const typesOf = m => (MIX[m] || (Array.isArray(m) ? m : [m || 'qz_qingya_wolf'])).filter(t => ES.types[t]);
 function spawnAt(c, r0, r1) {
   for (let k = 0; k < 26; k++) {
@@ -394,7 +396,7 @@ function startFight(id) {
   if (FIGHT || PL.dead) return false; const q = QI[id], st = stepOf(id); if (!st) return false;
   if (st.k === 'duel') return startDuel(id);
   const c = st.k === 'escort' ? who(st.npc + '@' + st.path[0]).pos : place(st.at);
-  FIGHT = { q: id, st, kind: st.k, x: c.x, y: c.y, z: c.z, wave: 0, foes: [], t: 0, wt: 0, p: lvOf(q) + (st.dp || 0), hp: 100, hold: 0, far: 0, seg: 0, left: 0, rolled: 0, pad: padOf(st.pad) };
+  FIGHT = { q: id, st, kind: st.k, x: c.x, y: c.y, z: c.z, wave: 0, foes: [], t: 0, wt: 0, p: lvOf(q) + (st.dp || 0), hp: 100, hold: 0, far: 0, seg: 0, left: 0, rolled: 0, pad: padOf(st.pad), keep: tiered(st.keep), stand: typeof st.stand === 'function' ? st.stand(Z().on[id]) : st.stand || 0 };
   ZONE.x = c.x; ZONE.z = c.z;
   if (st.say) toast(XX.hero ? XX.hero.fmt(st.say) : st.say);
   if (st.k === 'boss') {
@@ -405,11 +407,16 @@ function startFight(id) {
     if (st.spare) e.beforeDeath = () => { e.hp = 1; e.yielded = true; e.invuln = 999; return true; };      // beaten, not killed: st.spare(e) shows what becomes of it
     FIGHT.boss = e; FIGHT.foes.push(e); banner(st.name, st.title || q.name); XX.emit('bossStart', e);
   } else if (st.k === 'escort') { FIGHT.fig = mkFig(st.npc, c); FIGHT.pi = 1; FIGHT.dist = 0; FIGHT.len = 0; let a = c; for (const s of st.path.slice(1)) { const b = place(s); FIGHT.len += hyp(b.x - a.x, b.z - a.z); a = b; } toast(st.npc + '：「有勞道友，我們走。」'); }
-  else if (st.k === 'wave') nextWave();
+  else if (st.k === 'wave') { hook(FIGHT, 'start'); nextWave(); }
   else if (st.k === 'hold') toast('守住陣位，不可離開光圈。');
-  DIRTY = true; return true;
+  if (st.k !== 'wave') hook(FIGHT, 'start'); DIRTY = true; return true;
 }
-// 一步戰鬥的三個選項：pts [[x,z],…] 固定的生怪點（世界座標）；pad 'L5'｜{x,z,y,r}｜{x,z,y,hw,hl,ux,uz} 只在這塊平台上打；keep n 場上最多 n 個，倒一個補一個
+// 依畫質給不同的數目：[低, 手機, 中, 高, 極高]；只寫一個數字就是一律
+const COARSE = (() => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900; } catch (e) { return false; } })();
+const tierNo = () => (typeof qName !== 'string' || qName === 'low' ? 0 : COARSE && qName === 'med' ? 1 : qName === 'med' ? 2 : qName === 'high' ? 3 : 4), tiered = v => (Array.isArray(v) ? v[Math.min(tierNo(), v.length - 1)] : v);
+// 掛勾：st.hook 是名字，XX.saga.hooks[名字] = { start(F, st), tick(F, dt, st), wave(F, n, st), end(F, st, ok) }，全部可省略；出錯只記錄，不影響戰鬥
+function hook(F, m, x) { const h = F && F.st.hook && XX.saga.hooks[F.st.hook], f = h && h[m]; if (typeof f !== 'function') return; try { if (m === 'start') f.call(h, F, F.st); else if (m === 'end') f.call(h, F, F.st, x); else f.call(h, F, x, F.st); } catch (e) { if (!F.hookErr) XX.logErr('saga.hook.' + F.st.hook + '.' + m, e); F.hookErr = 1; } }
+// 一步戰鬥的選項：stand 秒：撐過這麼久就算完，敵人倒一個補一個；fail：打輸時的話（取代「力戰不敵」那幾句）；pts [[x,z],…] 固定的生怪點（世界座標）；pad 'L5'｜{x,z,y,r}｜{x,z,y,hw,hl,ux,uz} 只在這塊平台上打；keep n（或依畫質的陣列）場上最多 n 個，倒一個補一個
 function padOf(p) {
   if (!p) return null; if (typeof p === 'object') return p;
   const w = (W.pads || []).find(q => q.id === 'pad' + p) || (W.pads || []).find(q => q.id === p); if (w) return w.rect ? { x: w.x, z: w.z, y: w.y, hw: w.rect.hw, hl: w.rect.hl, ux: w.rect.ux, uz: w.rect.uz } : { x: w.x, z: w.z, y: w.y, r: w.r };
@@ -427,24 +434,25 @@ function waveMob(p, o) {
   const T_ = o.type ? [o.type] : typesOf(st.mix), e = mob(T_[(rnd() * T_.length) | 0], F, p, o); if (e) F.foes.push(e); return e;
 }
 function nextWave() {
-  const F = FIGHT, st = F.st; F.wave++; const n = st.n + (F.wave > 2 ? 1 : 0), m = st.keep ? Math.min(st.keep, n) : n; F.left = n - m;
+  const F = FIGHT, st = F.st; F.wave++; const n = st.n + (F.wave > 2 ? 1 : 0), m = F.keep ? Math.min(F.keep, F.stand ? F.keep : n) : n; F.left = F.stand ? 1 : n - m;
   for (let i = 0; i < m; i++) waveMob(F.p - .4 + rnd() * .5);
   if (st.boss && F.wave === st.waves) waveMob(F.p + .6, { type: st.boss[0], rank: 4, prefix: false, name: st.boss[1], scale: 1.3 });
-  toast((st.wn || '敵襲') + '・第 ' + F.wave + '/' + st.waves + ' 波');
+  toast(F.stand ? st.wn || '撐住' : (st.wn || '敵襲') + '・第 ' + F.wave + '/' + st.waves + ' 波'); hook(F, 'wave', F.wave);
 }
 function endFight() {
   const F = FIGHT; FIGHT = null; if (!F) return;
   if (F.duel) { DU = null; DIRTY = true; try { RL.endCustomDuel(); } catch (er) { /* rivals */ } return; }
-  for (const e of F.foes) if (e.alive) { try { ES.remove(e); } catch (er) { e.alive = false; } }
+  hook(F, 'end', false); for (const e of F.foes) if (e.alive) { try { ES.remove(e); } catch (er) { e.alive = false; } }
   if (F.boss) XX.emit('bossEnd', F.boss, false);
   if (F.fig) rmFig(F.fig); DIRTY = true;
 }
-function winFight() { const F = FIGHT; FIGHT = null; if (F.fig) rmFig(F.fig); if (F.boss && F.st.spare) { try { F.st.spare(F.boss); } catch (er) { XX.logErr('saga.spare', er); } } for (const e of F.foes) if (e.alive) { try { ES.remove(e); } catch (er) { e.alive = false; } } if (F.boss) XX.emit('bossEnd', F.boss, true); advance(F.q); DIRTY = true; }
-function failFight(why) { const F = FIGHT; endFight(); if (F) toast(why + '　（回到原地可再試一次）'); }
+function winFight() { const F = FIGHT; FIGHT = null; if (!F) return; hook(F, 'end', true); if (F.fig) rmFig(F.fig); if (F.boss && F.st.spare) { try { F.st.spare(F.boss); } catch (er) { XX.logErr('saga.spare', er); } } for (const e of F.foes) if (e.alive) { try { ES.remove(e); } catch (er) { e.alive = false; } } if (F.boss) XX.emit('bossEnd', F.boss, true); advance(F.q); DIRTY = true; }
+function failFight(why) { const F = FIGHT; endFight(); if (F) toast((F.st.fail ? tn(typeof F.st.fail === 'function' ? F.st.fail(F) : F.st.fail) : why) + '　（回到原地可再試一次）'); }
 function fightTick(dt) {
   const F = FIGHT, st = F.st; F.t += dt; if (F.duel) return;
   if (!Z().on[F.q] || stepOf(F.q) !== st) { endFight(); return; }
   if (PL.dead) { failFight('力戰不敵。'); return; }
+  if (st.hook) { hook(F, 'tick', dt); if (FIGHT !== F) return; }
   const c = F.fig || F, d = hyp(P.x - c.x, P.z - c.z);
   F.far = d > 80 ? F.far + dt : 0; if (F.far > 8) { failFight('離得太遠，敵蹤已失。'); return; }
   if (F.pad) {                                   // 打在平台上：被打出去的算滾下去了，走到邊上的夾回來；主角自己掉下去太久就算離開
@@ -460,7 +468,7 @@ function fightTick(dt) {
   }
   if (st.k === 'boss') { if (!F.boss.alive || F.boss.yielded) { winFight(); return; }
     if (st.adds && (F.wt += dt) > 14) { F.wt = 0; if (alive < 4) { const A = typesOf(st.adds); for (let i = 0; i < 2; i++) { const e = mob(A[(rnd() * A.length) | 0], F, F.p - 1.5, { rank: 0 }); if (e) F.foes.push(e); } } } }
-  else if (st.k === 'wave') { if (F.left > 0 && alive < st.keep && (F.kt = (F.kt || 0) - dt) <= 0) { F.kt = .6; F.left--; if (waveMob(F.p - .4 + rnd() * .5)) alive++; }
+  else if (st.k === 'wave') { if (F.stand && F.t >= F.stand) { winFight(); return; } if (F.left > 0 && alive < (F.keep || st.n) && (F.kt = (F.kt || 0) - dt) <= 0) { F.kt = F.stand ? 1.4 : .6; if (!F.stand) F.left--; if (waveMob(F.p - .4 + rnd() * .5)) alive++; }
     if (!alive && !F.left) { F.wt += dt; if (F.wave >= st.waves) { if (F.wt > .8) winFight(); } else if (F.wt > 2.5) { F.wt = 0; nextWave(); } } else F.wt = 0; }
   else if (st.k === 'hold') {
     if (d < 7.5) F.hold += dt; else if (F.t % 3 < dt) toast('你離開了陣位，靈息停滯。');
@@ -485,7 +493,7 @@ function startDuel(id) {
   FIGHT = { q: id, st, kind: 'duel', duel: true, x: c.x, y: c.y, z: c.z, foes: [], t: 0, hp: 100 }; ZONE.x = c.x; ZONE.z = c.z; showNodes(true);
   const end = () => { DU = null; if (FIGHT && FIGHT.duel) FIGHT = null; DIRTY = true; };
   const rs = RL.startCustomDuel(defs, { arena: { x: c.x, y: XX.groundY(c.x, c.z, c.y + 2), z: c.z, r: 24 }, curtain: { team: !!st.team, mood: st.curtain }, tokens: st.foes.length > 1 ? 2 : 1, banner: [q.name, defs.map(d => d.name).join('・')],
-    onWin: () => { end(); if (stepOf(id) === st) advance(id); }, onLose: () => { end(); toast('敗下陣來，調息後再試。'); } });
+    onWin: () => { end(); if (stepOf(id) === st) advance(id); }, onLose: () => { end(); if (st.any && stepOf(id) === st) { toast(st.any); advance(id); } else toast('敗下陣來，調息後再試。'); } });      // any：輸了也算
   if (!rs) { FIGHT = null; toast('此刻無法對決。'); return false; }
   for (const e of rs) wear(e, e.rd.mask);
   DU = rs; FIGHT.foes = rs; return true;
@@ -497,7 +505,7 @@ function startDuel(id) {
 const MATES = [], COMP = {};                    // COMP: name → until (s) — 邀來同行的人
 function mkFig(name, p, o) {
   const l = lookOf(name), f = ES.figure(Object.assign({ T: { model: 'human', hover: 0, far: 130 }, x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, r: .42, h: 1.75, look: l.look, glow: 0, pose: 'idle', sc: l.sc || 1 }, o));
-  f.name = name; f.title = l.title || ''; f.sagaFig = 1; ES.figures.push(f); return f;
+  f.name = name; f.title = l.title || ''; f.sagaFig = 1; const wr = XX.wei && XX.wei.wears && XX.wei.wears(name); if (wr) f.who = wr; ES.figures.push(f); return f;
 }
 /** 披著別人的皮：as＝看起來是誰（49 的代號，或只有遠看模型的名字），底下是 under。揭下來時碎紙四散，露出本來的樣子 */
 function wear(f, m) { if (!f || !m || !m.as) return f; f.guise = m.as; f.under = m.under || 'huapi'; f.look0 = f.look; if (LOOK[m.as]) f.look = LOOK[m.as][1]; return f; }
@@ -533,7 +541,7 @@ function mateTick(f, dt) {
   if (post && hyp(post.x - f.x, post.z - f.z) < .5) { f.mv = 0; f.state = 'guard'; f.yaw = Math.atan2(P.x - f.x, P.z - f.z); ground(); return; }
   const tr = !t && !post && XX.mz && XX.mz.trail && XX.mz.trail(f, 2.4 + f.idx * 1.3);      // 魔宗登天階：沿著主角走過的路跟（99-rz-mz-8-join.js）
   if (tr) { const d = hyp(tr.x - f.x, tr.z - f.z); if (tr.warp) { f.x = tr.x; f.z = tr.z; f.y = tr.y; } else if (d > .35) step(tr.x, tr.z, clamp(d * 2.4 + 2, 3.2, 12)); else f.mv = Math.max(0, f.mv - dt * 5); f.state = 'guard'; ground(); return; }
-  if (!t) { const a = P.yaw + 2.5 + f.idx * .9, x = post ? post.x : P.x + Math.sin(a) * 2.8, z = post ? post.z : P.z + Math.cos(a) * 2.8, d = hyp(x - f.x, z - f.z); if (d > (post ? .1 : f.mv ? .6 : 2.6)) step(x, z, clamp(d * 1.6, 3.2, 26)); else f.mv = Math.max(0, f.mv - dt * 5); f.state = 'guard'; ground(); return; }
+  if (!t) { const a = P.yaw + 2.5 + f.idx * .9, x = post ? post.x : P.x + Math.sin(a) * 2.8, z = post ? post.z : P.z + Math.cos(a) * 2.8, d = hyp(x - f.x, z - f.z); if (d > (post ? .1 : f.mv || hyp(P.x - f.x, P.z - f.z) < 1.3 ? .6 : 2.6)) step(x, z, clamp(d * 1.6, 3.2, 26)); else f.mv = Math.max(0, f.mv - dt * 5); f.state = 'guard'; ground(); return; }
   const d = hyp(t.x - f.x, t.z - f.z), reach = (t.r || .6) + (f.rng ? 8 : 1.9);
   if (d > reach) step(t.x, t.z, 7.5);
   else { f.mv = Math.max(0, f.mv - dt * 4); f.yaw = Math.atan2(t.x - f.x, t.z - f.z); if ((f.cd -= dt) <= 0) { f.state = 'windup'; f.stT = 0; f.windDur = .35; f.actDur = .2; f.recDur = .4; f.cur = { anim: f.rng ? 'cast' : 'slash' }; } }
@@ -549,13 +557,14 @@ function mateHit(f, t) {
 // =====================================================================================================
 // 8. 情節節點：這一步要按 F 的東西與臨時人物
 // =====================================================================================================
+const lone = () => !!(XX.wei && XX.wei.on);      // 圍山裡：平常站著的人都不在，也不給別的差事
 const NODES_ = [];                               // { q, key, x, y, z, fig, int, r, label, act }
 let RUN = null;                                  // 御劍穿環 / 追逐 in progress
 function nodeList() {                            // what the active steps need right now
   const out = [], seen = {};
   const person = (npc, label, act, pose) => { if (seen[npc]) return; const w = who(npc); if (!w.temp && !w.mate) return; seen[npc] = 1; out.push({ key: 'p:' + npc, npc: w.name, mate: w.mate, p: w.pos, face: w.face, pose, r: 3, label, act }); };
   for (const id of actives()) {
-    const a = Z().on[id], st = stepOf(id), T0 = QI[id].name; if (!st) continue;
+    const a = Z().on[id], st = stepOf(id), T0 = QI[id].name; if (!st || lone() && XX.wei.id && id !== XX.wei.id) continue;
     if (talks(st.k)) person(st.npc, () => '交談・' + who(st.npc).name, () => talkTo(st.npc), st.pose);
     else if (st.k === 'look') st.spots.forEach((s, i) => { if (a.v.indexOf(i) >= 0 || (st.seq && i !== a.v.length)) return; out.push({ key: 'l:' + id + i, p: place(s[0]), r: 3.6, glow: 1, model: /箱|匣/.test(s[1]) ? 'chest' : null, label: () => '查看・' + s[1], act: () => lookAt(id, i) }); });
     else if (st.k === 'gather') { const c = place(st.at); for (let i = 0; i < st.n; i++) if (a.v.indexOf(i) < 0) out.push({ key: 'g:' + id + i, p: near(c, i * 3 + 1, st.n * 3 + 1, 7 + (i * 5) % 13), r: 2.6, model: st.model, label: () => (st.verb || '採集') + '・' + st.name, act: () => pick(id, i) }); }
@@ -567,6 +576,7 @@ function nodeList() {                            // what the active steps need r
     else if (st.k === 'ext') for (const x of extNodes(id)) { if (x.npc && !/@/.test(x.npc) && isHere(x.npc)) continue; const w = x.npc ? who(x.npc) : null, p = typeof x.p === 'string' ? place(x.p) : x.p || w && w.pos || place(st.at); if (!p) continue; out.push({ key: 'x:' + id + ':' + x.key, mk: x.npc, npc: w ? w.name : null, mate: w && w.mate, p, face: x.face || w && w.face, pose: x.pose, mask: x.mask, model: x.model, r: x.r || (w ? 3 : 3.2), glow: x.glow === undefined ? (w ? 0 : 1) : x.glow, label: () => (w ? '交談・' : '') + lab(x), act: () => { const d = x.act(); if (d && typeof d === 'object' && d.choices) talk(d); } }); }
     else if (st.k === 'escort') { if (!FIGHT || FIGHT.q !== id) out.push({ key: 'e:' + id, npc: st.npc, p: who(st.npc + '@' + st.path[0]).pos, r: 3.4, label: () => '護送・' + st.npc, act: () => startFight(id) }); }
   }
+  if (lone()) return out;
   for (const q of available()) if (q.giver.indexOf('@') > 0) person(q.giver, () => '交談・' + who(q.giver).name, () => talkTo(q.giver));
   const away = {}; for (const id of actives()) { const s = stepOf(id); if (s && s.npc) { const i = s.npc.indexOf('@'); if (i > 0 || s.k === 'escort' || s.k === 'chase') away[i > 0 ? s.npc.slice(0, i) : s.npc] = 1; } }   // busy elsewhere
   for (const n in RES) if (!away[n] && (!RES[n].when || RES[n].when(Z().fl, Z()))) out.push({ key: 'r:' + n, npc: n, p: place(RES[n].at), r: 3, res: 1, label: () => '交談・' + n, act: () => talkTo(n) });
@@ -705,7 +715,7 @@ function line(id) {
   else if ((st.k === 'look' && st.spots.length > 1) || st.k === 'gather' || st.k === 'seq') x = '（' + a.v.length + '/' + (st.n || (st.spots || st.order).length) + '）' + (st.k === 'seq' && st.hint ? '　' + st.hint : '');
   if (st.k === 'craft') x = '（' + Math.min(a.k, st.n) + '/' + st.n + '，' + (st.cr === 'forge' ? 'U 煉器' : 'L 煉丹') + '）';
   if (st.k === 'dan' && XX.mijing) x = '　' + XX.mijing.rateText(st.pill);
-  if (FIGHT && FIGHT.q === id) { const F = FIGHT; x = st.k === 'wave' ? '（第 ' + F.wave + '/' + st.waves + ' 波・餘 ' + (F.foes.filter(e => e.alive).length + F.left) + '）' : st.k === 'hold' ? '（' + Math.floor(F.hold) + '/' + st.sec + ' 息）' : st.k === 'escort' ? '（' + Math.round(F.dist / Math.max(1, F.len) * 100) + '%）' : ''; if (st.guard || F.fig) x += '　' + (st.guard || st.npc) + ' ' + Math.ceil(F.hp) + '%'; }
+  if (FIGHT && FIGHT.q === id) { const F = FIGHT; x = F.stand ? '（還要 ' + Math.max(0, Math.ceil(F.stand - F.t)) + ' 息）' : st.k === 'wave' ? '（第 ' + F.wave + '/' + st.waves + ' 波・餘 ' + (F.foes.filter(e => e.alive).length + F.left) + '）' : st.k === 'hold' ? '（' + Math.floor(F.hold) + '/' + st.sec + ' 息）' : st.k === 'escort' ? '（' + Math.round(F.dist / Math.max(1, F.len) * 100) + '%）' : ''; if (st.guard || F.fig) x += '　' + (st.guard || st.npc) + ' ' + Math.ceil(F.hp) + '%'; }
   if (RUN && RUN.q === id && RUN.k === 'fly') x = '（光環 ' + (RUN.i - 1) + '/' + (RUN.pts.length - 1) + '・' + Math.ceil(RUN.t) + ' 息）';
   if (st.k === 'ext') x = xcall(id, xdef(id), 'line', '', xarg(id)) || '';
   return tn(st.t + x);
@@ -762,8 +772,8 @@ function whoNow(npc) {
 }
 function marks() {
   for (const k in MARK) delete MARK[k]; for (const r of STAY) r.stay = false; STAY.clear(); if (!live()) return;
-  for (const q of available()) { const w = whoNow(q.giver); if (w.pos && !w.pos.hid && !w.moved) MARK[q.giver] = { g: '！', name: w.name, pos: w.pos }; }
-  { const n = XX.shifu && XX.shifu.mark && XX.shifu.mark(); if (n) { const w = whoNow(n); if (w.pos && !w.pos.hid) MARK[n] = { g: '！', name: n, pos: w.pos }; } }      // 師父有事找你（99-zs-shifu）
+  if (!lone()) for (const q of available()) { const w = whoNow(q.giver); if (w.pos && !w.pos.hid && !w.moved) MARK[q.giver] = { g: '！', name: w.name, pos: w.pos }; }
+  { const n = !lone() && XX.shifu && XX.shifu.mark && XX.shifu.mark(); if (n) { const w = whoNow(n); if (w.pos && !w.pos.hid) MARK[n] = { g: '！', name: n, pos: w.pos }; } }      // 師父有事找你（99-zs-shifu）
   for (const id of actives()) for (const x of extNodes(id)) if (x.npc && !x.quiet) { const w = whoNow(x.npc); if (w.pos && !w.pos.hid) { if (w.pos.rec) { w.pos.rec.stay = true; STAY.add(w.pos.rec); } MARK[x.npc] = { g: '？', name: w.name, pos: w.pos }; } }
   for (const id of actives()) { const s = stepOf(id); if (s && talks(s.k)) { const w = whoNow(s.npc); if (w.pos && w.pos.rec) { w.pos.rec.stay = true; STAY.add(w.pos.rec); } if (w.pos) MARK[s.npc] = { g: '？', name: w.name, pos: w.pos }; } }
 }
@@ -781,7 +791,7 @@ function tags() {
     for (const k in MARK) { const p = whoNow(k); L_[k] = { p: p.pos, g: p.pos && p.pos.hid || p.moved && MARK[k].g === '！' ? '' : MARK[k].g, nm: p.temp || p.res ? p.name : '' }; }
     for (const n of NODES_) if (n.npc && !n.mate && n.fig) { const k = n.mk || n.key.slice(2); if (!L_[k]) L_[k] = { p: n, g: '', nm: n.npc }; }
     for (const m of MATES) if (!L_[m.name + '@mate']) L_['m' + m.name] = { p: m, g: '', nm: m.name, m: 1 }; else L_[m.name + '@mate'].p = m;
-    for (const f of TAGSRC) for (const t of f()) if (!L_[t.nm]) L_['t' + t.nm] = { p: t.p, g: '', nm: t.nm }; else if (!L_[t.nm].nm) { L_[t.nm].nm = t.nm; }
+    if (!lone()) for (const f of TAGSRC) for (const t of f()) if (!L_[t.nm]) L_['t' + t.nm] = { p: t.p, g: '', nm: t.nm }; else if (!L_[t.nm].nm) { L_[t.nm].nm = t.nm; }
     if (FIGHT && FIGHT.fig) L_.esc = { p: FIGHT.fig, g: '', nm: FIGHT.fig.name }; if (RUN && RUN.fig) L_.run = { p: RUN.fig, g: '◆', nm: RUN.fig.name };
   }
   for (const k in TAG) if (!L_[k]) { TAG[k].el.remove(); delete TAG[k]; }
@@ -903,10 +913,10 @@ XX.on('craftDone', d => { if (d) { const R = XX.craft.recipes.find(r => r.id ===
 XX.onReady(function sagaInit() { try { tierName(); migrate(); for (const id in Z().on) if (QI[id] && !stepOf(id)) advance(id); } catch (e) { XX.logErr('saga.init', e); } }, 'sagaInit');
 
 /** 圍山的存檔（第四章共用；見 docs/modules/wei.md）。clue：查奸細的案卷 */
-function weiSave() { const f = W2.state.flags, w = f.wei && typeof f.wei === 'object' ? f.wei : f.wei = { v: 1 }; w.aid = w.aid || {}; w.clue = w.clue || {}; w.clue.seen = w.clue.seen || []; w.clue.put = w.clue.put || {}; w.clue.bad = w.clue.bad | 0; for (const k of ['land', 'nail', 'res']) w[k] = w[k] | 0; return w; }
+function weiSave() { const f = W2.state.flags, w = f.wei && typeof f.wei === 'object' ? f.wei : f.wei = { v: 1 }; w.aid = w.aid || {}; w.clue = w.clue || {}; w.clue.seen = w.clue.seen || []; w.clue.put = w.clue.put || {}; w.clue.bad = w.clue.bad | 0; if (w.r4) { const r = w.r4; r.lamp = clamp(r.lamp | 0, 0, 4); r.lit = clamp(r.lit | 0, 0, 2); if (!Array.isArray(r.spy)) r.spy = []; } for (const k of ['land', 'nail', 'res']) w[k] = w[k] | 0; return w; }
 XX.saga = {
-  kind, kinds: KIND, finish, wei: weiSave, CH4_FULL, names: CN, t: tn, dlg, pages, sayAt: talk,
-  dsl, extra: EXTRA, idxOf, blockers: BLOCK, chapters: CH, main: MAIN, sides: SIDE, quests: QI, places: PL_, res: RES, place, who, perks: PERK,
+  kind, kinds: KIND, finish, gate: null, hooks: {}, tiered, raw: rawStep, wei: weiSave, CH4_FULL, names: CN, t: tn, dlg, pages, sayAt: talk,
+  dsl, kindOf: n => KIND[n], extra: EXTRA, idxOf, blockers: BLOCK, chapters: CH, main: MAIN, sides: SIDE, quests: QI, places: PL_, res: RES, place, who, perks: PERK,
   get state() { return Z(); }, get fight() { return FIGHT; }, get run() { return RUN || xrun(); }, get nodes() { return NODES_; }, get mates() { return MATES; },
   begin, accept, abandon, track: setTrack, advance, available, actives, step: stepOf, cur, line, target, quest: mainQuest, bond: n => Z().bond[n] | 0, addBond,
   folk: FOLK, mortal, tagSrc: TAGSRC, comp: COMP, live, joined, fresh, save, setTrack, typesOf,
@@ -917,11 +927,11 @@ XX.saga = {
   debugWin() { if (DU) { for (const e of DU.slice()) C.damageEnemy(e, 1e9, {}); return 'duel'; } if (FIGHT) { for (const e of FIGHT.foes) if (e.alive) C.damageEnemy(e, 1e12, { raw: true }); return FIGHT ? FIGHT.kind : 'won'; } return false; },
   // 做完目前這一步（主線，或指定的一條）；c = 有選擇時選第幾個。戰鬥先開打、再把對手打倒，要自己讓時間走一會兒
   debugStep(id, c) {
-    id = id || cur(); const st = id && stepOf(id); if (!st) return false; const a = Z().on[id];
-    if (/^(wave|boss|hold|escort|duel)$/.test(st.k)) { if (!FIGHT) startFight(id); if (FIGHT && !FIGHT.duel && FIGHT.left) FIGHT.left = 0; this.debugWin(); return 'fight'; }
+    id = id || cur(); if (id && stepOf(id) !== rawStep(id) && XX.wei) XX.wei.debug.enter(); const st = id && stepOf(id); if (!st) return false; const a = Z().on[id];
+    if (/^(wave|boss|hold|escort|duel)$/.test(st.k)) { if (!FIGHT) startFight(id); if (FIGHT && !FIGHT.duel && FIGHT.left) FIGHT.left = 0; if (FIGHT && FIGHT.stand) { FIGHT.t = FIGHT.stand; return 'fight'; } this.debugWin(); return 'fight'; }
     if (st.k === 'ext') { const d = xdef(id); if (d.win) { xcall(id, d, 'win', 0, xarg(id)); if (stepOf(id) === st) finish(id, st); } else finish(id, st); return 'ext'; }
     if (st.k === 'talk' && st.ch) { const CS = typeof st.ch === 'function' ? st.ch(Z().fl, Z()) : st.ch; if (!(a.c && a.c[0] === a.s)) { a.c = [a.s, c | 0]; apply(CS[c | 0][2]); } }
     if (RUN && RUN.q === id) endRun(false); advance(id); return st.k;
   },
-  _int: { extNodes, extBusy, ext: XRT, xstopAll, migrate, padOf, padClamp, spawnAt, mkFig, rmFig, near, lookOf, marks: () => MARK, startFight, startRun, endRun, lookAt, pick, light, rebuild, freeAt, lvOf, winFight, endFight }
+  _int: { extNodes, extBusy, ext: XRT, xstopAll, migrate, padOf, padClamp, spawnAt, mob, mkFig, rmFig, near, lookOf, marks: () => MARK, startFight, startRun, endRun, lookAt, pick, light, rebuild, freeAt, lvOf, winFight, endFight }
 };

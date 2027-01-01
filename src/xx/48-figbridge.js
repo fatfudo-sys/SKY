@@ -40,7 +40,7 @@
     CAND.length = 0;
     const add = (o, d, lim, town) => { const had = REC.has(o); if (d < lim + (had ? CFG.keep : 0)) CAND.push({ o, d: d - (had ? 2 : 0), town }); };
     if (ES) {
-      for (const e of ES.figures) if (human(e) && !e.hide && !e.dead) add(e, hyp(e.x - cam[0], e.z - cam[2]), lim(e, D), 0);
+      for (const e of ES.figures) if (human(e) && !e.hide && !e.weiHide && !e.dead) add(e, hyp(e.x - cam[0], e.z - cam[2]), lim(e, D), 0);
       for (const e of XX.enemies || []) if (human(e) && !e.hide) add(e, hyp(e.x - cam[0], e.z - cam[2]), lim(e, D), 0);
     }
     if (T && T.ready && T.npcs && T.folkPose) for (const r of T.npcs) { if (r.hidden || r.boat || r.up !== undefined) continue; const s = T.folkPose(r); if (s && s.vis) add(r, hyp(r.x - cam[0], r.z - cam[2]), DT, 1); }
@@ -61,7 +61,7 @@
   const TOP = new Map(), far2 = o => (o.x - S.player.x) ** 2 + (o.z - S.player.z) ** 2 + 4 * (o.y - S.player.y) ** 2;
   function one() {
     TOP.clear(); const rank = XX.lovers && XX.lovers.rank || (() => 0);
-    for (const [o, R] of REC) { R.dup = false; if (!R.fine || o.hide || o.dead) continue; const n = XX.fine.reg[R.fine].name, v = rank(o) * 1e6 - far2(o) - (R.dup0 ? 9 : 0), t = TOP.get(n); if (!t) TOP.set(n, { R, v }); else if (v > t.v) { t.R.dup = true; t.R = R; t.v = v; } else R.dup = true; }
+    for (const [o, R] of REC) { R.dup = false; if (!R.fine || o.hide || o.weiHide || o.dead) continue; const n = XX.fine.reg[R.fine].name, v = rank(o) * 1e6 - far2(o) - (R.dup0 ? 9 : 0), t = TOP.get(n); if (!t) TOP.set(n, { R, v }); else if (v > t.v) { t.R.dup = true; t.R = R; t.v = v; } else R.dup = true; }
     for (const R of REC.values()) R.dup0 = R.dup;
   }
   function sync() {
@@ -74,7 +74,7 @@
       const nm = R.town ? R.look : o.look; if (nm && nm !== R.look) { drop(o); continue; }          // changed clothes: comes back next selection
       const ok = !!(f.fk && K.isBaked(f.fk.key)), sp = R.sp;
       if (ok) o._v2w = 0; else if (f.fk && f.fk.key) { K.bake(f.fk.key); const d = hyp(o.x - S.cam.pos[0], o.z - S.cam.pos[2]); if (!o.hide && d < nd) { nd = d; nk = f.fk.key; } }
-      let an, yaw = o.yaw, head = 0, al = 1, y = o.y, vis = !o.hide;
+      let an, yaw = o.yaw, head = 0, al = 1, y = o.y, vis = !o.hide && !o.weiHide;
       if (R.town) { const s = XX.town.folkPose(o); an = s.an; yaw = s.yaw; head = s.head; vis = s.vis && !o.hidden; }
       else {
         an = anim(o); if (an === A.guard && R.fine && XX.fine.atEase(R.fine, o)) an = A.idle; y += o.air || 0; head = o.head || 0;

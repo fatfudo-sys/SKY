@@ -197,6 +197,7 @@ if (C && Array.isArray(C.modSources)) C.modSources.push(function ch2BeastMods() 
 function hasExitPass() { return has('q2_exit_pass') > 0 || has('q_core_token') > 0 || S2.chapter >= 1; }
 function canEnterNode(nid) { return !!NODES[nid]; }
 function travel(nid, mode) {
+  if (XX.wei && XX.wei.busy()) return { ok: false, msg: XX.wei.busy() };
   const n = NODES[nid]; if (!n) return { ok: false, msg: '未知地點' };
   if (!hasExitPass() && nid !== 'qz_yunmeng') return { ok: false, msg: '護山大陣封鎖中：須先完成第一章並領取雲夢出山令。' };
   const ownerRel = n.owner ? getRelation(n.owner) : 'neutral';

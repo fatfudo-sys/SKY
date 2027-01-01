@@ -16,4 +16,5 @@ export { FRONTS as HAIR_FRONTS, BACKS as HAIR_BACKS, hairChoices, hairId, hairPa
 export { IDLES } from './anim/clips_forms.js';
 export { DETAIL, LEVELS, setDetail } from './core/detail.js';
 export { CLIPS, addClips } from './anim/clips.js';
+export { add as poseAdd } from './anim/gait.js';
 export { MOVES } from './anim/moves.js';

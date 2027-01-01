@@ -20,6 +20,7 @@ vec3 bk(vec3 p){vec3 r=normalize(p-uCam);vec2 g=uCam.xz-uBt.xy,h=r.xz/min(r.y,-.
  if(uBd.y>1.5&&uBd.y<2.5)return mix(vec3(.80,.77,.70),vec3(.90,.875,.81),bf(a*.05))*(uBa+uSunC*.35)*(.94+.12*vnoise(a*3.1));   // 白紙
  if(uBd.y>.5&&uBd.y<1.5){float c=bf(a*.16),d=vnoise(a*.82+c*1.4),d2=vnoise(a*.82+c*1.4-sd*.3),e=vnoise(a*4.6);vec3 gr=mix(vec3(.11,.19,.12),vec3(.36,.47,.25),smoothstep(.25,.95,c*.55+d*.5))*(.86+.22*e+clamp((d-d2)*1.1,-.22,.3));gr*=uBa*1.2+uSunC*.42;
   float m=smoothstep(.32,.74,bf(b*.035+vec2(uBd.z*.010,uBd.z*.004))+.10);return mix(gr,mix(sh,lt,.55)*vec3(.95,1.,.96),.56+.38*m);}                                      // 竹海與山嵐
+ if(uBd.y>3.5)return vec3(.010,.009,.012)+vec3(.020,.017,.018)*bf(a*.11)*bf(a*.03+4.);   // 地底：土和石頭，沒有天
  if(uBd.y>2.5){                                                     // 水鄉：霧裡的鄰家屋頂、菜地、小河、樹影
   float K0=uBd.x-3.-uCam.y;vec2 p0=g+h*K0,c0=p0-8.,q=mat2(.94,-.342,.342,.94)*p0,sz=vec2(15.5,13.5);float e=length(max(abs(c0)-9.,0.)),n0=vnoise(p0*.13+2.),n3=vnoise(p0*1.7)*.6+vnoise(p0*4.1)*.4;
   vec3 li=uBa*1.15+uSunC*.44,gd=mix(vec3(.23,.27,.13),vec3(.40,.36,.22),smoothstep(.35,.7,n0))*(.72+.5*n3);{vec2 f=q/vec2(5.2,3.4),u=fract(f)-.5;if(hash12(floor(f)+9.)>.45)gd=mix(gd,mix(vec3(.30,.36,.13),vec3(.42,.32,.21),hash12(floor(f)))*(.86+.10*sin(q.y*9.)),smoothstep(.5,.42,max(abs(u.x),abs(u.y)))*.5);}
@@ -389,7 +390,7 @@ const tileVis = s => { const T = s.m.T; for (let i = 0; i < T.length; i++) { con
 const AM = [0, 0, 0]; let xlF = -1; const xlU = new Float32Array(12);
 const MO = [0, 0, 0];      // 自家院子的夜裡月色亮一些：看得見每一塊田
 function base(p) { let a = IN.ambBase; const b0 = a; if (IN.room && IN.room.edit && LON > 0) { MO[0] = a[0] * (1 + .58 * LON); MO[1] = a[1] * (1 + .66 * LON); MO[2] = a[2] * (1 + .74 * LON); a = MO; } else if (IN.room && IN.room.inn && LON > 0) { MO[0] = a[0] * (1 + .78 * LON); MO[1] = a[1] * (1 + .44 * LON); MO[2] = a[2] * (1 + .08 * LON); a = MO; /* 酒樓夜裡滿堂燈火：遠處的角落也是暖的 */ } if (p.u('uAmb') !== null) gl.uniform3f(p.u('uAmb'), a[0], a[1], a[2]); if (p.u('uBa') !== null) gl.uniform3f(p.u('uBa'), b0[0], b0[1], b0[2]); if (p.u('uXL') !== null) { if (xlF !== FRAME_N) { xlF = FRAME_N; const s = L.amb; AM[0] = a[0]; AM[1] = a[1]; AM[2] = a[2]; L.amb = AM; xlU.set(XL.light(L)); L.amb = s; XL.light(L); } gl.uniform3fv(p.u('uXL'), xlU); } }
-const KIND = { cloud: 0, bamboo: 1, paper: 2, town: 3 }, lampNow = () => clamp((XX.atmo && XX.atmo.lamp || 0) * 1.3, 0, 1);
+const KIND = { cloud: 0, bamboo: 1, paper: 2, town: 3, dark: 4 }, lampNow = () => clamp((XX.atmo && XX.atmo.lamp || 0) * 1.3, 0, 1);
 function uni(p) {
   gl.useProgram(p); setCommon(p); base(p); const d = IN.room, O = IN.O, u = n => p.u(n); gl.uniform4f(u('uLo'), O[0] - 4, O[2] - 4, d.size[0] + 8, d.size[1] + 8); gl.uniform4f(u('uRm'), O[0], O[2], d.back || 0, O[1]); gl.uniform4f(u('uBd'), O[1], KIND[d.surround.kind] || 0, time % 7200, 0); gl.uniform4f(u('uBt'), O[0], O[2], lampNow(), 0);
   const lp = clamp((XX.atmo && XX.atmo.lamp || 0) * 1.3, 0, 1); if (u('uLn') !== null) { gl.uniform1i(u('uLn'), nL); gl.uniform4fv(u('uLp'), uP); gl.uniform4fv(u('uLc'), uC); gl.uniform4fv(u('uLr'), uR); gl.uniform1f(u('uLk'), XX.lensK || 1); gl.uniform1f(u('uOn'), lp); gl.uniform1f(u('uBk'), 1); CK.fill(lp); CK[7] = 1; gl.uniform1fv(u('uCk'), CK);
