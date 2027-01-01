@@ -1181,9 +1181,10 @@ Then 心魔劫 (optional custom duel vs a shadow, P ×1.05): win +1 品, lose �
 Save key 'zhuji'. API: state(), preview(), debugSet(q, demon), offerDemon(), startDemon().
 
 ## 破限 (62-realm) — breaking a realm's level cap
-At a track's cap with full 修為 and bar ≥ 90 %: `XX.realm.canX(t)` / `attemptX(t, {force, r})` (t 'm' | 'i'). Success: cap +10 (same
+At a track's cap with full 修為 and bar ≥ 90 %: `XX.realm.canX(t)` / `attemptX(t, {ex, force})` (t 'm' | 'i'). Success: cap +10 (same
 realm, no end; `S.flags['xr' + r]`, `xCap(r)`, `xN(r)`), the full 修為 rolls into the next level; chance 60 − 3·n + 0.4·(悟性−10) +
-0.5·丹田 + pity 5/try (≤25), clamped 10–95. Fail: 修為 −(0.15 + 1.1·u²)·need (floor cap − 9), 2 min cd. Levels above the base cap
+0.5·丹田 + pity 5/try (≤25), clamped 10–95. Costs 道韻 `XX.dao.cost(r, n)`
+(`ex` 0–1 pays up to double for up to +20 %). Fail: half of the 道韻 offered, 修為 untouched, 2 min cd. See docs/modules/daoyun.md. Levels above the base cap
 extend every curve (P, need, points) linearly; sub label 「…・破限N」. Emits 'bottleneck' (t, r, ok, n). Panel card `xCard`.
 
 ## 世界首領 (99-worldboss.js) — `XX.worldBoss`
