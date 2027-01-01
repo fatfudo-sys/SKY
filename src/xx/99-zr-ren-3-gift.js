@@ -54,7 +54,7 @@ function give(n, i, back) {
   } else { const same = r.l === i; if (!known(n).like[i]) learn(n, i); d = R.act(n, 'gift', GIVE[t], { half: same }); say = sayOf(n, t || 'ok', i); if (same && t) say += '\n（同樣的東西連著送，情分淡了些。）'; if (t) tryq(() => XX.fine.gesture(R.idOf(R.key(n)) === 'bond' && XX.bond.female() ? 'bondf' : R.idOf(R.key(n)))); }
   r.l = i; R.save(); XX.emit('renGift', shown(n), i, t, d); XX.emit('peopleGift', shown(n), i);
   const rep = PE(n) && XX.people.reply ? tryq(() => XX.people.reply(PE(n)), []) : [];
-  return D(n, String(say).split('{物}').join(iname(i)) + '\n\n' + (d > 0 ? '親密度 +' + d : d < 0 ? '親密度 ' + String(d).replace('-', '−') : t === 'bad' || t === 'worst' ? '' : full(n)), rep.concat([go('再送一樣', () => gift(n, back), { disabled: left(n) < 1, reason: '今天送過兩次了' }), go('說別的', back, { pri: !rep.length }), bye]));
+  return D(n, String(say).split('{物}').join(iname(i)) + '\n\n' + (d ? R.say(d) : t === 'bad' || t === 'worst' ? '' : full(n)), rep.concat([go('再送一樣', () => gift(n, back), { disabled: left(n) < 1, reason: '今天送過兩次了' }), go('說別的', back, { pri: !rep.length }), bye]));
 }
 const sayOf0 = (n, k) => { const q = L.of(n); return q && q.say && q.say[k] || ''; };
 /** 沒有加分時說明白是為什麼 */
@@ -112,5 +112,5 @@ XX.on('bondBeat', () => Promise.resolve().then(() => R.sync()));
 XX.on('skillLearned', id => { const s = R.state.sch, f = String(id && id.id || id).slice(0, 2); if (!s.includes(f)) { s.push(f); R.save(); } });      // 學過哪一門：之後「學武要人教」那一批用
 
 /** 卡片上的那一句 */
-function lineOf(n) { const g = R.gate(n), a = R.get(n); if (g) return g.heart ? '有話想對你說。去找' + (she(shown(n)) ? '她' : '他') + '吧' : '再一起做一件不同的事，就更親近了'; if (a === 100 && !R.ty(n)) return '親密度圓滿'; if (a > 100) return R.seen(n).h >= 2 ? '今天的同心事做夠了' : '同心事 ' + ((R.rec(n) || {}).t | 0) + '／3，滿三件更進一步'; return R.left(n) > 0 ? '今天還能好好相處' : '今天相處夠了，再做也有，只是少一些'; }
+function lineOf(n) { const g = R.gate(n), a = R.get(n); if (g) return g.heart ? '有話想對你說。去找' + (she(shown(n)) ? '她' : '他') + '吧' : '再一起做一件不同的事，就更親近了'; if (a === 100 && !R.ty(n)) return '親密度圓滿'; if (R.ty(n) === '師' && !((R.rec(n) || {}).t | 0)) return '師徒名分已定'; if (a > 100) return R.seen(n).h >= 2 ? '今天的同心事做夠了' : '同心事 ' + ((R.rec(n) || {}).t | 0) + '／3，滿三件更進一步'; return R.left(n) > 0 ? '今天還能好好相處' : '今天相處夠了，再做也有，只是少一些'; }
 XX.renPeople = { rows, dress, gift, give, ask, together, due, heard, known, lineOf, she, titleOf: n => sect(shown(n)), acts, mark, bag, ways, fill, iname, LAB };

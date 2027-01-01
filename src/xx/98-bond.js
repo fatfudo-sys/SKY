@@ -315,7 +315,7 @@
     const q = Q(); q.done[b.id] = 1; q.act = null; q.beat = BEATS.indexOf(b) + 1; addAff(b.aff);
     const out = giveRw(b.rw || {}); bsave();
     XX.emit('bondBeat', b.id, AFF());
-    return dlg(fill(OUTRO(b) || '') + '\n\n〔' + TAG() + '・' + TIT(b) + '〕完成' + (b.aff ? '　親密度 +' + XX.ren.scale('bond', b.aff) : '') + (out.length ? '\n獲得：' + out.join('、') : '') + (extraOut || ''), [ch('……', () => home(), true)]);
+    return dlg(fill(OUTRO(b) || '') + '\n\n〔' + TAG() + '・' + TIT(b) + '〕完成' + (b.aff ? '　' + XX.ren.say(XX.ren.scale('bond', b.aff)) : '') + (out.length ? '\n獲得：' + out.join('、') : '') + (extraOut || ''), [ch('……', () => home(), true)]);
   }
   function confess(kind) {
     if (!love()) return null; const b = BEAT('b12'); B.choice = kind;

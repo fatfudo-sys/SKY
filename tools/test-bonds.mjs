@@ -32,6 +32,11 @@ if (on('convert')) {
     // 再讀一次不變；舊帳還在原處
     const twice = J(W, () => { XX.save.flush(); const a = JSON.stringify(XX.ren.state.p); XX.ren.reload(); return [a, JSON.stringify(XX.ren.state.p)]; }); C(twice[0] === twice[1], '讀第二次一模一樣'); const d = JSON.parse(W.store.get(KEY)); C(sg(d) === sg(s.data), '舊帳留在原處');
     if (n === 'middle') { const r = J(W, () => { const f = XX.save.get('ch2').flags.saga.bond, k = Object.keys(f)[0], v = f[k]; XX.ren.rec(k, 1).a = 90; f[k] = 97; XX.save.set('ch2', XX.save.get('ch2')); XX.ren.reload(); const a = XX.ren.get(k); f[k] = 20; XX.ren.reload(); return [a, XX.ren.get(k), v]; }); C(r[0] === 97 && r[1] === 97, '用舊版玩過再回來：取較高的，不會降', r); }
+    if (n === 'partner-bond') {      // 扣掉的要留得住：送錯禮、和離，再讀檔、開人緣冊都不會被舊帳補回來；舊版真的玩過才取較大值
+      const r = J(W, () => { const R = XX.ren, o = {}, b = XX.save.get('daolv'), re = () => { XX.save.flush(); R.reload(); R.sync(); return R.get('bond'); }; b.bxp = 14; XX.save.set('daolv', b); R.rec('bond').a = 105; R.reload(); o.a = R.get('bond'); o.b = o.a + R.bad('bond', 3); o.c = re(); o.lv = XX.daolv.bondLv(); R.state.d = {}; XX.daolv.state.dual = 0; XX.daolv.dual('bond'); o.x = XX.save.get('daolv').bxp; o.d = re(); const e = XX.save.get('daolv'); e.bxp = 18; XX.save.set('daolv', e); o.e = re();
+        e.partner = null; e.bxp = 0; XX.save.set('daolv', e); R.tie('bond', null, 70).dv = 1; o.f = re(); const c = XX.save.get('ch2'); c.flags = c.flags || {}; c.flags.saga = c.flags.saga || {}; (c.flags.saga.bond = c.flags.saga.bond || {}).葉小舟 = 88; XX.save.set('ch2', c); o.g = re(); o.h = R.get('葉小舟'); return o; });
+      C(r.a === 105 && r.b === 102 && r.c === 102 && r.lv === 2, '道侶送錯禮扣的分留得住', r); C(r.x === 15 && r.d === 102, '新版雙修不會被當成舊版玩過', r); C(r.e === 107, '舊版把羈絆練高了，取較高的', r); C(r.f === 70 && r.g === 70 && r.h === 88, '和離之後，別人的舊帳變了也不會把他補回來', r);
+    }
     C(!errsOf(W).length, '沒有錯誤', errsOf(W).slice(0, 2));
   }
 }
@@ -103,9 +108,10 @@ if (on('talk')) {
     for (const n of ['沈嬸', '雲裳', '墨長老', '方老', '慕容凌霄', '趙小安', '周執事', '玄松長老']) o[n] = see(mk('ch1', n, ['問問近況', '告辭'])); o.chat = R.get('沈嬸'); see(mk('ch1', '沈嬸', ['問問近況', '告辭'])); o.chat2 = R.get('沈嬸');
     o.story = see(mk('ch1', '雲裳', ['……'])); o.saga = see(mk('saga', '雲裳', ['答應', '告辭'])); o.nobody = see(mk('ch1', '路人甲', ['告辭'])); o.master = ['yunlan', 'xuanshuang', 'chiyang'].map(k => { const d = XX.shifu.dialog(k); return d ? see(d) : null; });
     R.reset(); o.res = ['老乞婆', '孟獵戶', '狐女', '老兵', '田老漢'].map(n => { XX.__t.d = null; XX.saga.talkTo(n); const d = XX.__t.d; return [n, d && d.id, d ? see(Object.assign({}, d, { choices: d.choices.filter(c => !c.rn) })) : null]; });
+    o.gui = see(mk('inn', '迎客阿貴', ['告辭'])); o.guiOne = R.key('迎客阿貴') === '阿貴' && R.get('阿貴') > 0; o.say = [.2, 2.4, 4, -1, 0].map(R.say);
     o.pos = o['沈嬸'].indexOf('送禮') < o['沈嬸'].indexOf('告辭'); R.reset(); return o;
   });
-  for (const n of ['沈嬸', '雲裳', '墨長老', '方老', '慕容凌霄', '趙小安', '周執事', '玄松長老']) C(r[n].filter(x => x === '送禮').length === 1, n + ' 的對話裡有送禮', r[n]); C(r.res.every(x => x[2] && x[2].filter(l => l === '送禮').length === 1), '常駐的人平日閒話也能送禮', r.res); C(r.pos, '送禮排在告辭前面'); C(r.chat === 1 && r.chat2 === 1, '打招呼一天算一次', [r.chat, r.chat2]);
+  for (const n of ['沈嬸', '雲裳', '墨長老', '方老', '慕容凌霄', '趙小安', '周執事', '玄松長老']) C(r[n].filter(x => x === '送禮').length === 1, n + ' 的對話裡有送禮', r[n]); C(r.res.every(x => x[2] && x[2].filter(l => l === '送禮').length === 1), '常駐的人平日閒話也能送禮', r.res); C(r.pos, '送禮排在告辭前面'); C(r.gui.includes('送禮') && r.guiOne, '迎客阿貴就是阿貴', r.gui); C(r.say.join('|') === '親密度略增|親密度 +2|親密度 +4|親密度 −1|', '給人看的分數不寫小數', r.say); C(r.chat === 1 && r.chat2 === 1, '打招呼一天算一次', [r.chat, r.chat2]);
   C(!r.story.includes('送禮') && !r.saga.includes('送禮') && !r.nobody.includes('送禮'), '劇情裡、路人不插話', r); C(r.master.every(x => !x || !x.some(l => /告辭|告退/.test(l)) || x.includes('送禮')), '師父與峰主也收禮', r.master);
 }
 if (on('child')) {

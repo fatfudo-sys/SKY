@@ -192,7 +192,7 @@
   function dual(c) {
     if (!may(c)) return NO();
     if (now() - (DV.dual || 0) < 10 * MIN) return menu(c);
-    DV.dual = now(); const lv0 = bondLv(); if (REN.bump(c.id)) { DV.bxp++; dsave(); }      // 同心事：每天兩件，三件一級。bxp 跟著記，給舊版看
+    DV.dual = now(); const lv0 = bondLv(); if (REN.bump(c.id)) { DV.bxp++; dsave(); REN.sawBxp(DV.bxp); }      // 同心事：每天兩件，三件一級。bxp 跟著記，給舊版看
    
     let g = 0;
     try { const r = RLM(), P0 = r ? r.P() : 1, ex = Math.round((r && r.E ? r.E(P0) : 10 * Math.pow(P0, 1.5)) * (5 + bondLv() * .5)); g = r ? r.gain(ex, 'quest') : C.gainExp(ex); } catch (e) { XX.logErr('daolv.dual', e); }

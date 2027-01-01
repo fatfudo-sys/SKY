@@ -13,7 +13,8 @@ for (const e of ['renChange', 'renStage', 'renGate', 'renTie']) if (Array.isArra
 const WHO = () => tryq(() => XX.romance.who, {}), kid = () => !!XX.romance && !XX.romance.heroOk();
 const MASTER = { branch_yunlan: '雲嵐真人', branch_xuanshuang: '玄霜仙子', branch_chiyang: '赤陽長老' };
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-function key(n) { if (!n) return ''; if (n === 'bond' || n === 'bondf' || n === 'bond.k' || n === tryq(() => XX.bond.name(), '')) return kid() ? 'bond.k' : 'bond'; const w = WHO(); return own(w, n) && w[n].name ? w[n].name : String(n); }
+const ALIAS = { 迎客阿貴: '阿貴' };      // 對話上的稱呼和喜好表不同的人
+function key(n) { if (!n) return ''; if (own(ALIAS, n)) return ALIAS[n]; if (n === 'bond' || n === 'bondf' || n === 'bond.k' || n === tryq(() => XX.bond.name(), '')) return kid() ? 'bond.k' : 'bond'; const w = WHO(); return own(w, n) && w[n].name ? w[n].name : String(n); }
 const idOf = k => { if (k === 'bond' || k === 'bond.k') return 'bond'; const w = WHO(); for (const i in w) if (w[i].name === k && w[i].love) return i; return null; };
 const name = k => k === 'bond' || k === 'bond.k' ? tryq(() => XX.bond.name(), '青梅竹馬') : k;
 
@@ -23,15 +24,19 @@ const name = k => k === 'bond' || k === 'bond.k' ? tryq(() => XX.bond.name(), '�
 let st = null, from = null;
 const num = v => clamp(Math.floor(+v || 0), 0, 100), lvOf = x => clamp(1 + Math.floor((x | 0) / 3), 1, 10);
 const old = () => { const S = k => { const v = XX.save.get(k, null); return isO(v) ? v : {}; }, f = S('ch2').flags, sg = isO(f) && isO(f.saga) && isO(f.saga.bond) ? f.saga.bond : {}, dv = S('daolv'), b = S('bond'), c1 = S('ch1'), sf = S('shifu'); return { sg, dv, c: isO(dv.c) ? dv.c : {}, b, kid: isO(b.kid) ? b.kid : null, master: MASTER[c1.master] || null, tea: !!sf.tea }; };
-/** 舊帳此刻的樣子。和記著的不同＝舊版跑過，那就再取一次較大值 */
-function mark(O) { let h = 7; const put = s => { for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0; }; for (const n of Object.keys(O.sg).sort()) if (num(O.sg[n])) put(n + num(O.sg[n])); for (const i of Object.keys(O.c).sort()) if (O.c[i] && num(O.c[i].aff)) put(i + num(O.c[i].aff)); put('b' + num(O.b.aff) + 'k' + num(O.kid && O.kid.aff)); return h; }
-function ledgers(O) {
-  const m = {}, up = (k, v) => { if (v > 0) m[k] = Math.max(m[k] || 0, v); }, bn = O.b.sur && O.b.giv ? O.b.sur + O.b.giv : '';
-  for (const n in O.sg) up(n === bn ? (kid() ? 'bond.k' : 'bond') : n, num(O.sg[n])); const w = WHO();
-  if (!kid()) { for (const i in O.c) if (isO(O.c[i]) && w[i]) up(i === 'bond' ? 'bond' : w[i].name, num(O.c[i].aff)); up('bond', num(O.b.aff)); }      // 主角是孩子：情緣那兩本停用，不讀也不刪
-  if (O.kid) up('bond.k', num(O.kid.aff)); return m;
+/** 舊帳一筆一列：[哪一本的哪一筆, 記在誰身上, 數字]。主角是孩子時不讀的那兩本不在裡面 */
+function entries(O) {
+  const o = [], up = (s, k, v) => o.push([s, k, v]), bn = O.b.sur && O.b.giv ? O.b.sur + O.b.giv : '';
+  for (const n in O.sg) up(n === bn ? kid() ? 'Sk' : 'S' : 's' + n, n === bn ? (kid() ? 'bond.k' : 'bond') : n, num(O.sg[n])); const w = WHO();
+  if (!kid()) { for (const i in O.c) if (isO(O.c[i]) && w[i]) up('c' + i, i === 'bond' ? 'bond' : w[i].name, num(O.c[i].aff)); up('b', 'bond', num(O.b.aff)); }      // 主角是孩子：情緣那兩本停用，不讀也不刪
+  if (O.kid) up('k', 'bond.k', num(O.kid.aff)); return o;
 }
-const blank = () => ({ v: 1, p: {}, h: 0, d: {}, sch: [] });
+const ledgers = O => { const m = {}; for (const [, k, v] of entries(O)) if (v > 0) m[k] = Math.max(m[k] || 0, v); return m; };
+/** 舊帳比上次看到的多＝舊版玩過。只有多出來的那一筆才取較大值；沒動過的不碰（和離、送錯禮扣掉的不會被舊帳補回來） */
+function reread(O) {
+  const L = isO(st.L) ? st.L : {}; for (const [s, k, v] of entries(O)) { if (v > (L[s] || 0)) { const r = st.p[k] || (st.p[k] = { a: 0, g: 0 }); if (v > r.a) { r.a = v; r.g = Math.max(r.g, passed(v)); } } if (v) L[s] = v; else delete L[s]; } st.L = L;
+}
+const blank = () => ({ v: 1, p: {}, L: {}, d: {}, sch: [] });
 const passed = a => GATES.filter(g => a > g).length;
 function convert() {
   const O = old(), s = blank(), m = ledgers(O), w = WHO(); for (const k in m) s.p[k] = { a: m[k], g: passed(m[k]) };
@@ -40,31 +45,35 @@ function convert() {
   const pt = O.dv.partner, PK = { lin: 1, su: 1, bai: 1, fang: 1 };
   if (!kid() && pt && w[pt] && w[pt].love) { const k = pt === 'bond' ? 'bond' : w[pt].name, r = P(k); if (PK[pt] && num(O.sg[k]) >= 45) r.st = 1; }
   for (const f of tryq(() => Object.keys(XX.save.get('player', {}).learned || {}), [])) { const t = f.slice(0, 2); if (!s.sch.includes(t)) s.sch.push(t); }
-  s.h = mark(O); return s;
+  for (const [n, , v] of entries(O)) if (v) s.L[n] = v; return s;
 }
 /** 關係跟著別的模組走：道侶（daolv）、師父（shifu）、青梅竹馬的回答（bond）。只補不扣 */
 function follow() {
   const O = old(), p = st.p, P = k => p[k] || (p[k] = { a: 0, g: 0 }), pt = O.dv.partner, w = WHO(), pk = !kid() && pt && w[pt] && w[pt].love ? pt === 'bond' ? 'bond' : w[pt].name : null;
   for (const k in p) if (p[k].ty === '侶' && k !== pk) { if (kid()) { st.kept = st.kept || {}; if (!st.kept[k]) st.kept[k] = Object.assign({}, p[k]); } delete p[k].ty; p[k].a = Math.min(p[k].a, kid() ? FULL : 70); }
-  if (kid() && p.bond) { st.kept = st.kept || {}; if (!st.kept.bond) st.kept.bond = Object.assign({}, p.bond); delete p.bond; }
-  if (pk) { const r = P(pk), x = O.dv.bxp | 0; if (r.ty !== '侶' || r.a < FULL + lvOf(x)) { r.a = Math.max(r.a, FULL + lvOf(x)); r.t = x % 3; } r.ty = '侶'; r.g = 3; delete r.dv; }
+  if (kid() && p.bond) { st.kept = st.kept || {}; if (!st.kept.bond) st.kept.bond = Object.assign({}, p.bond); delete p.bond; if (st.L) delete st.L.S; }
+  if (pk) {      // bx：上次看到的舊羈絆。沒變就不再照它補，扣掉的才算數；變多了（舊版玩過）才取較大值
+    const r = P(pk), x = O.dv.bxp | 0, b = st.bx, up = !b || b.k !== pk || x > b.x; if (r.ty !== '侶' || up && r.a < FULL + lvOf(x)) { r.a = Math.max(r.a, FULL + lvOf(x)); r.t = x % 3; } r.ty = '侶'; r.g = 3; delete r.dv; st.bx = { k: pk, x };
+  }
   if (!kid() && O.b.choice === 'yes' && !pk) { const r = P('bond'); if (!r.dv && r.a < 101) { r.a = 101; r.g = 3; } }
   for (const k of Object.values(MASTER)) if (p[k] && p[k].ty === '師' && (k !== O.master || !O.tea)) { delete p[k].ty; p[k].a = Math.min(p[k].a, FULL); }
   if (O.master) { const r = P(O.master); r.g = 3; r.a = Math.max(r.a, O.tea ? 101 : FULL); if (O.tea) r.ty = '師'; }
 }
-function backup() { try { const k = XX.save.key + BACKUP; if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(XX.save.data)); } catch (e) { /* 空間不夠就算了：舊帳本來就還在存檔裡 */ } }
+/** 只在轉換的那一次寫：後來又匯入一份舊檔，留的就是那一份 */
+function backup() { try { const k = XX.save.key + BACKUP; localStorage.setItem(k, JSON.stringify(XX.save.data)); } catch (e) { /* 空間不夠就算了：舊帳本來就還在存檔裡 */ } }
 function load() {
   const raw = XX.save.get('ren', null), O = old(), busy = Object.keys(O.sg).length || Object.keys(O.c).length || O.b.aff || O.kid || O.master;
   if (isO(raw) && raw.v && isO(raw.p)) { st = raw; for (const k in st.p) { const r = st.p[k]; if (!isO(r)) { delete st.p[k]; continue; } r.a = clamp(r1(+r.a || 0), 0, MAX); r.g = clamp(r.g | 0, 0, 3); } if (!isO(st.d)) st.d = {}; if (!Array.isArray(st.sch)) st.sch = []; }
   else { if (busy) backup(); st = convert(); }
-  const h = mark(O); if (h !== st.h) { const m = ledgers(O); for (const k in m) { const r = st.p[k] || (st.p[k] = { a: 0, g: 0 }); if (m[k] > r.a) { r.a = m[k]; r.g = Math.max(r.g, passed(r.a)); } } st.h = h; }
-  follow(); const m = ledgers(O); for (const k in m) if (!isO(raw) && !(st.p[k] && st.p[k].a >= m[k])) XX.logErr && XX.logErr('ren.convert', new Error(k)); save(); return st;
+  reread(O); follow(); const m = ledgers(O); for (const k in m) if (!isO(raw) && !(st.p[k] && st.p[k].a >= m[k])) XX.logErr && XX.logErr('ren.convert', new Error(k)); save(); return st;
 }
 const save = () => { try { XX.save.set('ren', st); from = XX.save.data; } catch (e) { /* storage */ } };
 const Z = () => (st && from === XX.save.data ? st : load());
 const rec = (n, make) => { const p = Z().p, k = key(n); return p[k] || (make ? p[k] = { a: 0, g: 0 } : null); };
 const get = n => { const r = rec(n); return r ? Math.floor(r.a + 1e-6) : 0; };
-function sync() { Z(); const a = JSON.stringify(st.p); follow(); if (JSON.stringify(st.p) !== a) { save(); fresh(); } }
+function sync() { Z(); const a = JSON.stringify([st.p, st.bx]); follow(); if (JSON.stringify([st.p, st.bx]) !== a) { save(); fresh(); } }
+/** 新版自己替舊羈絆加了一（99-daolv.js）：記下來，別當成舊版玩過 */
+const sawBxp = x => { if (Z().bx) { st.bx.x = x | 0; save(); } };
 const fresh = () => tryq(() => XX.combat.recalc());
 function reset() { st = blank(); save(); }
 
@@ -114,6 +123,8 @@ function act(n, kind, v, o) {
   if (K.s) x = Math.min(x, Math.max(0, DAYG - (t.s || 0))); if (x > 0) { const room = Math.max(0, DAY - (t.v || 0)), f = Math.min(x, room); x = f + (x - f) * .25; if (K.s) t.s = r1((t.s || 0) + x); t.v = r1((t.v || 0) + x); }
   const g = x > 0 ? grow(k, r, r1(x * slow(r.a))) : (pass(n), 0); save(); return g;
 }
+/** 給人看的那一句：不寫小數。數字照算，滿一分才寫幾分 */
+const say = v => !v ? '' : Math.abs(v) < 1 ? '親密度略' + (v > 0 ? '增' : '減') : '親密度 ' + (v > 0 ? '+' : '−') + Math.round(Math.abs(v));
 /** 送錯、說錯。不打折；一天最多扣 5；101 以後最低到 101 */
 function bad(n, v) { const r = rec(n, 1), t = dp(n), x = Math.min(Math.abs(v), Math.max(0, DAYBAD - (t.b || 0))); t.b = (t.b || 0) + x; const d = x ? grow(key(n), r, -x) : 0; save(); return d; }
 // 劇情給的分：每人所有劇情加起來最多 35，照比例縮。走到心事門時先存著，門開了再給
@@ -130,6 +141,6 @@ const left = n => Math.max(0, r1(DAY - (seen(n).v || 0))), spare = (n, kind) => 
 
 XX.on && XX.on('saveModeChanged', () => { st = null; }); XX.on && XX.on('heroCommit', () => { if (st) sync(); });
 XX.ren = {
-  MAX, FULL, GATES, STAGE, KIND, GIFTERS, key, name, idOf, get, rec, act, bad, story, scale, total, gate, pass, bump, tie, stage, left, spare, seen, sync, save, reset, dayNo, kid,
+  MAX, FULL, GATES, STAGE, KIND, GIFTERS, key, name, idOf, get, rec, act, bad, story, scale, total, gate, pass, bump, tie, stage, say, left, spare, seen, sync, sawBxp, save, reset, dayNo, kid,
   cap: n => Math.min(FULL, get(n)), ty: n => (rec(n) || {}).ty || '', tot: (k, v) => { TOT[k] = v; }, walk: f => { WALK = f; Wn = -1; }, hooks: o => { if (o.heart) HEART = o.heart; if (o.ways) WAYS = o.ways; }, reload: () => load(), get state() { return Z(); }
 };
