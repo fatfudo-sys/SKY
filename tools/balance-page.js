@@ -22,8 +22,9 @@ function full(P) {      // 增益招式有多少時間開著，就照比例算
 
 // ---- 擺角色 ----
 const SLOT = { robe: 'body', offhand: 'artifact', head: 'head', legs: 'legs', feet: 'feet', jewel: 'jewel', mount: 'mount', token: 'token' }, SLOTS = ['blade', ...Object.keys(SLOT)], avail = s => DB.skills.filter(q => (!s || q.slot === s) && R.meets(q.req));
+function fill() { const s = R.state(); for (const [k, f] of [['m', 0], ['i', 4]]) if (s[k]) s[k].hist = s[k].hist.map((v, j) => RT[f + j].max); R.setDantian(R.dantianK()); }      // 每個境界都當作練滿才往上；setDantian 只是請遊戲重算戰力
 function realm(c) {
-  if (!c.i) XX.debug.clearImmortal(); XX.debug.setRealm('m', c.m[0], c.m[1]); if (c.i) XX.debug.setRealm('i', c.i[0], c.i[1]); for (const k in PL.alloc) PL.alloc[k] = 0; for (const k in PL.learned) delete PL.learned[k]; PL.equipped = { melee: null, ranged: null, buff: null, passive: null }; PL.buffs = []; const b = TL.state.buffs; for (const k in b || {}) delete b[k]; for (const k in EXT) delete EXT[k]; C.recalc(); const r = XX.debug.realm(); return { P: r.P, pts: r.totals };
+  if (!c.i) XX.debug.clearImmortal(); XX.debug.setRealm('m', c.m[0], c.m[1]); if (c.i) XX.debug.setRealm('i', c.i[0], c.i[1]); if (c.full) fill(); for (const k in PL.alloc) PL.alloc[k] = 0; for (const k in PL.learned) delete PL.learned[k]; PL.equipped = { melee: null, ranged: null, buff: null, passive: null }; PL.buffs = []; const b = TL.state.buffs; for (const k in b || {}) delete b[k]; for (const k in EXT) delete EXT[k]; C.recalc(); const r = XX.debug.realm(); return { P: r.P, pts: r.totals };
 }
 function practice(x) {      // 一路打過 x 場之後，招式與門派練到幾級
   let y = x, L = 0; while (y >= 8 + 6 * L ** 1.25) { y -= 8 + 6 * L ** 1.25; L++; } let z = 3 * x, t = 0; while (z >= 60 + 30 * t ** 1.3) { z -= 60 + 30 * t ** 1.3; t++; } const S = XX.skillProf.state; S.s = {}; S.b = {}; S.t = [t, 0]; for (const s of DB.skills) S.s[XX.skillProf.chainKey(s.id)] = [L, 0]; for (const f of DB.factions) S.b[f.id] = [Math.round(t * 1.3), 0]; C.recalc();
@@ -74,6 +75,7 @@ function tables() {
   const q1 = q => ({ id: q.id, name: q.name, st: (q.rw && q.rw.st) || 0, coin: (q.rw && q.rw.coin) || 0, exp: (q.rw && q.rw.exp) || 0, steps: q.steps.map(s => [s.k, +s.n || 0, +s.waves || 0]) }); t.ch = {}; for (const c in XX.saga.chapters) t.ch[c] = XX.saga.chapters[c].map(q1); t.sides = XX.saga.sides.map(q1);
   t.fuben = Object.values(XX.fuben.defs).map(d => ({ id: d.id, name: d.name, rw: { first: d.rw.first, daily: d.rw.daily, perP: d.rw.perP, E: d.rw.E, E2: d.rw.E2 } })); t.today = JSON.parse(JSON.stringify(XX.today ? XX.today.RULE : {})); t.raid = XX.qzForage && XX.qzForage.list ? XX.qzForage.list.filter(s => s.kind === 'raid').map(s => XX.ch2World.raidStones ? XX.ch2World.raidStones(s.id) : 0) : [];
   const H = XX.home; t.home = H && H.TIERS ? H.TIERS.map((q, i) => ({ name: q.name, st: [].concat(q.grow || []).reduce((a, g) => a + (g['靈石'] || 0), 0) + Object.values(H.fac).reduce((a, f) => { for (let k = (f.max[i - 1] | 0) || 0; i && k < (f.max[i] | 0); k++) a += ((f.cost[k] || {})['靈石']) || 0; return a; }, 0) })) : [];
+  { const V = XX.mz && XX.mz.posts; t.posts = {}; if (V) { for (const q of V.list) if (q.c > 0 && !q.w) t.posts[q.zone] = (t.posts[q.zone] || 0) + 1; t.postWait = (V.tune.respawn[0] + V.tune.respawn[1]) / 2; } }      // 站崗的人：人數固定，倒下要等一陣子，強度跟著玩家
   t.hot = XX.aura.rankedHotspots ? XX.aura.rankedHotspots().map(h => h.base) : []; return t;
 }
 // 吸納一次的價錢與修為、怪的戰力差修正，直接按下去看
@@ -90,5 +92,5 @@ async function fight(o, tick) {
   finally { on = false; R.gain = g0; C.addStones = a0; A.stop(''); if (PL.dead) { PL.dead = false; C.respawn && C.respawn(); } }
   const m = 60 / Math.max(1, out.sec), n = Math.max(1, out.kills); return { ...out, sec: Math.round(out.sec), perMin: out.kills * m, Emin: out.E * m, stMin: out.st * m, hpK: out.hpK / n, lvl: out.lvl / n, hurtMin: out.hurt * m, busy: out.fight / Math.max(1, out.sec), Ekill: out.E / n, stKill: out.st / n };
 }
-window.BAL = { builds, sheet, tables, fight, price, full, rot, EXT };
+window.BAL = { builds, fill, sheet, tables, fight, price, full, rot, EXT };
 })();
