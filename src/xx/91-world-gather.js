@@ -496,11 +496,11 @@ XX.on('playerSwing', info => {
   // 2. 擊石探礦
   const rockList = (typeof rocks !== 'undefined' && Array.isArray(rocks)) ? rocks : null;
   const rk = findHitTarget(rockList, px, py, pz, yaw, o => (o.r || 1) + 2.4);
-  if (rk) { prospectRock(rk); return; }
+  if (rk) { if (XX.dao) XX.dao.mark('mine', 12); prospectRock(rk); return; }      // 石脈還沒緩過來，敲打也算在練
   // 3. 擊木修練
   const treeList = (typeof trees !== 'undefined' && Array.isArray(trees)) ? trees : null;
   const tr = findHitTarget(treeList, px, py, pz, yaw, o => 2.5 + (o.s || 1) * 0.45);
-  if (tr) trainTree(tr);
+  if (tr) { if (XX.dao) XX.dao.mark('chop', 12); trainTree(tr); }
 });
 
 // =====================================================================================================
