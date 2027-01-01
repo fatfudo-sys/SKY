@@ -13,7 +13,7 @@
 | `99-saga-1b-ext.js` | `tail`；`nail` `clue` 的簡單版（下面兩個檔會換掉它們） |
 | `99-saga-4b-ch4.js` | 4.1–4.4 的字句與查案的資料 |
 | `99-saga-4c-ch4.js` | 4.5–4.13 的字句。`XX.wei` 比它晚載入，只能在函式裡用 |
-| `99-saga-5c-wei-side.js` | 十件小事 wa1–wa10，`XX.saga.weiAllies`、`weiSettle()`（4.13 做完時把舊交情算進去） |
+| `99-saga-5c-wei-side.js` | 十件小事 wa1–wa10，`XX.saga.weiAllies`、`weiSettle()`（4.13 做完時把舊交情算進去，只算一次，記在 `wei.old`） |
 | `99-sw-wei-1-rooms.js` | 庶務院、外門寢舍、藏經外樓、塔頂密室；山上的西門抄本、火簿、地火口、暗渠、玉階、貓。`XX.weiSite` |
 | `99-sw-wei-2-clue.js` | 案卷：規則 `XX.weiRule`、畫面 `XX.weiBook`、步驟 `clue` `room`、六個人的對話 |
 | `99-sw-wei-3-nail.js` | 拔釘：步驟 `nail`、畫面 `XX.weiNail` |
@@ -137,7 +137,7 @@ XX.saga.finish(id, st);          // 做完了。st 對不上（已經換步）�
 
 步驟上的欄位：`wei: 1`、`cp`（倒下與入局時站的地方，`'w:x,z'` 或 `XX.wei.place` 的名字）、`phase`（`'fight'` `'under'` `'boat'`）、`sky`（0–1，預設 1）、`hour`（時辰；沒寫用 `99-sw-wei-4-night.js` 的 `HR`）、`gate`（入局那一句，換掉預設的）、`bgm`（`false` 照平常的曲子、`null` 安靜、沒寫就是魔修的曲子）。
 
-不在裡面也能用的欄位（`99-sw-wei-b-story.js`）：`folk: [[名字, 'w:x,z', 面向, 姿勢, 衣服?]…]` 只在這一步站在旁邊的人，跟同行或步驟裡的人重名就不會站兩個；`empty: [[x, z, 半徑]…]` 跑起來以後路人先讓開；`clear: [[x, z, 半徑]…]` 平常的野獸先走開。
+不在裡面也能用的欄位（`99-sw-wei-b-story.js`）：`folk: [[名字, 'w:x,z', 面向, 姿勢, 衣服?]…]` 只在這一步站在旁邊的人，跟同行或步驟裡的人重名就不會站兩個；`empty: [[x, z, 半徑]…]` 跑起來以後路人先讓開；`clear: [[x, z, 半徑]…]` 平常的野獸先走開（正在打的留著），那一區先不補新的。
 
 | 事情 | 結果 |
 |---|---|
@@ -150,6 +150,8 @@ XX.saga.finish(id, st);          // 做完了。st 對不上（已經換步）�
 `on` 永遠不存檔；裡面存下來的位置一律是山門。裡面不能飛、不能騎、不能叫船、不能進別的屋子。山上的人用自己的旗標收起來（`weiHide`、`weiAway`），不碰別人的 `hide`、`off`。
 
 `XX.wei`：`on phase id cp skyK`、`enter({instant})`、`leave(why, {put:false})`、`why()`（為什麼進不去）、`mark(地點)`、`place(名字)`、`tp(地點)`、`own(f)`（`f` 裡的傳送不算離開）、`sky(k, 秒)`、`snd('bell'|'nail'|'drum'|'low'|'crack'|'step'|'arrow')`、`grip(字)`（手上有事，不能飛）、`thing(o, build)` / `unthing(m)`（會動的小物件）、`count(...)`（上方的倒數紙條）、`low(on)`（彎腰走）、`r4()`、`aid(宗門, n)`（只升不降）、`lamps()`。事件：`weiEnter(id)`、`weiLeave(why)`、`weiAid(宗門, n)`。
+
+**接著走**：做完一回、下一回還在圍山裡，站著的地方會多一個「接著走」（40 公尺內），不必回山門。別的差事的人在圍山裡一律不站出來。一起玩的時候，進圍山會把手上的野外區域交給別人（`XX.netmob.letGo()`）。
 
 **做完一步的次序**：先 `G.finish(id, st)`，再離開圍山。一離開，引擎看到的就是「入局」，`finish` 會對不上而不算。
 
@@ -166,7 +168,7 @@ XX.saga.finish(id, st);          // 做完了。st 對不上（已經換步）�
 
 ### `run` 跑
 - 計時：`o { from, to, r, sec, extra, lane, say, who, whoAt, block:[{ k:'net'|'crate'|'man', at }], back:[…], lines:[[秒, 字]…], tip }`。擋路的只讓人慢一秒，不扣血。時間到再給 `extra`，還沒到就有人拉你過去。`back` 是後面在打的人，`vs` 是對手的編號，`lod: 2` 的低畫質不出現。
-- `mode: 'past'`：路上有真的敵人（`foes { at, n, keep, types, boss, leash, floor }`），走到 `to` 就算。`boss` 打不倒。
+- `mode: 'past'`：路上有真的敵人（`foes { at, n, keep, types, boss, leash, floor }`），走到 `to` 就算。`boss` 打不倒（`beforeDeath`）。追兵一共 `max` 個（預設 9），前 `pay` 個（預設 4，記在 `a.x.n`，重跑也算）才有酬勞。跑的時候 `body.wei-run`：地名橫幅、教學卡、路邊的店都先不出來。
 - `calm: true`：走得慢，沒有時間；`lines` 的第一個數是走了幾公尺。
 
 ### `hush` 坐著別動
@@ -184,7 +186,11 @@ XX.saga.finish(id, st);          // 做完了。st 對不上（已經換步）�
 - `fleet`：`o.list [{ who, at:'w:x,z', say, bye, eff }]`，先後隨意，走過的記在 `a.v`。
 
 ### 三場仗的掛勾
-`wei6` 第二、三、五波地上點一滴墨，站進去箭射不到；站在外面少 12% 氣血，最低留 15%。`wei7` 倒了一個或過二十五息就能「放煙，走」；`r4.lit` 每一道光多一個人。`wei13` 首領剩四成就打不下去，撐到時間到；`a.x.f` 記倒下幾次，`XX.wei.longStand(a)` 給要撐的秒數。
+`wei6` 第二、三、五波地上點一滴墨，站進去箭射不到；站在外面少 12% 氣血，最低留 15%。`wei7` 倒了一個或過二十五息就能「放煙，走」；`r4.lit` 每一道光多一個人。`wei13` 首領剩四成就打不下去，撐到時間到；離中心 17.6 公尺（紅圈）外的時間不算；`XX.wei.longStand(a)` 給要撐的秒數（75、75、45、25）。
+- 三場都用 `a.x.f` 記倒下幾次。4.6、4.7 倒下兩次以後，敵人只剩七成五的氣血，再倒下是六成；箭少痛一半；4.7 的煙從 25 息改成 12 息、6 息（`XX.wei.smokeAt(n)`）。
+- 撐時間、等煙的秒數用 `XX.rawDt`，不受頓幀影響。
+- `XX.wei.cap(字, 秒, true)`：等橫幅收起來才出現。做完一回的那一句要用它。
+- `XX.wei.wears(名字)`：封山這幾回換一身衣服的人（傅雲深），給 `figKit.LOOKS` 的另一筆。
 
 對決多一個選項 `any: '輸了也算時說的那一句'`。
 
@@ -193,7 +199,7 @@ XX.saga.finish(id, st);          // 做完了。st 對不上（已經換步）�
 
 ### 試玩與測試
 主控台 `XX.wei.debug.play('run')`；其他：`catch carry count both stealth room hush past calm chase ferry film fight`。第二個參數 `{ in: false }` 停在外面。`XX.wei.debug.clear()` 收掉。這些不在任務錄裡，不影響主線。
-`node tools/test-siege.mjs [--file built.html] [--only story-a,story-b,story-c,story-d,story-girl,story-boy,story-child,sides,outside,core,gate,catch,jobs,under,run,hush,chase,films,fight,places,hours,words,perf,input,reload]`。
+`node tools/test-siege.mjs [--file built.html] [--only story-a,story-b,story-c,story-d,story-girl,story-boy,story-child,sides,fixes,outside,core,gate,catch,jobs,under,run,hush,chase,films,fight,places,hours,words,perf,input,reload]`。
 `story-*` 真的把 4.5–4.13 從頭走到尾（仗用平常的傷害打完）；`story-a`～`-d` 每一步都先重新載入、離開、倒下各一次。慢的機器一次跑一兩部分。
 
 ### 留給下一批

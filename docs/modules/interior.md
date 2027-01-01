@@ -36,7 +36,7 @@ XX.interior.define({
   id: 'teahouse', name: '聽雨軒', sub: '青州 · 茶寮',      // 名字與副題（進門時的橫幅、右上角地名）
   size: [14, 12],                                          // 院子連屋子的寬與深
   ground: { mat: 'grass', tufts: 1 },                      // 屋外的地：grass soil sand snow；null = 沒有院子
-  surround: { kind: 'cloud' },                             // 院子邊緣化進去的遠景：cloud 雲海、bamboo 竹海、paper 白紙、town 水鄉人家（夜裡有燈）
+  surround: { kind: 'cloud' },                             // 院子邊緣化進去的遠景：cloud 雲海、bamboo 竹海、paper 白紙、dark 地底的黑、town 水鄉人家（夜裡有燈）
   cam: { h: 11.5, min: 7, max: 22 },                       // 畫面高幾公尺（可省略；max 不寫就依房間大小定）
   allow: { fly: false, combat: false, jump: true, doubleJump: false },   // drill: 練功中，能出招但沒有敵人（洞府木人用）
   edit: true,                                              // 玩家可佈置：開著時讀寫這個房間的存檔

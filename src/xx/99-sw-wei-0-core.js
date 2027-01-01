@@ -15,7 +15,7 @@ const place = id => { const p = PL[id]; if (p) return { x: p[0], z: p[1], y: XX.
 const spot = c => { if (!c) return null; if (typeof c === 'string') { const p = PL[c] ? place(c) : G.place(c); return { x: p.x, z: p.z, y: p.y, yaw: 0 }; } return { x: c.x, z: c.z, y: c.y == null ? XX.groundY(c.x, c.z, 400) : c.y, yaw: c.yaw || 0, label: c.label }; };
 
 const W = XX.wei = { on: false, phase: '', cp: null, id: null, skyK: 0, skyTo: 0, skyR: 1, t: 0 };
-let own = 0, pend = false, farT = 0, idleT = 0, slow = 0, gripMsg = '', rec = null;
+let last = null, own = 0, pend = false, farT = 0, idleT = 0, slow = 0, gripMsg = '', rec = null;
 W.place = place;
 W.need = (id, st) => !!(st && st.wei);
 W.busy = () => (W.on ? '圍山之中，先離開才行' : gripMsg);
@@ -47,7 +47,7 @@ function whyNot() {
 function goIn() {
   pend = false; XX.lockMove('weiGo', false); if (W.on || whyNot()) return false; const id = mine(), st = G.raw(id);
   if (tryq(() => XX.boat.fly.on)) tryq(() => XX.boat.leave()); P.fly = false; P.onRaft = false; S.horse = false; S.legs = []; tryq(() => { if (XX.playerFx.isMeditating()) XX.playerFx.meditate(false); }); tryq(() => { if (XX.auto && XX.auto.on) XX.auto.stop('進山了，自動已停'); });
-  W.on = true; W.id = id; rec = G.state; W.phase = st.phase || PH[id] || 'fight'; W.cp = cpOf(st); W.t = farT = idleT = slow = 0; W.tp(W.cp); crowd(); W.sky(st.sky == null ? 1 : st.sky, 3); tryq(() => XX.bgm.hold('wei', 'demon')); D.body.classList.add('wei-in'); pill(true); I.rebuild(); XX.emit('weiEnter', id); return true;
+  last = null; W.on = true; W.id = id; rec = G.state; W.phase = st.phase || PH[id] || 'fight'; W.cp = cpOf(st); W.t = farT = idleT = slow = 0; W.tp(W.cp); crowd(); W.sky(st.sky == null ? 1 : st.sky, 3); tryq(() => XX.bgm.hold('wei', 'demon')); D.body.classList.add('wei-in'); pill(true); I.rebuild(); XX.emit('weiEnter', id); return true;
 }
 W.why = whyNot;
 W.enter = function (o) {
@@ -60,7 +60,7 @@ function goOut(why, o) {
   pend = false; XX.lockMove('weiGo', false); if (!W.on) return false; o = o || {}; const room = IN && IN.active, stay = o.put === false || why === 'gm' || why === 'next' && !room && P.y > LOW && hyp(P.x, P.z) < FAR;
   tryq(() => { if (XX.ui.talkOpen()) XX.ui.talkClose(); }); I.xstopAll('leave'); { const F = G.fight; if (F && F.st && F.st.wei) I.endFight(); }
   W.on = false; W.phase = ''; W.id = null; W.cp = null; rec = null; crowd(); if (why === 'title' || why === 'load') W.sky(0, 0); else W.sky(0, 3); tryq(() => { XX.bgm.release('wei'); XX.bgm.duck('wei', 0); }); D.body.classList.remove('wei-in'); pill(false);
-  if (!stay) W.tp(home0()); else if (room && o.put !== false && why !== 'gm') W.tp(home0()); if (why !== 'title' && why !== 'load') I.rebuild(); XX.emit('weiLeave', why); return true;
+  last = why === 'next' && stay ? { x: P.x, y: P.y, z: P.z } : null; if (!stay) W.tp(home0()); else if (room && o.put !== false && why !== 'gm') W.tp(home0()); if (why !== 'title' && why !== 'load') I.rebuild(); XX.emit('weiLeave', why); return true;
 }
 W.leave = function (why, o) {
   why = why || 'button'; o = o || {}; if (pend) { pend = false; XX.lockMove('weiGo', false); } if (!W.on) return false; if (o.instant || why === 'title' || why === 'load' || why === 'gm' || why === 'next' || o.put === false || XX.player.dead) return goOut(why, o);
@@ -71,9 +71,11 @@ W.ask = function () { if (!W.on) return; const st = W.id && G.raw(W.id); if (D.p
 W.debug = { enter: () => W.on || W.enter({ instant: true, quiet: true }), leave: () => W.leave('button', { instant: true }), win: () => G.debugStep(W.id || undefined) };
 
 // ---- 入局的那一個點 ----
+// 剛做完一回、下一回還在圍山裡：站著的地方就能接著走，不必回山門
+const byLast = () => !!last && hyp(P.x - last.x, P.z - last.z) < 40 && Math.abs(P.y - last.y) < 30;
 G.kind('weiGate', {
-  nodes: id => [['gate', { x: GX, z: GZ, y: GY }], ['camp', place('camp')]].map(([key, p]) => ({ key, p, r: 3.4, label: '入局', act: () => ask(id) })),
-  line: () => '（在山門或問道坪入局）', target: () => { const c = place('camp'), near = Math.abs(P.y - c.y) < 60 && hyp(P.x - c.x, P.z - c.z) < 150; return near ? c : { x: GX, z: GZ, y: GY, up: true }; }
+  nodes: id => [['gate', { x: GX, z: GZ, y: GY }], ['camp', place('camp')]].map(([key, p]) => ({ key, p, r: 3.4, label: '入局', act: () => ask(id) })).concat(byLast() ? [{ key: 'here', p: last, r: 7, glow: 0, label: '接著走', act: () => ask(id) }] : []),
+  line: () => (byLast() ? '（在這裡就能接著走）' : '（在山門或問道坪入局）'), target: () => { if (byLast()) return null; const c = place('camp'), near = Math.abs(P.y - c.y) < 60 && hyp(P.x - c.x, P.z - c.z) < 150; return near ? c : { x: GX, z: GZ, y: GY, up: true }; }
 });
 function ask(id) { const pw = tryq(() => XX.realm.P(), 99); return G.pages('山門', [((G.raw(id) || {}).gate || '門裡的天是紅的。\n你往前走，就要走到這一段打完。中途想出來，隨時可以。') + (pw < 25 ? '\n\n山上的事不小，準備好再去。' : '')], [{ label: '進去', pri: true, act: () => { setTimeout(() => W.enter(), 0); return null; } }, { label: '再等一下', leave: true, act: () => null }]); }
 
@@ -89,7 +91,7 @@ function crowd() {
 }
 
 // ---- 倒下、存檔、傳送 ----
-{ const t0 = XX.teleport; XX.teleport = function (x, z, yaw, y) { if (W.on && !own) { const far = hyp(x, z) > FAR || (y == null ? XX.groundY(x, z, 400) : y) < LOW; if (far) goOut('gm'); } return t0.apply(this, arguments); }; }
+{ const t0 = XX.teleport; XX.teleport = function (x, z, yaw, y) { if (W.on && !own) { const far = hyp(x, z) > FAR || (y == null ? XX.groundY(x, z, 400) : y) < LOW; if (far) goOut('gm'); } if (!own && !W.on) last = null; return t0.apply(this, arguments); }; }
 { const r0 = XX.respawn; XX.respawn = function () { if (!W.on) return r0.apply(this, arguments); W.tp(W.cp || home0()); XX.emit('respawn'); }; }
 { const T = XX.townLife; if (T) { const f = T.respawnLabel; T.respawnLabel = function () { return W.on ? { sb: '回到剛才站的地方。\n身上的東西一樣不少。', btn: '再站起來' } : f ? f.apply(this, arguments) : null; }; } }
 { const s0 = XX.save.set; XX.save.set = function (k, v) { if (k === 'pos' && v && W.on) v = { x: GX, z: GZ, y: GY, yaw: 0, cy: 0 }; return s0.call(this, k, v); }; }
@@ -105,7 +107,7 @@ let done = false; XX.on('sagaDone', id => { if (W.on && id === W.id) done = true
 let B1 = null, B2 = null;
 function pill(on) {
   if (on && !B1) {
-    const s = D.createElement('style'); s.textContent = `#weiOut{position:fixed;z-index:24;display:none;align-items:center;gap:7px;min-height:44px;min-width:44px;padding:5px 14px 5px 9px;color:#f6ead0;font:400 17px/1 "Kaiti TC","STKaiti","DFKai-SB","BiauKai","KaiTi","Noto Serif TC",serif;letter-spacing:.1em;background:rgba(44,14,14,.76);border:1px solid rgba(214,110,84,.7);border-radius:23px;cursor:pointer;left:calc(14px + env(safe-area-inset-left));top:calc(238px + env(safe-area-inset-top));touch-action:manipulation}#weiOut.on{display:flex}#weiOut svg{width:24px;height:24px}#weiOut:hover{background:rgba(92,28,24,.92)}#weiOut:focus-visible{outline:2px solid #f0d790;outline-offset:2px}body:has(#xhHint.on) #weiOut{top:calc(150px + env(safe-area-inset-top))}body:is(.xh-modal,.bt-scene,.wei-film) #weiOut{opacity:0;pointer-events:none}@media (max-height:480px){#weiOut{top:calc(150px + env(safe-area-inset-top))}}`; D.head.appendChild(s);
+    const s = D.createElement('style'); s.textContent = `#weiOut{position:fixed;z-index:24;display:none;align-items:center;gap:7px;min-height:44px;min-width:44px;padding:5px 14px 5px 9px;color:#f6ead0;font:400 17px/1 "Kaiti TC","STKaiti","DFKai-SB","BiauKai","KaiTi","Noto Serif TC",serif;letter-spacing:.1em;background:rgba(44,14,14,.76);border:1px solid rgba(214,110,84,.7);border-radius:23px;cursor:pointer;left:calc(14px + env(safe-area-inset-left));top:calc(238px + env(safe-area-inset-top));touch-action:manipulation}#weiOut.on{display:flex}#weiOut svg{width:24px;height:24px}#weiOut:hover{background:rgba(92,28,24,.92)}#weiOut:focus-visible{outline:2px solid #f0d790;outline-offset:2px}body:is(.wei-in,.wei-run) #xhHint{display:none!important}body:is(.xh-modal,.bt-scene,.wei-film) #weiOut{opacity:0;pointer-events:none}@media (max-height:480px){#weiOut{top:calc(150px + env(safe-area-inset-top))}body.wei-in #xtFeed{margin-top:50px}}@media (max-width:640px) and (orientation:portrait){#weiOut{top:calc(188px + env(safe-area-inset-top))}body.touch:is(.wei-in,.wei-run) #xtStack{margin-top:calc(var(--pt,0px) + 90px)}}`; D.head.appendChild(s);
     B1 = D.createElement('button'); B1.type = 'button'; B1.id = 'weiOut'; B1.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#f0c090" stroke-width="1.7" aria-hidden="true"><path d="M4 21V8q8-6 16 0v13M9 21v-8h6v8"/><path d="M2 9q10-7 20 0" /></svg><span>離開圍山</span>'; B1.addEventListener('click', e => { e.stopPropagation(); B1.blur(); W.ask(); }); for (const ev of ['pointerdown', 'mousedown', 'touchstart']) B1.addEventListener(ev, e => e.stopPropagation(), { passive: true }); D.body.appendChild(B1);
     const ls = D.querySelector('#xhPause .ls'); if (ls) { B2 = D.createElement('button'); B2.type = 'button'; B2.className = 'xh-btn wide'; B2.dataset.a = 'weiout'; B2.textContent = '離開圍山'; B2.addEventListener('click', e => { e.stopPropagation(); tryq(() => XX.ui.close()); W.ask(); }); ls.insertBefore(B2, ls.children[1] || null); }
   }

@@ -25,7 +25,7 @@ const DATA = {
   film: () => [Z('voyage', 'qz_ziyun', '起航', { mode: 'film', at: 'qz_ziyun', fleet: 8, shots: [{ k: 'rise', d: 5, line: '船一條一條升起來。' }, { k: 'bow', d: 4.5, line: '三個銅扣，還是緊的。' }, { k: 'far', d: 5, line: '雲底下，還有燈。' }], end: {} })],
   fight: () => [Object.assign(WV('w:0,-59', 1, 4, '撐住六十息', { mix: 'wei', stand: 60, keep: [3, 4, 5, 6, 6], fail: '先退一步。台階還在。', hook: 'weiDbg' }), { wei: 1, cp: 'w:0,-46', hour: 21.5 })]
 };
-const COUNT = () => ({ at: 'w:897,465', who: '石破天', rows: [[469, 9], [470.8, 10]], x0: 890.9, dx: 1.35, ans: 19, hide: { 4: { x: 893.4, z: 473.4, pose: 'kneel' }, 15: { x: 901.4, z: 474.6, pose: 'sit', up: .55 } }, open: ['「你自己數。」他說。'], close: ['「都在。」'] });
+const COUNT = () => ({ at: 'w:897,465', who: '石破天', rows: [[469, 8], [470.8, 9]], x0: 890.9, dx: 1.35, ans: 19, hide: { 4: { x: 893.4, z: 473.4, pose: 'kneel' }, 15: { x: 901.4, z: 474.6, pose: 'sit', up: .55 } }, open: ['「你自己數。」他說。'], close: ['「都在。」'] });
 let QS = [];
 const make = k => { const id = 'wei_dbg_' + k, q = G.dsl.side(id, '試走・' + k, '試走', '4.1', '周執事', '', DATA[k](), {}, {}), i = G.sides.indexOf(q); if (i >= 0) G.sides.splice(i, 1); QS.push(id); return id; };
 W.debug.kinds = Object.keys(DATA); W.debug.log = [];

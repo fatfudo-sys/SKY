@@ -505,7 +505,7 @@ function startDuel(id) {
 const MATES = [], COMP = {};                    // COMP: name → until (s) — 邀來同行的人
 function mkFig(name, p, o) {
   const l = lookOf(name), f = ES.figure(Object.assign({ T: { model: 'human', hover: 0, far: 130 }, x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, r: .42, h: 1.75, look: l.look, glow: 0, pose: 'idle', sc: l.sc || 1 }, o));
-  f.name = name; f.title = l.title || ''; f.sagaFig = 1; ES.figures.push(f); return f;
+  f.name = name; f.title = l.title || ''; f.sagaFig = 1; const wr = XX.wei && XX.wei.wears && XX.wei.wears(name); if (wr) f.who = wr; ES.figures.push(f); return f;
 }
 /** 披著別人的皮：as＝看起來是誰（49 的代號，或只有遠看模型的名字），底下是 under。揭下來時碎紙四散，露出本來的樣子 */
 function wear(f, m) { if (!f || !m || !m.as) return f; f.guise = m.as; f.under = m.under || 'huapi'; f.look0 = f.look; if (LOOK[m.as]) f.look = LOOK[m.as][1]; return f; }
@@ -541,7 +541,7 @@ function mateTick(f, dt) {
   if (post && hyp(post.x - f.x, post.z - f.z) < .5) { f.mv = 0; f.state = 'guard'; f.yaw = Math.atan2(P.x - f.x, P.z - f.z); ground(); return; }
   const tr = !t && !post && XX.mz && XX.mz.trail && XX.mz.trail(f, 2.4 + f.idx * 1.3);      // 魔宗登天階：沿著主角走過的路跟（99-rz-mz-8-join.js）
   if (tr) { const d = hyp(tr.x - f.x, tr.z - f.z); if (tr.warp) { f.x = tr.x; f.z = tr.z; f.y = tr.y; } else if (d > .35) step(tr.x, tr.z, clamp(d * 2.4 + 2, 3.2, 12)); else f.mv = Math.max(0, f.mv - dt * 5); f.state = 'guard'; ground(); return; }
-  if (!t) { const a = P.yaw + 2.5 + f.idx * .9, x = post ? post.x : P.x + Math.sin(a) * 2.8, z = post ? post.z : P.z + Math.cos(a) * 2.8, d = hyp(x - f.x, z - f.z); if (d > (post ? .1 : f.mv ? .6 : 2.6)) step(x, z, clamp(d * 1.6, 3.2, 26)); else f.mv = Math.max(0, f.mv - dt * 5); f.state = 'guard'; ground(); return; }
+  if (!t) { const a = P.yaw + 2.5 + f.idx * .9, x = post ? post.x : P.x + Math.sin(a) * 2.8, z = post ? post.z : P.z + Math.cos(a) * 2.8, d = hyp(x - f.x, z - f.z); if (d > (post ? .1 : f.mv || hyp(P.x - f.x, P.z - f.z) < 1.3 ? .6 : 2.6)) step(x, z, clamp(d * 1.6, 3.2, 26)); else f.mv = Math.max(0, f.mv - dt * 5); f.state = 'guard'; ground(); return; }
   const d = hyp(t.x - f.x, t.z - f.z), reach = (t.r || .6) + (f.rng ? 8 : 1.9);
   if (d > reach) step(t.x, t.z, 7.5);
   else { f.mv = Math.max(0, f.mv - dt * 4); f.yaw = Math.atan2(t.x - f.x, t.z - f.z); if ((f.cd -= dt) <= 0) { f.state = 'windup'; f.stT = 0; f.windDur = .35; f.actDur = .2; f.recDur = .4; f.cur = { anim: f.rng ? 'cast' : 'slash' }; } }
@@ -564,7 +564,7 @@ function nodeList() {                            // what the active steps need r
   const out = [], seen = {};
   const person = (npc, label, act, pose) => { if (seen[npc]) return; const w = who(npc); if (!w.temp && !w.mate) return; seen[npc] = 1; out.push({ key: 'p:' + npc, npc: w.name, mate: w.mate, p: w.pos, face: w.face, pose, r: 3, label, act }); };
   for (const id of actives()) {
-    const a = Z().on[id], st = stepOf(id), T0 = QI[id].name; if (!st) continue;
+    const a = Z().on[id], st = stepOf(id), T0 = QI[id].name; if (!st || lone() && XX.wei.id && id !== XX.wei.id) continue;
     if (talks(st.k)) person(st.npc, () => '交談・' + who(st.npc).name, () => talkTo(st.npc), st.pose);
     else if (st.k === 'look') st.spots.forEach((s, i) => { if (a.v.indexOf(i) >= 0 || (st.seq && i !== a.v.length)) return; out.push({ key: 'l:' + id + i, p: place(s[0]), r: 3.6, glow: 1, model: /箱|匣/.test(s[1]) ? 'chest' : null, label: () => '查看・' + s[1], act: () => lookAt(id, i) }); });
     else if (st.k === 'gather') { const c = place(st.at); for (let i = 0; i < st.n; i++) if (a.v.indexOf(i) < 0) out.push({ key: 'g:' + id + i, p: near(c, i * 3 + 1, st.n * 3 + 1, 7 + (i * 5) % 13), r: 2.6, model: st.model, label: () => (st.verb || '採集') + '・' + st.name, act: () => pick(id, i) }); }
